@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteNav } from "@mypet/core/components/site-nav";
 import { ProductVariantPanel } from "@mypet/core/components/product-variant-panel";
+import { ProductReviews } from "@mypet/core/components/product-reviews";
 import { productGroupJsonLd } from "@mypet/core/seo";
 import { clientConfig } from "@/client.config";
 
@@ -274,6 +275,8 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
                   </table>
                 </div>
               )}
+
+              <ProductReviews productId={product.id} />
 
             </div>
           </div>
