@@ -15,3 +15,7 @@ export type OrderRow = {
   buyers: { nome: string; empresa: string; whatsapp: string } | null;
   order_items: OrderItemRow[];
 };
+
+export function shouldSendReviewInvite(previousStatus: OrderStatus, newStatus: OrderStatus): boolean {
+  return newStatus === "entregue" && previousStatus !== "entregue";
+}
