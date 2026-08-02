@@ -20,6 +20,7 @@
     "./leads-server": "./src/leads-server.ts",
     "./orders-server": "./src/orders-server.ts",
     "./querystring": "./src/querystring.ts",
+    "./review-invites-server": "./src/review-invites-server.ts",
     "./seo": "./src/seo.ts",
     "./supabase": "./src/supabase.ts",
     "./supabase-browser": "./src/supabase-browser.ts",
