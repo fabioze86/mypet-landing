@@ -1,6 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createReviewInviteToken } from "./review-invites-server";
+import { createReviewInviteToken, sendReviewInviteEmail } from "./review-invites-server";
 
 describe("createReviewInviteToken", () => {
   it("gera um token, grava com expiração de 30 dias e retorna o token", async () => {
@@ -36,5 +36,47 @@ describe("createReviewInviteToken", () => {
 
     const result = await createReviewInviteToken(supabase, "order-1");
     expect(result).toEqual({ token: null, error: "Não foi possível gerar o convite de avaliação." });
+  });
+});
+
+describe("sendReviewInviteEmail", () => {
+  beforeEach(() => {
+    process.env.RESEND_API_KEY = "re_test_123";
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete process.env.RESEND_API_KEY;
+  });
+
+  it("chama a API do Resend com o link de avaliação correto", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: "email-1" }) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await sendReviewInviteEmail({ to: "lojista@example.com", token: "tok-1", domain: "mypetbrasil.com.br" });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.resend.com/emails",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({ Authorization: "Bearer re_test_123" }),
+      }),
+    );
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.to).toEqual(["lojista@example.com"]);
+    expect(body.html).toContain("https://mypetbrasil.com.br/avaliar/tok-1");
+    expect(result).toEqual({ error: null });
+  });
+
+  it("retorna erro quando falta RESEND_API_KEY", async () => {
+    delete process.env.RESEND_API_KEY;
+    const result = await sendReviewInviteEmail({ to: "lojista@example.com", token: "tok-1", domain: "mypetbrasil.com.br" });
+    expect(result).toEqual({ error: expect.stringContaining("RESEND_API_KEY") });
+  });
+
+  it("retorna erro genérico quando a API do Resend falha", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, json: async () => ({ message: "invalid" }) }));
+    const result = await sendReviewInviteEmail({ to: "lojista@example.com", token: "tok-1", domain: "mypetbrasil.com.br" });
+    expect(result).toEqual({ error: "Não foi possível enviar o convite de avaliação." });
   });
 });
