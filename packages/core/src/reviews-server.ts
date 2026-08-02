@@ -60,3 +60,37 @@ export async function getOrderItemsForReview(
     alreadyReviewed: reviewedIds.has(item.id),
   }));
 }
+
+export async function createProductReview(
+  supabase: SupabaseClient,
+  input: {
+    orderId: string;
+    orderItemId: string;
+    productId: string;
+    buyerId: string;
+    rating: number;
+    comment: string | null;
+    photoUrl: string | null;
+  }
+): Promise<{ error: string | null }> {
+  const { error } = await supabase.from("product_reviews").insert({
+    order_id: input.orderId,
+    order_item_id: input.orderItemId,
+    product_id: input.productId,
+    buyer_id: input.buyerId,
+    rating: input.rating,
+    comment: input.comment,
+    photo_url: input.photoUrl,
+    status: "pendente",
+  });
+
+  if (error) {
+    if (error.message.includes("duplicate key")) {
+      return { error: "Este item já foi avaliado." };
+    }
+    console.error("[reviews] erro ao gravar avaliação:", error.message);
+    return { error: "Não foi possível registrar sua avaliação. Tente novamente em instantes." };
+  }
+
+  return { error: null };
+}
