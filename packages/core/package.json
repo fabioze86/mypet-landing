@@ -21,6 +21,7 @@
     "./orders-server": "./src/orders-server.ts",
     "./querystring": "./src/querystring.ts",
     "./review-invites-server": "./src/review-invites-server.ts",
+    "./reviews-server": "./src/reviews-server.ts",
     "./seo": "./src/seo.ts",
     "./supabase": "./src/supabase.ts",
     "./supabase-browser": "./src/supabase-browser.ts",
