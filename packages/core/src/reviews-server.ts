@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getHubClient } from "./supabase";
 
 export async function getReviewInviteToken(
   supabase: SupabaseClient,
@@ -93,4 +94,72 @@ export async function createProductReview(
   }
 
   return { error: null };
+}
+
+export type ApprovedReview = {
+  id: string;
+  rating: number;
+  comment: string | null;
+  photoUrl: string | null;
+  createdAt: string;
+};
+
+export type ProductReviewsSummary = {
+  averageRating: number;
+  count: number;
+  distribution: Record<1 | 2 | 3 | 4 | 5, number>;
+  reviews: ApprovedReview[];
+};
+
+type RawReviewRow = {
+  id: string;
+  rating: number;
+  comment: string | null;
+  photo_url: string | null;
+  created_at: string;
+};
+
+export async function getProductReviews(productId: string): Promise<ProductReviewsSummary> {
+  const supabase = getHubClient();
+  const { data, error } = await supabase
+    .from("product_reviews")
+    .select("id, rating, comment, photo_url, created_at")
+    .eq("product_id", productId)
+    .eq("status", "aprovado")
+    .order("created_at", { ascending: false });
+
+  const empty: ProductReviewsSummary = {
+    averageRating: 0,
+    count: 0,
+    distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+    reviews: [],
+  };
+
+  if (error || !data) {
+    if (error) console.error("[reviews] erro ao buscar avaliações do produto:", error.message);
+    return empty;
+  }
+
+  const rows = data as RawReviewRow[];
+  if (rows.length === 0) return empty;
+
+  const distribution: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  let sum = 0;
+  for (const row of rows) {
+    distribution[row.rating as 1 | 2 | 3 | 4 | 5] += 1;
+    sum += row.rating;
+  }
+
+  return {
+    averageRating: Math.round((sum / rows.length) * 10) / 10,
+    count: rows.length,
+    distribution,
+    reviews: rows.map((row) => ({
+      id: row.id,
+      rating: row.rating,
+      comment: row.comment,
+      photoUrl: row.photo_url,
+      createdAt: row.created_at,
+    })),
+  };
 }

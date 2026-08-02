@@ -1,6 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getReviewInviteToken, getOrderItemsForReview, createProductReview } from "./reviews-server";
+import { getReviewInviteToken, getOrderItemsForReview, createProductReview, getProductReviews } from "./reviews-server";
+import { getHubClient } from "./supabase";
+
+vi.mock("./supabase", () => ({
+  getHubClient: vi.fn(),
+}));
 
 describe("getReviewInviteToken", () => {
   it("retorna o order_id quando o token existe e não expirou", async () => {
@@ -120,5 +125,56 @@ describe("createProductReview", () => {
 
     const result = await createProductReview(supabase, input);
     expect(result).toEqual({ error: "Não foi possível registrar sua avaliação. Tente novamente em instantes." });
+  });
+});
+
+describe("getProductReviews", () => {
+  it("calcula média, distribuição e mapeia as avaliações aprovadas", async () => {
+    const supabase = {
+      from: vi.fn(() => ({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        order: vi.fn().mockResolvedValue({
+          data: [
+            { id: "r1", rating: 5, comment: "Ótimo", photo_url: null, created_at: "2026-08-01T00:00:00Z" },
+            { id: "r2", rating: 3, comment: null, photo_url: "https://img/x", created_at: "2026-07-31T00:00:00Z" },
+          ],
+          error: null,
+        }),
+      })),
+    } as unknown as SupabaseClient;
+
+    vi.mocked(getHubClient).mockReturnValue(supabase);
+    const result = await getProductReviews("p1");
+
+    expect(supabase.from).toHaveBeenCalledWith("product_reviews");
+    expect(result).toEqual({
+      averageRating: 4,
+      count: 2,
+      distribution: { 1: 0, 2: 0, 3: 1, 4: 0, 5: 1 },
+      reviews: [
+        { id: "r1", rating: 5, comment: "Ótimo", photoUrl: null, createdAt: "2026-08-01T00:00:00Z" },
+        { id: "r2", rating: 3, comment: null, photoUrl: "https://img/x", createdAt: "2026-07-31T00:00:00Z" },
+      ],
+    });
+  });
+
+  it("retorna resumo vazio quando não há avaliações aprovadas", async () => {
+    const supabase = {
+      from: vi.fn(() => ({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        order: vi.fn().mockResolvedValue({ data: [], error: null }),
+      })),
+    } as unknown as SupabaseClient;
+
+    vi.mocked(getHubClient).mockReturnValue(supabase);
+    const result = await getProductReviews("p1");
+    expect(result).toEqual({
+      averageRating: 0,
+      count: 0,
+      distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+      reviews: [],
+    });
   });
 });
