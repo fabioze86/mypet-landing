@@ -14,6 +14,7 @@
     "./catalog-utils": "./src/catalog-utils.ts",
     "./cart": "./src/cart.ts",
     "./channels": "./src/channels.ts",
+    "./cloudflare-images": "./src/cloudflare-images.ts",
     "./features": "./src/features.ts",
     "./leads": "./src/leads.ts",
     "./leads-server": "./src/leads-server.ts",

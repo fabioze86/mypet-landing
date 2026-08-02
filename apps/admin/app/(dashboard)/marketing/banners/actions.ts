@@ -4,7 +4,7 @@ import { z } from "zod";
 import { updateTag } from "next/cache";
 import { requireAdminSession } from "@/lib/auth";
 import { findConflictingCategoryBanner, type ExistingBanner } from "@/lib/banners";
-import { uploadImageToCloudflare } from "@/lib/cloudflare-images";
+import { uploadImageToCloudflare } from "@mypet/core/cloudflare-images";
 
 const BannerSchema = z.object({
   type: z.enum(["principal", "mini", "categoria"]),

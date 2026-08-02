@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { uploadImageToCloudflare } from "./cloudflare-images";
 
-const file = new File(["conteudo"], "banner.jpg", { type: "image/jpeg" });
+const file = new File(["conteudo"], "avaliacao.jpg", { type: "image/jpeg" });
 
 beforeEach(() => {
   process.env.CLOUDFLARE_ACCOUNT_ID = "acc-123";
