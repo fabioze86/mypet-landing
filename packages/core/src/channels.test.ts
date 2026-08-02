@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { CHANNELS, isChannel } from "./channels";
+import { CHANNELS, isChannel, channelDomain } from "./channels";
 
 describe("CHANNELS", () => {
   it("contém exatamente os três canais de site", () => {
@@ -18,5 +18,16 @@ describe("isChannel", () => {
     expect(isChannel("amazon")).toBe(false);
     expect(isChannel("")).toBe(false);
     expect(isChannel(undefined)).toBe(false);
+  });
+});
+
+describe("channelDomain", () => {
+  it("retorna o domínio de cada canal com fluxo de pedidos", () => {
+    expect(channelDomain("mypetbrasil")).toBe("mypetbrasil.com.br");
+    expect(channelDomain("distribuidora")).toBe("www.distribuidorapetshop.com.br");
+  });
+
+  it("lança erro para um canal sem domínio mapeado", () => {
+    expect(() => channelDomain("azpetshop")).toThrow("Canal sem domínio mapeado: azpetshop");
   });
 });
