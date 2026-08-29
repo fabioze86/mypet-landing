@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { useClientConfig } from "../theme";
 import { submitLead } from "../leads";
 import { applySurcharge } from "../pricing-shared";
@@ -98,7 +98,12 @@ export function PriceLockSlot({ salePrice }: { salePrice: number | null }) {
   const pricing = useOptionalRegionPricing();
   const region = pricing?.region ?? null;
   const surchargePct = pricing?.surchargePct ?? 0;
-  const detail = salePrice === null ? "Solicite sua cotação" : "Preço para sua região";
+  const registerPriceGate = pricing?.registerPriceGate;
+  const detail = salePrice === null
+    ? "Solicite sua cotação"
+    : pricing
+      ? "Preço para sua região"
+      : "Preço do canal distribuidora";
   const value = salePrice === null
     ? "Preço sob consulta"
     : region
@@ -106,6 +111,11 @@ export function PriceLockSlot({ salePrice }: { salePrice: number | null }) {
       : pricing
         ? null
         : brl.format(salePrice);
+
+  useEffect(() => {
+    if (salePrice === null || !registerPriceGate) return;
+    return registerPriceGate();
+  }, [registerPriceGate, salePrice]);
 
   return (
     <div style={{ marginBottom: 12 }}>

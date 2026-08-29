@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore } from "react";
 import {
   formatRegion,
   parseRegion,
@@ -17,18 +17,25 @@ type RegionPricingValue = {
   surchargePct: number;
   setRegion: (region: Region) => void;
   openSelector: () => void;
+  registerPriceGate: () => () => void;
 };
 
 const RegionPricingContext = createContext<RegionPricingValue | null>(null);
 
-function getCookieRegion(): Region | null {
-  if (typeof document === "undefined") return null;
-  const value = document.cookie
+function subscribeToClientState() {
+  return () => {};
+}
+
+function getClientCookieValue(): string | null {
+  return document.cookie
     .split("; ")
     .find((cookie) => cookie.startsWith("mp_region="))
-    ?.slice("mp_region=".length);
-  return parseRegion(value);
+    ?.slice("mp_region=".length) ?? null;
 }
+
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+const getServerCookieValue = () => null;
 
 export function useRegionPricing(): RegionPricingValue {
   const value = useOptionalRegionPricing();
@@ -47,20 +54,33 @@ export function RegionPricingProvider({
   rules: RegionalPriceRule[];
   children: React.ReactNode;
 }) {
-  const [region, setCurrentRegion] = useState<Region | null>(getCookieRegion);
-  const [selectorOpen, setSelectorOpen] = useState(() => getCookieRegion() === null);
+  const mounted = useSyncExternalStore(subscribeToClientState, getClientSnapshot, getServerSnapshot);
+  const cookieValue = useSyncExternalStore(subscribeToClientState, getClientCookieValue, getServerCookieValue);
+  const [selectedRegion, setSelectedRegion] = useState<Region | null>(null);
+  const [manualSelectorOpen, setManualSelectorOpen] = useState(false);
+  const [registeredPriceGates, setRegisteredPriceGates] = useState(0);
+  const region = selectedRegion ?? parseRegion(cookieValue);
   const surchargePct = region ? resolveSurcharge(rules, region.uf, region.area) : 0;
+  const selectorOpen = manualSelectorOpen || (mounted && region === null && registeredPriceGates > 0);
 
-  const setRegion = (nextRegion: Region) => {
+  const setRegion = useCallback((nextRegion: Region) => {
     document.cookie = `mp_region=${nextRegion.uf}:${nextRegion.area}; Path=/; Max-Age=${60 * 60 * 24 * 180}; SameSite=Lax`;
-    setCurrentRegion(nextRegion);
-    setSelectorOpen(false);
-  };
+    setSelectedRegion(nextRegion);
+    setManualSelectorOpen(false);
+  }, []);
 
-  const openSelector = () => setSelectorOpen(true);
+  const openSelector = useCallback(() => setManualSelectorOpen(true), []);
+  const registerPriceGate = useCallback(() => {
+    setRegisteredPriceGates((count) => count + 1);
+    return () => setRegisteredPriceGates((count) => Math.max(0, count - 1));
+  }, []);
+  const contextValue = useMemo(
+    () => ({ region, surchargePct, setRegion, openSelector, registerPriceGate }),
+    [openSelector, region, registerPriceGate, setRegion, surchargePct],
+  );
 
   return (
-    <RegionPricingContext.Provider value={{ region, surchargePct, setRegion, openSelector }}>
+    <RegionPricingContext.Provider value={contextValue}>
       {children}
       {selectorOpen && <RegionSelectorModal />}
     </RegionPricingContext.Provider>

@@ -62,10 +62,12 @@ describe("regional pricing", () => {
     expect(query.eq).toHaveBeenCalledWith("channel", "mypetbrasil");
   });
 
-  it("retorna lista vazia quando a consulta falha", async () => {
+  it("rejects when the pricing rules query fails instead of returning a cacheable zero-rule result", async () => {
     query.then.mockImplementationOnce((resolve: (result: unknown) => void) =>
       resolve({ data: null, error: { message: "offline" } }),
     );
-    await expect(getRegionalPricing("mypetbrasil")).resolves.toEqual([]);
+    await expect(getRegionalPricing("mypetbrasil")).rejects.toThrow(
+      "Não foi possível carregar as regras de preço regional",
+    );
   });
 });

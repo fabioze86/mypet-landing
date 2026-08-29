@@ -30,7 +30,7 @@ export async function getRegionalPricing(channel: string): Promise<RegionalPrice
     .from("regional_price_rules")
     .select("channel, uf, area, surcharge_pct")
     .eq("channel", channel);
-  if (error) return [];
+  if (error) throw new Error("Não foi possível carregar as regras de preço regional");
   return ((data as RegionalPriceRow[] | null) ?? []).map((row) => ({
     channel: row.channel,
     uf: row.uf,

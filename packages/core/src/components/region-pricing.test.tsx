@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 
+import { act } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ClientConfigProvider, type ClientConfig } from "../theme";
 import { CartProvider } from "./cart-provider";
@@ -88,6 +91,46 @@ describe("regional price gate", () => {
 
     expect(screen.getByText("Preço sob consulta")).toBeTruthy();
     expect(screen.queryByText("🔒 Selecione sua região para ver os preços")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("hydrates with a valid region cookie without a mismatched blocking overlay", async () => {
+    document.cookie = "mp_region=RJ:interior; Path=/";
+    const tree = (
+      <ClientConfigProvider config={config}>
+        <RegionPricingProvider rules={[{ channel: "mypetbrasil", uf: "RJ", area: "interior", surchargePct: 8 }]}>
+          <PriceLockSlot salePrice={10} />
+        </RegionPricingProvider>
+      </ClientConfigProvider>
+    );
+
+    vi.stubGlobal("document", undefined);
+    const html = renderToString(tree);
+    vi.unstubAllGlobals();
+
+    expect(html).not.toContain('role="dialog"');
+
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    document.body.appendChild(container);
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+
+    await act(async () => {
+      root = hydrateRoot(container, tree);
+    });
+
+    const hydrationErrors = consoleError.mock.calls
+      .flat()
+      .map(String)
+      .filter((message) => /hydration|did not match|hydrated tree/i.test(message));
+    expect(hydrationErrors).toEqual([]);
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(container.textContent).toContain("R$ 10,80");
+
+    await act(async () => root?.unmount());
+    container.remove();
+    consoleError.mockRestore();
   });
 
   it("opens the selector when the region cookie is invalid", () => {
@@ -124,6 +167,7 @@ describe("regional price gate", () => {
 
     expect(screen.getByText("Preço sob consulta")).toBeTruthy();
     expect(screen.queryByText("🔒 Selecione sua região para ver os preços")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("does not expose demo or variant labels in the card with an unavailable variant", () => {
@@ -155,6 +199,7 @@ describe("regional price gate", () => {
     expect(screen.getByText("Preço sob consulta")).toBeTruthy();
     expect(screen.queryByText("R$ 999,99")).toBeNull();
     expect(screen.queryByText("R$ 888,88")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("gates and regionally adjusts a card's selected numeric price", () => {
@@ -196,5 +241,16 @@ describe("regional price gate", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirmar região" }));
 
     expect(screen.getByText((_, element) => element?.textContent === "R$ 10,80")).toBeTruthy();
+  });
+
+  it("keeps the base-price detail outside regional pricing", () => {
+    render(
+      <ClientConfigProvider config={config}>
+        <PriceLockSlot salePrice={10} />
+      </ClientConfigProvider>,
+    );
+
+    expect(screen.getByText("Preço do canal distribuidora")).toBeTruthy();
+    expect(screen.queryByText("Preço para sua região")).toBeNull();
   });
 });

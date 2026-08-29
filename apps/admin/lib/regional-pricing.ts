@@ -3,9 +3,12 @@ import { formatRegion, UFS, type RegionalArea, type Uf } from "@mypet/core/prici
 
 export const ADMIN_CHANNEL = "mypetbrasil";
 
-export const defaultRuleSchema = z.object({
-  surchargePct: z.coerce.number().finite().min(0),
-});
+const surchargePctSchema = z
+  .union([z.number(), z.string().trim().min(1)])
+  .transform((value) => Number(value))
+  .pipe(z.number().finite().min(0));
+
+export const defaultRuleSchema = z.object({ surchargePct: surchargePctSchema });
 
 export const exceptionRuleSchema = defaultRuleSchema.extend({
   uf: z.enum(UFS),

@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { duplicateRuleMessage, exceptionRuleSchema } from "./regional-pricing";
+import { defaultRuleSchema, duplicateRuleMessage, exceptionRuleSchema } from "./regional-pricing";
+
+describe("defaultRuleSchema", () => {
+  it.each([null, "", "   "])("rejects an absent surcharge value: %j", (surchargePct) => {
+    expect(defaultRuleSchema.safeParse({ surchargePct }).success).toBe(false);
+  });
+
+  it("still coerces a non-blank numeric string", () => {
+    expect(defaultRuleSchema.parse({ surchargePct: "8.5" })).toEqual({ surchargePct: 8.5 });
+  });
+});
 
 describe("exceptionRuleSchema", () => {
   it("accepts a valid UF, area, and non-negative surcharge", () => {
