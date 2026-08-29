@@ -1,0 +1,17 @@
+import { z } from "zod";
+import { formatRegion, UFS, type RegionalArea, type Uf } from "@mypet/core/pricing";
+
+export const ADMIN_CHANNEL = "mypetbrasil";
+
+export const defaultRuleSchema = z.object({
+  surchargePct: z.coerce.number().finite().min(0),
+});
+
+export const exceptionRuleSchema = defaultRuleSchema.extend({
+  uf: z.enum(UFS),
+  area: z.enum(["capital", "interior"]),
+});
+
+export function duplicateRuleMessage(uf: Uf, area: RegionalArea): string {
+  return `Já existe exceção para ${formatRegion({ uf, area }).replace("—", "–")}`;
+}

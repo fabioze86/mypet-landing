@@ -6,6 +6,7 @@ const NAV = [
   { href: "/clientes", label: "Clientes" },
   { href: "/pedidos", label: "Pedidos" },
   { href: "/categorias", label: "Categorias" },
+  { href: "/precos", label: "Preços" },
   { href: "/funcionalidades", label: "Funcionalidades" },
 ];
 
