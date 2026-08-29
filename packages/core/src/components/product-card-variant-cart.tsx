@@ -4,6 +4,7 @@ import { useState } from "react";
 import { badgeStyle, useClientConfig } from "../theme";
 import { useCart } from "./cart-provider";
 import { variantLabel } from "./variant-selector";
+import { PriceLockSlot } from "./lead-gate";
 import type { CatalogProduct, ProductVariant } from "../catalog-utils";
 
 export type ProductCardVariantCartProduct = CatalogProduct & {
@@ -109,9 +110,7 @@ export function ProductCardVariantCart({ product }: { product: ProductCardVarian
         </h3>
 
         <div style={{ marginBottom: 10 }}>
-          <div style={{ fontSize: 17, fontWeight: 900, color: palette.navy }}>
-            {product.demoPriceLabel ?? selected.priceLabel ?? "Preço sob consulta"}
-          </div>
+          <PriceLockSlot salePrice={selected.salePrice} />
           {product.demoInstallmentLabel && (
             <div style={{ fontSize: 11, color: palette.gray600 }}>{product.demoInstallmentLabel}</div>
           )}

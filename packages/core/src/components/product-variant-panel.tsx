@@ -89,7 +89,8 @@ function PurchaseGrid({
   const barcode = variantOverride?.barcode ?? product.barcode;
   const cartId = variantOverride?.id ?? product.id;
   const cartName = variantOverride?.name ?? product.name;
-  const salePrice = product.variants.find((variant) => variant.id === cartId)?.salePrice ?? product.salePrice ?? null;
+  const selectedVariant = product.variants.find((variant) => variant.id === cartId);
+  const salePrice = selectedVariant ? selectedVariant.salePrice : product.salePrice ?? null;
 
   return (
     <div className="pdp-purchase-grid">
