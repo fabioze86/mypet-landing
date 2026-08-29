@@ -3,6 +3,7 @@
 import { useClientConfig } from "../theme";
 import { AddToCartControl } from "./add-to-cart-control";
 import { variantDisplayLabel } from "./variant-selector";
+import { PriceLockSlot } from "./lead-gate";
 import type { ProductVariant } from "../catalog-utils";
 
 const SCROLL_THRESHOLD = 6;
@@ -49,9 +50,7 @@ export function VariantTable({
             <div style={{ fontSize: 14, fontWeight: 700, color: palette.navy }}>
               {variantDisplayLabel(variant, index)}
             </div>
-            <div style={{ fontSize: 15, fontWeight: 900, color: palette.pink, marginTop: 2 }}>
-              {variant.priceLabel ?? "Preço sob consulta"}
-            </div>
+            <PriceLockSlot salePrice={variant.salePrice} />
           </div>
           <div style={{ flexShrink: 0 }}>
             <AddToCartControl

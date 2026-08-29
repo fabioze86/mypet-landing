@@ -65,7 +65,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
         </div>
       </Link>
       <div style={{ padding: "0 12px 12px" }}>
-        <PriceLockSlot priceLabel={product.priceLabel} />
+        <PriceLockSlot salePrice={product.salePrice} />
         <AddToCartControl
           product={{ id: product.id, name: product.name, sku: product.sku, brand: product.brand, img: product.img }}
         />

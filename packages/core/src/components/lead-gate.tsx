@@ -3,6 +3,8 @@
 import { createContext, useContext, useState } from "react";
 import { useClientConfig } from "../theme";
 import { submitLead } from "../leads";
+import { applySurcharge } from "../pricing-shared";
+import { useOptionalRegionPricing } from "./region-pricing";
 
 type LeadGateValue = { openModal: () => void };
 const LeadGateContext = createContext<LeadGateValue | null>(null);
@@ -89,13 +91,33 @@ export function UnlockButton({
   );
 }
 
-export function PriceLockSlot({ priceLabel }: { priceLabel?: string | null }) {
+const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+export function PriceLockSlot({ salePrice }: { salePrice: number | null }) {
   const { palette } = useClientConfig();
+  const pricing = useOptionalRegionPricing();
+  const region = pricing?.region ?? null;
+  const surchargePct = pricing?.surchargePct ?? 0;
+  const detail = salePrice === null ? "Solicite sua cotação" : "Preço para sua região";
+  const value = salePrice === null
+    ? "Preço sob consulta"
+    : region
+      ? brl.format(applySurcharge(salePrice, surchargePct))
+      : pricing
+        ? null
+        : brl.format(salePrice);
+
   return (
     <div style={{ marginBottom: 12 }}>
       <div style={{ fontSize: 10, color: palette.gray400, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em" }}>Atacado B2B</div>
-      <div style={{ fontSize: 18, fontWeight: 900, color: palette.pink }}>{priceLabel ?? "Preço sob consulta"}</div>
-      <div style={{ fontSize: 11, color: palette.gray400 }}>{priceLabel ? "Preço do canal distribuidora" : "Solicite sua cotação"}</div>
+      {value ? (
+        <div style={{ fontSize: 18, fontWeight: 900, color: palette.pink }}>{value}</div>
+      ) : (
+        <button type="button" onClick={pricing?.openSelector} style={{ background: "none", border: 0, color: palette.pink, cursor: "pointer", fontSize: 18, fontWeight: 900, padding: 0 }}>
+          🔒 Selecione sua região para ver os preços
+        </button>
+      )}
+      <div style={{ fontSize: 11, color: palette.gray400 }}>{detail}</div>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { badgeStyle, useClientConfig } from "../theme";
 import { AddToCartControl } from "./add-to-cart-control";
 import { VariantSelector, hasAxisData, useSelectedVariant } from "./variant-selector";
 import { VariantTable } from "./variant-table";
+import { PriceLockSlot } from "./lead-gate";
 import type { Badge, ProductVariant } from "../catalog-utils";
 
 export type PdpProduct = {
@@ -88,7 +89,7 @@ function PurchaseGrid({
   const barcode = variantOverride?.barcode ?? product.barcode;
   const cartId = variantOverride?.id ?? product.id;
   const cartName = variantOverride?.name ?? product.name;
-  const priceLabel = product.variants.find((variant) => variant.id === cartId)?.priceLabel ?? product.priceLabel;
+  const salePrice = product.variants.find((variant) => variant.id === cartId)?.salePrice ?? product.salePrice ?? null;
 
   return (
     <div className="pdp-purchase-grid">
@@ -164,26 +165,10 @@ function PurchaseGrid({
                 marginTop: 16,
               }}
             >
-              <div style={{ marginBottom: 20 }}>
-                <div
-                  style={{
-                    fontSize: 11,
-                    color: PALETTE.gray600,
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.06em",
-                    marginBottom: 4,
-                  }}
-                >
-                  Atacado B2B
-                </div>
-                <div style={{ fontSize: 26, fontWeight: 900, color: PALETTE.pink }}>
-                  {priceLabel ?? "Preço sob consulta"}
-                </div>
-                <p style={{ fontSize: 13, color: PALETTE.gray600, marginTop: 4 }}>
-                  Venda exclusiva para CNPJ de pet shops e revendedores.
-                </p>
-              </div>
+              <PriceLockSlot salePrice={salePrice} />
+              <p style={{ fontSize: 13, color: PALETTE.gray600, marginTop: 4, marginBottom: 20 }}>
+                Venda exclusiva para CNPJ de pet shops e revendedores.
+              </p>
 
               <AddToCartControl product={{ id: cartId, name: cartName, sku, brand: product.brand, img }} />
             </div>
