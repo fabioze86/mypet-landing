@@ -80,7 +80,7 @@ export function CotacaoContent({ palette: PALETTE }: { palette: Palette }) {
       return;
     }
 
-    const message = buildQuoteMessage(cart.items, { ...result.buyer, cnpj: result.buyer.cnpj ?? undefined });
+    const message = buildQuoteMessage(cart.items, { ...result.buyer, cnpj: result.buyer.cnpj ?? undefined }, result.regionNote);
     window.open(buildWhatsAppLink(WHATSAPP_NUMBER, message), "_blank");
 
     clear();

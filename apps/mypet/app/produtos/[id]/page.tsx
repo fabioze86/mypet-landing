@@ -6,7 +6,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteNav } from "@mypet/core/components/site-nav";
 import { ProductVariantPanel } from "@mypet/core/components/product-variant-panel";
+import { RegionPricingProvider } from "@mypet/core/components/region-pricing";
 import { productGroupJsonLd, productJsonLd, breadcrumbJsonLd, canonicalUrl, jsonLdScript } from "@mypet/core/seo";
+import { getRegionalPricing } from "@mypet/core/pricing";
 import { clientConfig } from "@/client.config";
 
 const { palette: PALETTE } = clientConfig;
@@ -41,7 +43,10 @@ export default async function ProductPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const categories = await getCategories();
+  const [categories, rules] = await Promise.all([
+    getCategories(),
+    getRegionalPricing(clientConfig.catalogChannel),
+  ]);
   return (
     <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
       <style>{`
@@ -162,6 +167,7 @@ export default async function ProductPage({
         }
       `}</style>
 
+      <RegionPricingProvider rules={rules}>
       <LeadGateProvider>
         {/* NAV */}
         <SiteNav categories={categories} />
@@ -190,6 +196,7 @@ export default async function ProductPage({
           </div>
         </footer>
       </LeadGateProvider>
+      </RegionPricingProvider>
     </div>
   );
 }

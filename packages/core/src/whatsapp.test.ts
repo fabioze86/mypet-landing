@@ -5,6 +5,21 @@ import type { CartItem } from "./cart";
 const customer = { nome: "João", empresa: "Pet Shop X", whatsapp: "11999999999" };
 
 describe("buildQuoteMessage", () => {
+  it("inclui a região de entrega sem adicionar preços aos itens", () => {
+    const items: CartItem[] = [
+      { id: "p1", name: "RAÇÃO PREMIUM 15KG", sku: "15675", brand: "NAPI", img: "/img.jpg", qty: 2 },
+    ];
+
+    const message = buildQuoteMessage(
+      items,
+      customer,
+      "Região de entrega: RJ — Interior (acréscimo aplicado: +8%)",
+    );
+
+    expect(message).toContain("\n\nRegião de entrega: RJ — Interior (acréscimo aplicado: +8%)\n\n- RAÇÃO PREMIUM 15KG");
+    expect(message).not.toContain("R$");
+  });
+
   it("monta a mensagem com um item e sem cnpj", () => {
     const items: CartItem[] = [
       { id: "p1", name: "RAÇÃO PREMIUM 15KG", sku: "15675", brand: "NAPI", img: "/img.jpg", qty: 2 },

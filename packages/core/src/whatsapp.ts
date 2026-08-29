@@ -7,7 +7,7 @@ export type QuoteCustomer = {
   cnpj?: string;
 };
 
-export function buildQuoteMessage(items: CartItem[], customer: QuoteCustomer): string {
+export function buildQuoteMessage(items: CartItem[], customer: QuoteCustomer, regionNote?: string): string {
   const itemLines = items
     .map((item) => {
       const skuPart = item.sku ? ` (SKU ${item.sku})` : "";
@@ -25,6 +25,7 @@ export function buildQuoteMessage(items: CartItem[], customer: QuoteCustomer): s
   return [
     "Olá! Gostaria de uma cotação de atacado:",
     "",
+    ...(regionNote ? [regionNote, ""] : []),
     itemLines,
     "",
     "Meus dados:",

@@ -10,7 +10,9 @@ import { CategoryChips } from "@mypet/core/components/category-chips";
 import { CompactBanner } from "@mypet/core/components/compact-banner";
 import { QuickNavIcons } from "@mypet/core/components/quick-nav-icons";
 import { MiniBannerStrip } from "@mypet/core/components/mini-banner-strip";
+import { RegionPricingIndicator, RegionPricingProvider } from "@mypet/core/components/region-pricing";
 import { canonicalUrl } from "@mypet/core/seo";
+import { getRegionalPricing } from "@mypet/core/pricing";
 import { clientConfig } from "@/client.config";
 
 const { palette: PALETTE } = clientConfig;
@@ -64,6 +66,7 @@ async function CatalogContent({
       <p style={{ fontSize: 14, color: PALETTE.gray600, marginBottom: 20 }}>
         Mais de {totalLabel} produtos disponíveis no atacado
       </p>
+      <RegionPricingIndicator />
       <CatalogSection q={q} brand={brand} page={page} channel={channel} palette={palette} />
     </>
   );
@@ -102,7 +105,10 @@ export default async function Home({
 }: {
   searchParams: Promise<{ q?: string; brand?: string; page?: string }>;
 }) {
-  const categories = await getCategories();
+  const [categories, rules] = await Promise.all([
+    getCategories(),
+    getRegionalPricing(clientConfig.catalogChannel),
+  ]);
   return (
     <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
 
@@ -284,6 +290,7 @@ export default async function Home({
         }
       `}</style>
 
+      <RegionPricingProvider rules={rules}>
       <LeadGateProvider>
 
         {/* NAV */}
@@ -379,6 +386,7 @@ export default async function Home({
         </footer>
 
       </LeadGateProvider>
+      </RegionPricingProvider>
     </div>
   );
 }
