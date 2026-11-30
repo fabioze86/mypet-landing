@@ -10,7 +10,78 @@ export type TextoCategoria = {
 };
 
 // Textos SEO por categoria (Etapa 3). Categoria sem texto aqui usa o padrão abaixo.
-export const TEXTOS: Record<string, TextoCategoria> = {};
+export const TEXTOS: Record<string, TextoCategoria> = {
+  "areia-para-gato": {
+    titulo: "Areia para Gato: Mandioca e Biodegradável | AZ Pet Shop",
+    descricao: "Areia para gato de mandioca, biodegradável e granulada, de 2 a 12 kg. Compare o preço por kg e receba em casa.",
+    intro: "Areia para gato é compra de todo mês, então vale comparar o preço por kg. Aqui você encontra areia de mandioca para gato, opções biodegradáveis e granuladas em pacotes de 2 a 12 kg. Em cada produto mostramos o tamanho do pacote e quanto sai o quilo.",
+  },
+  "coleiras": {
+    titulo: "Coleira para Cachorro de Nylon e Neon | AZ Pet Shop",
+    descricao: "Coleira para cachorro de nylon em vários tamanhos e cores, do PP ao G. Escolha pela medida do pescoço e receba em casa.",
+    intro: "Coleira para cachorro do PP ao G, em cores fortes que aparecem de longe no passeio. Temos coleira de nylon para cachorro e enforcador de fita. Meça o pescoço do seu cão e escolha o tamanho com folga de dois dedos.",
+  },
+  "caixa-de-areia-e-pa": {
+    titulo: "Caixa de Areia para Gato e Pá Higiênica | AZ Pet Shop",
+    descricao: "Caixa de areia para gato, bandeja sanitária e pá para areia de gato. Banheiro para gato fácil de limpar, com entrega em casa.",
+    intro: "Caixa de areia para gato e pá para areia de gato num lugar só. Temos bandeja aberta e caixa higiênica, o banheiro para gato que deixa a limpeza do dia a dia mais rápida.",
+  },
+  "arranhadores": {
+    titulo: "Arranhador para Gato | AZ Pet Shop",
+    descricao: "Arranhador para gato e arranhador de papelão para proteger os móveis e cuidar das unhas do seu gato.",
+    intro: "O arranhador para gato ajuda a gastar energia e a manter as unhas saudáveis, longe do sofá. Em breve, arranhadores de papelão e de sisal aqui na loja.",
+  },
+  "tapete-higienico": {
+    titulo: "Tapete Higiênico para Cachorro: 80x60 e Mais | AZ Pet Shop",
+    descricao: "Tapete higiênico para cachorro em pacotes de 7 a 100 unidades, inclusive 80x60 e lavável. Compare o preço por tapete.",
+    intro: "Tapete higiênico para cachorro em pacotes de 7 a 100 unidades: quanto maior o pacote, menor o preço por tapete. Tem tapete higiênico 80x60 para cães maiores e versão lavável. Em cada produto mostramos quanto sai cada unidade.",
+  },
+  "camas": {
+    titulo: "Cama para Cachorro e Caminha Pet | AZ Pet Shop",
+    descricao: "Cama para cachorro e gato, caminha pet, manta e tapete gelado. Vários tamanhos, com entrega em casa.",
+    intro: "Cama para cachorro, caminha pet e cama para gato para o descanso do seu bicho. Temos jogos de cama em vários tamanhos, mantas e tapete gelado para os dias quentes. Escolha pelo tamanho do pet deitado, com folga para ele se esticar.",
+  },
+  "fraldas-e-calcinhas": {
+    titulo: "Fralda para Cachorro e Calcinha Pet | AZ Pet Shop",
+    descricao: "Fralda para cachorro, fralda pet e calcinha para cachorra no cio. Proteção para cães idosos, filhotes e fêmeas no cio.",
+    intro: "Fralda para cachorro e calcinha para cachorra no cio ajudam com filhotes, cães idosos e fêmeas no período fértil. Em breve aqui na loja, com o preço por unidade em cada pacote.",
+  },
+  "comedouros-e-bebedouros": {
+    titulo: "Comedouro e Bebedouro para Cachorro e Gato | AZ Pet Shop",
+    descricao: "Comedouro para cachorro, comedouro para gato e bebedouro. Modelos elevados e ergonômicos para gato.",
+    intro: "Comedouro para cachorro, comedouro para gato e bebedouro para cachorro em vários tamanhos. Tem pote ergonômico para gato e comedouro elevado. O comedouro lento, para quem come rápido demais, chega em breve.",
+  },
+  "brinquedos-para-cachorro": {
+    titulo: "Brinquedo para Cachorro: Mordedor e Bolinha | AZ Pet Shop",
+    descricao: "Brinquedo para cachorro: mordedor, bolinha, pelúcia e brinquedo recheável com petisco. Para filhotes e cães grandes.",
+    intro: "Brinquedo para cachorro ajuda a gastar energia e a aliviar a ansiedade de quem fica sozinho. Temos mordedor para cachorro de borracha resistente, bolinha para cachorro de vários tamanhos, pelúcias e bolinhas para rechear com petisco.",
+  },
+  "tapete-lavavel": {
+    titulo: "Tapete Higiênico Lavável para Cachorro | AZ Pet Shop",
+    descricao: "Tapete higiênico lavável para cachorro nos tamanhos P, M e G. Tapete lavável pet que dura e reduz o gasto com descartável.",
+    intro: "O tapete higiênico lavável é reutilizável: lava, seca e volta para o lugar, e o gasto com descartável cai. Nosso tapete higiênico pet lavável vem estampado nos tamanhos P, M e G.",
+  },
+  "peitorais": {
+    titulo: "Peitoral para Cachorro com Guia | AZ Pet Shop",
+    descricao: "Peitoral para cachorro com guia, do PP ao G. Conjuntos em nylon, neon e camuflado para passeios mais seguros.",
+    intro: "O peitoral para cachorro distribui a força no peito e não aperta o pescoço, bom para quem puxa no passeio. Muitos já vêm com guia para cachorro no conjunto. O cinto de segurança para cachorro, para levar o pet no carro, chega em breve.",
+  },
+  "brinquedos-para-gato": {
+    titulo: "Brinquedo para Gato: Varinha e Bolinha | AZ Pet Shop",
+    descricao: "Brinquedo para gato: varinha com penas, bolinha para gato e brinquedos com ventosa para estimular o instinto de caça.",
+    intro: "Brinquedo para gato estimula o instinto de caça e ajuda o gato que fica muito tempo sozinho. Temos varinha para gato com penas, bolinha para gato e brinquedos com ventosa para prender no chão ou na parede.",
+  },
+  "roupas": {
+    titulo: "Roupa para Cachorro: Moletom e Inverno | AZ Pet Shop",
+    descricao: "Roupa para cachorro de inverno, moletom para cachorro e capas para os dias frios. Escolha pelo comprimento do dorso.",
+    intro: "Roupa para cachorro para os dias frios: moletom para cachorro e roupa para cachorro de inverno, para raças de pelo curto e pets idosos. Meça do pescoço até a base do rabo para acertar o tamanho.",
+  },
+  "colchonetes-e-mantas": {
+    titulo: "Colchonete e Manta para Cachorro | AZ Pet Shop",
+    descricao: "Colchonete para cachorro, manta para cachorro e tapete gelado para cachorro. Conforto no frio e alívio no calor.",
+    intro: "Colchonete para cachorro e manta para cachorro deixam o canto do seu pet mais confortável no frio. No calor, o tapete gelado para cachorro ajuda a refrescar sem energia elétrica.",
+  },
+};
 
 export function textoCategoria(no: NoLoja): TextoCategoria {
   return (
