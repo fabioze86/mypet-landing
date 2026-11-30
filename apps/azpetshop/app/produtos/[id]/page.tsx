@@ -1,6 +1,9 @@
 import { Suspense } from "react";
-import { getProductById, getCategories } from "@mypet/core/catalog";
-import { getCategoryPath } from "@mypet/core/catalog-utils";
+import { getProductById } from "@mypet/core/catalog";
+import { formatBRL } from "@mypet/core/catalog-utils";
+import { getMenuCategorias } from "@/lib/arvore-server";
+import { caminho, noDoProduto, precoPorUnidade, type Unidade } from "@/lib/arvore";
+import { Breadcrumb } from "../../breadcrumb";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteNav } from "@mypet/core/components/site-nav";
@@ -13,7 +16,6 @@ import {
   metaDescription,
   productJsonLd,
   productGroupJsonLd,
-  breadcrumbJsonLd,
   jsonLdScript,
 } from "@mypet/core/seo";
 import { clientConfig } from "@/client.config";
@@ -46,7 +48,7 @@ export default async function ProductPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const categories = await getCategories();
+  const categories = await getMenuCategorias();
 
   return (
     <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
@@ -70,7 +72,6 @@ export default async function ProductPage({
       <SiteNav categories={categories} audienceLabel={null} blogHref={BLOG_HREF} />
       <SearchBar action="/busca" />
       <div style={{ maxWidth: 1000, margin: "0 auto", padding: "24px" }}>
-        <Link href="/" className="back-link">← Voltar</Link>
         <Suspense fallback={<p style={{ color: PALETTE.gray600 }}>Carregando produto…</p>}>
           <ProductDetail params={params} />
         </Suspense>
@@ -81,21 +82,23 @@ export default async function ProductPage({
 
 async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [product, categories] = await Promise.all([
-    getProductById(id, clientConfig.catalogChannel),
-    getCategories(),
-  ]);
+  const product = await getProductById(id, clientConfig.catalogChannel);
   if (!product) notFound();
 
-  const categoryPath = product.categoryId ? getCategoryPath(categories, product.categoryId) : [];
+  // Breadcrumb pela árvore da loja: Início › Categoria › Subcategoria › Produto.
+  const no = noDoProduto(product);
   const breadcrumbItems = [
-    { name: "Início", path: "/" },
-    ...categoryPath.map((c) => ({ name: c.name, path: `/categoria/${c.slug}` })),
+    ...(no
+      ? caminho(no).map((n) => ({ name: n.nome, path: `/categoria/${n.slug}` }))
+      : product.category
+        ? [{ name: product.category.name, path: `/categoria/${product.category.slug}` }]
+        : []),
     { name: product.name, path: `/produtos/${product.id}` },
   ];
+  const voltar = no ? { href: `/categoria/${no.slug}`, label: `← ${no.nome}` } : { href: "/", label: "← Voltar" };
 
   const jsonLd =
-    productGroupJsonLd(product, clientConfig.domain) ??
+    productGroupJsonLd(product, clientConfig.domain, { offers: true }) ??
     productJsonLd(product, clientConfig.domain, { offers: true });
 
   // Produto com variações não leva selo no servidor: o painel mostra "Esgotado" por variação selecionada.
@@ -104,48 +107,14 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: jsonLdScript(breadcrumbJsonLd(breadcrumbItems, clientConfig.domain)),
-        }}
-      />
+      <Link href={voltar.href} className="back-link">{voltar.label}</Link>
+      <Breadcrumb items={breadcrumbItems} />
       {jsonLd && (
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
         />
       )}
-
-      <nav aria-label="Breadcrumb" style={{ marginBottom: 16 }}>
-        <ol
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 6,
-            listStyle: "none",
-            margin: 0,
-            padding: 0,
-            fontSize: 13,
-            color: PALETTE.gray600,
-          }}
-        >
-          {breadcrumbItems.map((item, i) => (
-            <li key={item.path} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              {i > 0 && <span aria-hidden="true">/</span>}
-              {i === breadcrumbItems.length - 1 ? (
-                <span style={{ color: PALETTE.navy, fontWeight: 700 }} aria-current="page">
-                  {item.name}
-                </span>
-              ) : (
-                <Link href={item.path} style={{ color: PALETTE.gray600, textDecoration: "none" }}>
-                  {item.name}
-                </Link>
-              )}
-            </li>
-          ))}
-        </ol>
-      </nav>
 
       {product.variants.length === 0 && (
       <div style={{ marginBottom: 16 }}>
@@ -168,6 +137,8 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       <ProductVariantPanel product={product} />
+
+      {no?.unidade && <TamanhoDoPacote nome={product.name} preco={product.salePrice} unidade={no.unidade} />}
 
       <div style={{ marginTop: 48, display: "flex", flexDirection: "column", gap: 24 }}>
         <div>
@@ -222,5 +193,36 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
         )}
       </div>
     </>
+  );
+}
+
+/** Tapete, fralda e areia: o tutor compara o preço por tapete ou por kg. */
+function TamanhoDoPacote({ nome, preco, unidade }: { nome: string; preco: number | null; unidade: Unidade }) {
+  const calc = precoPorUnidade(nome, preco, unidade);
+  if (!calc) return null;
+  const tamanho = unidade === "kg"
+    ? `${calc.tamanho.toLocaleString("pt-BR")} kg`
+    : `${calc.tamanho} unidades`;
+  return (
+    <div
+      style={{
+        marginTop: 16,
+        display: "flex",
+        flexWrap: "wrap",
+        gap: 10,
+        alignItems: "center",
+        background: PALETTE.white,
+        border: `2px dashed ${PALETTE.gray200}`,
+        borderRadius: 14,
+        padding: "12px 16px",
+        fontSize: 15,
+      }}
+    >
+      <span style={{ color: PALETTE.gray600, fontWeight: 600 }}>Pacote com <b style={{ color: PALETTE.navy }}>{tamanho}</b></span>
+      <span aria-hidden="true" style={{ color: PALETTE.gray400 }}>·</span>
+      <span style={{ color: PALETTE.navy, fontWeight: 800 }}>
+        {formatBRL(calc.valor)} {calc.rotulo}
+      </span>
+    </div>
   );
 }

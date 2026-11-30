@@ -5,7 +5,8 @@ import { SiteNav } from "@mypet/core/components/site-nav";
 import { BLOG_HREF } from "@/lib/blog-origin";
 import { BlogHighlights } from "./blog-highlights";
 import { SearchBar } from "@mypet/core/components/search-bar";
-import { getCategories } from "@mypet/core/catalog";
+import { getMenuCategorias } from "@/lib/arvore-server";
+import { RepetirPedido } from "./repetir-pedido";
 import { clientConfig } from "@/client.config";
 import { canonicalUrl } from "@mypet/core/seo";
 
@@ -15,6 +16,9 @@ const LIME = "#C6F135";
 
 export async function generateMetadata() {
   return {
+    title: { absolute: "AZ Pet Shop: tapete higiênico, areia para gato e camas" },
+    description:
+      "Tapete higiênico, areia para gato, coleiras, peitorais e camas para o seu pet. Compre online e receba em casa, para todo o Brasil.",
     alternates: { canonical: canonicalUrl(clientConfig.domain, "/") },
   };
 }
@@ -59,19 +63,21 @@ function Hero() {
             no seu bolso.
           </h1>
           <p style={{ marginTop: 18, fontSize: 17, color: PALETTE.gray600, maxWidth: "46ch", lineHeight: 1.5 }}>
-            Ração, petisco, banho e brincadeira — separado e entregue rapidinho.
-            Escolha, coloque no carrinho e fale com a gente pelo WhatsApp, sem precisar criar conta.
+            Tapete higiênico, areia, coleira e caminha: o que seu pet usa todo mês, com entrega em casa.
+            Escolha, coloque no carrinho e finalize sem precisar criar conta.
           </p>
           <div style={{ display: "flex", gap: 14, marginTop: 26, flexWrap: "wrap" }}>
-            <a href="#catalogo" className="btn-primary">Ver ofertas da semana</a>
-            <Link href="/cotacao" className="btn-secondary">Finalizar pelo WhatsApp</Link>
+            <Link href="/categoria/tapete-higienico" className="btn-primary">Comprar tapete higiênico</Link>
+            <Link href="/categoria/areia-para-gato" className="btn-secondary">Comprar areia para gato</Link>
           </div>
+          <RepetirPedido />
         </div>
         <div className="hero-art">
-          <div className="blob-card bc1"><span className="blob-emoji">🍖</span><b>Ração premium</b><span>até 25% OFF</span></div>
-          <div className="blob-card bc2"><span className="blob-emoji">🎾</span><b>Brinquedos</b><span>bola, corda &amp; +</span></div>
-          <div className="blob-card bc3"><span className="blob-emoji">🦴</span><b>Petiscos naturais</b><span>cães &amp; gatos</span></div>
-          <div className="blob-card bc4"><span className="blob-emoji">🏠</span><b>Casinhas</b><span>e camas confortáveis</span></div>
+          {/* Destaques, nesta ordem: tapete, areia, coleiras e peitorais, camas. */}
+          <Link href="/categoria/tapete-higienico" className="blob-card bc1"><span className="blob-emoji">🧻</span><b>Tapete higiênico</b><span>descartável e lavável</span></Link>
+          <Link href="/categoria/areia-para-gato" className="blob-card bc2"><span className="blob-emoji">🐱</span><b>Areia para gato</b><span>mandioca, sílica e mais</span></Link>
+          <Link href="/categoria/passeio" className="blob-card bc3"><span className="blob-emoji">🦮</span><b>Coleiras e peitorais</b><span>e guias para o passeio</span></Link>
+          <Link href="/categoria/camas" className="blob-card bc4"><span className="blob-emoji">🛏️</span><b>Camas</b><span>caminhas e mantas</span></Link>
           <div className="sticker">bipou, chegou! 🚀</div>
         </div>
       </div>
@@ -127,7 +133,7 @@ export default async function Home({
 }: {
   searchParams: Promise<{ q?: string; brand?: string; page?: string }>;
 }) {
-  const categories = await getCategories();
+  const categories = await getMenuCategorias();
   return (
     <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
       <style>{`
@@ -147,8 +153,9 @@ export default async function Home({
         .blob-card {
           position: absolute; border-radius: 26px; display: flex; flex-direction: column;
           align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 14px;
-          box-shadow: 6px 6px 0 rgba(36,18,51,0.16);
+          box-shadow: 6px 6px 0 rgba(36,18,51,0.16); text-decoration: none; transition: transform 0.15s;
         }
+        .blob-card:hover { transform: translateY(-3px); }
         .blob-emoji { font-size: 34px; }
         .blob-card b { font-family: var(--font-baloo), sans-serif; font-size: 15px; }
         .blob-card span { font-size: 11.5px; font-weight: 700; opacity: 0.8; }

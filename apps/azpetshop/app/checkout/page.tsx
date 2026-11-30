@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCategories } from "@mypet/core/catalog";
+import { getMenuCategorias } from "@/lib/arvore-server";
 import { SiteNav } from "@mypet/core/components/site-nav";
 import { BLOG_HREF } from "@/lib/blog-origin";
 import { checkoutOptions } from "@mypet/core/features";
@@ -13,7 +13,7 @@ export const metadata = { title: `Finalizar compra — ${clientConfig.name}`, ro
 
 export default async function CheckoutPage() {
   if (!checkoutOptions(clientConfig.features).online) redirect("/cotacao");
-  const categories = await getCategories();
+  const categories = await getMenuCategorias();
   return (
     <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
       <style>{`

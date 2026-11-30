@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   productJsonLd,
+  productGroupJsonLd,
   breadcrumbJsonLd,
   canonicalUrl,
   organizationJsonLd,
@@ -171,5 +172,29 @@ describe("metaDescription", () => {
     const out = metaDescription("x".repeat(200), "fb");
     expect(out.endsWith("…")).toBe(true);
     expect(out.length).toBeLessThanOrEqual(156);
+  });
+});
+
+describe("productGroupJsonLd com offers", () => {
+  const variant = (id: string, salePrice: number | null, stockQty: number | null) => ({
+    id, name: `V ${id}`, sku: id, barcode: null, img: "https://img/v.jpg",
+    axis: [{ eixo: "Tamanho", valor: id }], salePrice, priceLabel: null, stockQty,
+  });
+  const parent: PdpProductForSeo = {
+    id: "p1", name: "Peitoral", brand: null, description: null, img: "https://img/p.jpg",
+    productRole: "parent", variants: [variant("P", 39.9, 3), variant("M", null, 0)],
+  };
+
+  it("sem a opção, as variações não levam preço (sites B2B continuam iguais)", () => {
+    const ld = productGroupJsonLd(parent, "loja.com")!;
+    expect(ld.hasVariant[0]).not.toHaveProperty("offers");
+  });
+
+  it("com offers: true, variação com preço leva Offer e a sem preço não", () => {
+    const ld = productGroupJsonLd(parent, "loja.com", { offers: true })!;
+    expect(ld.hasVariant[0]).toMatchObject({
+      offers: { price: "39.90", priceCurrency: "BRL", availability: "https://schema.org/InStock" },
+    });
+    expect(ld.hasVariant[1]).not.toHaveProperty("offers");
   });
 });

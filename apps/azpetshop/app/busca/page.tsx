@@ -3,12 +3,12 @@ import { CatalogSection } from "@mypet/core/components/catalog-section";
 import { SiteNav } from "@mypet/core/components/site-nav";
 import { BLOG_HREF } from "@/lib/blog-origin";
 import { SearchBar } from "@mypet/core/components/search-bar";
-import { getCategories } from "@mypet/core/catalog";
+import { getMenuCategorias } from "@/lib/arvore-server";
 import { clientConfig } from "@/client.config";
 
 const { palette: PALETTE } = clientConfig;
 
-export const metadata = { robots: { index: false, follow: true } };
+export const metadata = { title: `Buscar produtos — ${clientConfig.name}`, robots: { index: false, follow: true } };
 
 async function Resultados({
   searchParams,
@@ -50,7 +50,7 @@ export default async function BuscaPage({
 }: {
   searchParams: Promise<{ q?: string; page?: string }>;
 }) {
-  const categories = await getCategories();
+  const categories = await getMenuCategorias();
   return (
     <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
       <SiteNav categories={categories} audienceLabel={null} blogHref={BLOG_HREF} />

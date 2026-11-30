@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useCart } from "@mypet/core/components/cart-provider";
+import { guardarUltimoPedido } from "@/lib/ultimo-pedido";
 import { formatBRL } from "@mypet/core/catalog-utils";
 import { formatCep, formatCpf, formatWhatsapp, onlyDigits } from "@mypet/core/br-validation";
 import type { ShippingOption } from "@mypet/core/melhor-envio";
@@ -67,6 +68,7 @@ export function CheckoutForm() {
         setError(r.error);
         return;
       }
+      guardarUltimoPedido(cart.items);
       // Sem setBusy(false) aqui: a página está saindo para o Asaas.
       window.location.assign(r.paymentUrl);
     } catch {

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCategories } from "@mypet/core/catalog";
+import { getMenuCategorias } from "@/lib/arvore-server";
 import { SiteNav } from "@mypet/core/components/site-nav";
 import { BLOG_HREF } from "@/lib/blog-origin";
 import { formatBRL } from "@mypet/core/catalog-utils";
@@ -34,7 +34,7 @@ async function PedidoConteudo({ params, searchParams }: PedidoProps) {
   const token = Array.isArray(t) ? t[0] : t;
   const order = await getRetailOrder(getHubServiceClient(), id, token ?? "");
   if (!order) notFound();
-  const categories = await getCategories();
+  const categories = await getMenuCategorias();
   const label = RETAIL_STATUS_LABEL[order.status as RetailOrderStatus] ?? order.status;
 
   return (
