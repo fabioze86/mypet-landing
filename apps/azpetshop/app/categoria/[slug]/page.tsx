@@ -1,5 +1,9 @@
 import { Suspense } from "react";
 import { getCategories } from "@mypet/core/catalog";
+import { getMenuCategorias, getProdutosLoja } from "@/lib/arvore-server";
+import { noPorSlug, produtosDoNo } from "@/lib/arvore";
+import { textoCategoria } from "@/lib/textos-categorias";
+import { ListagemArvore } from "./listagem-arvore";
 import { CategoryListing } from "@mypet/core/components/category-listing";
 import { SiteNav } from "@mypet/core/components/site-nav";
 import { BLOG_HREF } from "@/lib/blog-origin";
@@ -12,17 +16,39 @@ const { palette: PALETTE } = clientConfig;
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string; tipo?: string }>;
 }) {
   const { slug } = await params;
+  const { page, tipo } = await searchParams;
+  const canonical = canonicalUrl(clientConfig.domain, `/categoria/${slug}`);
+
+  const no = noPorSlug(slug);
+  if (no) {
+    const texto = textoCategoria(no);
+    const vazio = produtosDoNo(no, await getProdutosLoja()).length === 0;
+    const faceta = no.facetas?.find((f) => f.slug === tipo);
+    const pagina = Number(page) > 1 ? ` — página ${Number(page)}` : "";
+    // Filtro rápido (?tipo=) e páginas seguintes apontam o canônico para a categoria;
+    // categoria ainda sem produto fica fora do Google até ter.
+    return {
+      title: { absolute: `${texto.titulo}${faceta ? ` (${faceta.nome})` : ""}${pagina}` },
+      description: texto.descricao,
+      alternates: { canonical },
+      openGraph: { title: texto.titulo, description: texto.descricao },
+      ...(vazio ? { robots: { index: false, follow: true } } : {}),
+    };
+  }
+
   const categories = await getCategories();
   const node = categories.find((c) => c.slug === slug);
   if (!node) return { title: `Categoria não encontrada — ${clientConfig.name}` };
   return {
     title: `${node.name} — ${clientConfig.name}`,
-    description: `Produtos de ${node.name} na ${clientConfig.name}. Preços à vista, pedido pelo WhatsApp.`,
-    alternates: { canonical: canonicalUrl(clientConfig.domain, `/categoria/${slug}`) },
+    description: `Produtos de ${node.name} na ${clientConfig.name}. Preços à vista e entrega para todo o Brasil.`,
+    alternates: { canonical },
     openGraph: { title: node.name, description: `Produtos de ${node.name} na ${clientConfig.name}.` },
   };
 }
@@ -32,9 +58,9 @@ export default async function CategoriaPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; tipo?: string }>;
 }) {
-  const categories = await getCategories();
+  const categories = await getMenuCategorias();
 
   return (
     <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
@@ -82,12 +108,14 @@ async function CategoryListingResolved({
   palette,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; tipo?: string }>;
   channel: string;
   palette: Palette;
 }) {
   const { slug } = await params;
-  const { page } = await searchParams;
+  const { page, tipo } = await searchParams;
+  if (noPorSlug(slug)) return <ListagemArvore slug={slug} tipo={tipo} page={page} />;
+  // Categorias do hub fora da árvore da loja (ex.: petiscos, shampoos) continuam no ar.
   return (
     <CategoryListing
       slug={slug}

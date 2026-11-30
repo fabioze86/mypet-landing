@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { DADOS_DE_EXEMPLO } from "./lib/empresa";
 import { BLOG_ORIGIN } from "./lib/blog-origin";
+import { redirecionamentosAntigos } from "./lib/arvore";
 
 // Trava de publicação: dados genéricos da empresa e checkout da fase 2 ainda não existem.
 if (process.env.VERCEL_ENV === "production" && DADOS_DE_EXEMPLO) {
@@ -38,6 +39,15 @@ const nextConfig: NextConfig = {
   // O Astro usa barra final (/blog/caes/) e a loja não; o redirect automático do
   // Next brigaria com o do Astro em loop. A barra da loja é tratada no proxy.ts.
   skipTrailingSlashRedirect: true,
+  // Categorias antigas (árvore do hub) → categorias da loja. 301 de propósito
+  // (pedido do dono), em vez do 308 que o `permanent: true` usaria.
+  async redirects() {
+    return redirecionamentosAntigos().map(({ de, para }) => ({
+      source: `/categoria/${de}`,
+      destination: `/categoria/${para}`,
+      statusCode: 301 as const,
+    }));
+  },
   async rewrites() {
     // Ordem importa: arquivos primeiro, repassados como vieram (com barra final o
     // Worker devolve 404). Páginas depois, sempre com a barra no destino, com ou

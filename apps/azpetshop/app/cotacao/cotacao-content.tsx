@@ -6,6 +6,8 @@ import { useCart } from "@mypet/core/components/cart-provider";
 import { buildRetailQuoteMessage, buildWhatsAppLink } from "@mypet/core/whatsapp";
 import type { Palette } from "@mypet/core/theme";
 import { finalizeQuote } from "./actions";
+import { guardarUltimoPedido } from "@/lib/ultimo-pedido";
+import { RepetirPedido } from "../repetir-pedido";
 
 const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "";
 
@@ -38,6 +40,7 @@ export function CotacaoContent({ palette: PALETTE, checkout }: { palette: Palett
         <div style={{ fontSize: 40, marginBottom: 12 }}>🛒</div>
         <h2 style={{ fontSize: 18, fontWeight: 800, color: PALETTE.navy, marginBottom: 8 }}>Seu carrinho está vazio</h2>
         <Link href="/" className="cta-primary" style={{ textDecoration: "none", display: "inline-block" }}>Ver catálogo</Link>
+        <div><RepetirPedido /></div>
       </div>
     );
   }
@@ -61,6 +64,7 @@ export function CotacaoContent({ palette: PALETTE, checkout }: { palette: Palett
     const message = buildRetailQuoteMessage(cart.items, { nome, whatsapp });
     window.open(buildWhatsAppLink(WHATSAPP_NUMBER, message), "_blank");
 
+    guardarUltimoPedido(cart.items);
     clear();
     setSubmitted(true);
     setSubmitting(false);

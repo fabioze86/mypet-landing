@@ -24,7 +24,27 @@ function absoluteImageUrl(domain: string, img: string): string {
   return img.startsWith("http") ? img : canonicalUrl(domain, img);
 }
 
-export function productGroupJsonLd(product: PdpProductForSeo, domain: string) {
+function variantOffer(v: ProductVariant, url: string) {
+  if (!hasSellablePrice(v.salePrice)) return {};
+  return {
+    offers: {
+      "@type": "Offer",
+      url,
+      priceCurrency: "BRL",
+      price: (v.salePrice as number).toFixed(2),
+      availability:
+        (v.stockQty ?? 0) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      itemCondition: "https://schema.org/NewCondition",
+    },
+  };
+}
+
+/** `offers: true` (opt-in, só loja de varejo) põe preço e estoque em cada variação. */
+export function productGroupJsonLd(
+  product: PdpProductForSeo,
+  domain: string,
+  opts?: { offers?: boolean },
+) {
   if (product.productRole !== "parent" || product.variants.length === 0) return null;
 
   const variesBy = [...new Set(product.variants.flatMap((v) => v.axis.map((a) => a.eixo)))];
@@ -47,6 +67,7 @@ export function productGroupJsonLd(product: PdpProductForSeo, domain: string) {
       ...(v.barcode ? { gtin13: v.barcode } : {}),
       image: absoluteImageUrl(domain, v.img),
       url: `${productUrl}?variante=${v.id}`,
+      ...(opts?.offers ? variantOffer(v, `${productUrl}?variante=${v.id}`) : {}),
     })),
   };
 }

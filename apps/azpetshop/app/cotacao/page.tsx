@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getCategories } from "@mypet/core/catalog";
+import { getMenuCategorias } from "@/lib/arvore-server";
 import { SiteNav } from "@mypet/core/components/site-nav";
 import { BLOG_HREF } from "@/lib/blog-origin";
 import { checkoutOptions } from "@mypet/core/features";
@@ -8,10 +8,10 @@ import { CotacaoContent } from "./cotacao-content";
 
 const { palette: PALETTE } = clientConfig;
 
-export const metadata = { robots: { index: false } };
+export const metadata = { title: `Carrinho — ${clientConfig.name}`, robots: { index: false } };
 
 export default async function CotacaoPage() {
-  const categories = await getCategories();
+  const categories = await getMenuCategorias();
   return (
     <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
       <style>{`
