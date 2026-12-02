@@ -238,12 +238,12 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     path: "/assessoria-de-marketing-digital",
     title: "Assessoria de marketing digital para e-commerce",
     description:
-      "Assessoria de marketing digital para marcas e e-commerces: plano de canais, prioridades, indicadores e acompanhamento do seu time interno.",
+      "Assessoria e consultoria de marketing digital para e-commerce: plano de canais, prioridades e indicadores, com acompanhamento do seu time interno.",
     h1: "Assessoria de marketing digital para e-commerce",
     nav: "Assessoria de marketing",
     summary: "Plano, prioridades e acompanhamento do seu time",
     intro:
-      "Nem toda empresa precisa terceirizar a execução. Na assessoria, nosso time ajuda a decidir em que canais investir, monta o plano e acompanha o seu time interno até os resultados aparecerem.",
+      "Na assessoria de marketing digital, o seu time executa e o nosso orienta: ajudamos a decidir em que canais investir, montamos o plano e acompanhamos o time interno até os resultados aparecerem. Serve para empresas que já têm gente executando e precisam de direção, prioridade e cobrança de indicadores.",
     audiences: [
       { title: "Empresas com time interno", text: "Quem já tem pessoas executando e precisa de direção, prioridade e cobrança de indicadores." },
       { title: "Marcas que vão estruturar o digital", text: "Antes de contratar ferramentas e fornecedores, vale ter um plano." },
@@ -261,15 +261,19 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
       { title: "Plano", text: "Apresentamos o plano priorizado e combinamos responsáveis." },
       { title: "Acompanhamento", text: "Reuniões periódicas, revisão de indicadores e correção de rota." },
     ],
+    topics: [
+      { title: "Consultoria de marketing digital: o plano antes da execução", text: "Muita empresa contrata ferramenta, agência e freelancer antes de decidir do que precisa. A consultoria de marketing digital começa pelo contrário: números do negócio, canais atuais, margem por canal e o que o time consegue tocar. O plano sai daí, com responsável e prazo para cada frente." },
+    ],
     connections: [
       { key: "amazon", text: "Quando a Amazon entra no plano, o módulo Amazon executa a operação." },
       { key: "trafego-pago", text: "Se o time interno não der conta da mídia, a operação pode passar para o nosso time." },
       { key: "seo", text: "O plano define se o orgânico é prioridade e em que páginas começar." },
     ],
     faq: [
+      { q: "Assessoria ou contratar um gestor interno?", a: "Os dois resolvem problemas diferentes. O gestor interno executa e conhece o dia a dia; a assessoria traz critério de decisão e comparação com outras operações. Para quem ainda não sabe que perfil contratar, a assessoria costuma vir antes e ajudar a definir a vaga." },
+      { q: "Com verba curta, qual canal priorizar?", a: "O que está mais perto da venda. Em e-commerce, isso costuma ser corrigir a conversão da loja, ligar as automações básicas de e-mail e anunciar os produtos com mais margem, antes de investir em canais de descoberta. O plano mostra a ordem para o seu caso." },
+      { q: "Quando a assessoria não é a melhor opção?", a: "Quando não existe ninguém para executar. Plano sem execução vira documento na gaveta. Nesses casos, recomendamos começar com a gestão de um canal pelo nosso time e montar a equipe aos poucos." },
       { q: "Qual a diferença entre assessoria e gestão completa?", a: "Na assessoria, o seu time executa e nós orientamos e acompanhamos. Na gestão, o nosso time executa os canais contratados." },
-      { q: "Com que frequência são as reuniões?", a: "A frequência é combinada no início, conforme o ritmo do seu time e o momento da empresa." },
-      { q: "Posso começar pela assessoria e depois contratar execução?", a: "Sim. Você pode começar pelo plano e depois passar canais específicos para o nosso time." },
     ],
   },
   ux: {
