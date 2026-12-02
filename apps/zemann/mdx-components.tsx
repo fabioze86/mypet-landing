@@ -8,6 +8,9 @@ const components: MDXComponents = {
   ul: (props) => <ul className="my-4 list-disc space-y-2 pl-6 text-ink-soft" {...props} />,
   ol: (props) => <ol className="my-4 list-decimal space-y-2 pl-6 text-ink-soft" {...props} />,
   a: (props) => <a className="font-medium text-accent underline underline-offset-2" {...props} />,
+  blockquote: (props) => (
+    <blockquote className="my-4 rounded-lg border-l-4 border-accent bg-surface px-5 py-1 text-ink-soft" {...props} />
+  ),
   strong: (props) => <strong className="font-semibold text-ink" {...props} />,
   table: (props) => (
     <div className="my-6 overflow-x-auto">

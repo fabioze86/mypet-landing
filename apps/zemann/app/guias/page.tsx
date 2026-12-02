@@ -14,7 +14,7 @@ export default function GuiasPage() {
     <main id="conteudo" className="mx-auto max-w-4xl px-4 pt-10">
       <Breadcrumbs items={[{ name: "Início", path: "/" }, { name: "Guias", path: page.path }]} />
       <h1 className="mt-6 text-4xl font-extrabold text-ink">{page.title}</h1>
-      <p className="mt-4 text-lg text-ink-soft">Escritos por quem opera uma marca na Amazon todos os dias.</p>
+      <p className="mt-4 text-lg text-ink-soft">Escritos por quem opera e-commerce, atacado e Amazon no dia a dia: critério de decisão e erros práticos, não a repetição da central de ajuda.</p>
       {guides.length === 0 ? (
         <p className="mt-10 text-ink-soft">Os primeiros guias estão em revisão e serão publicados em breve.</p>
       ) : (

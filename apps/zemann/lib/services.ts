@@ -170,7 +170,7 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     ],
     topics: [
       { title: "Taxa de conversão do e-commerce: com o que comparar", text: "Média de mercado ajuda pouco: a taxa muda com ticket, nicho, origem do tráfego e aparelho. A comparação útil é a da loja com ela mesma, separada por canal e por celular e computador. Taxa baixa só no tráfego de anúncio aponta para a campanha; baixa em todos os canais aponta para a loja." },
-      { title: "Carrinho abandonado: mensagem, preço ou frete?", text: "Recuperar carrinho por e-mail e WhatsApp traz venda de volta, mas não corrige a causa. Se o abandono acontece logo depois do cálculo do frete, o problema é frete; se acontece na escolha do pagamento, é checkout. Primeiro achamos onde a pessoa desiste, depois decidimos o que mudar." },
+      { title: "Carrinho abandonado: mensagem, preço ou frete?", text: "Recuperar carrinho por e-mail e WhatsApp traz venda de volta, mas não corrige a causa. Se o abandono acontece logo depois do cálculo do frete, o problema é frete; se acontece na escolha do pagamento, é checkout. Primeiro achamos onde a pessoa desiste, depois decidimos o que mudar.", link: { href: "/guias/mensagem-carrinho-abandonado", label: "Modelos de mensagem de carrinho abandonado" } },
       { title: "UX do e-commerce no celular", text: "Quando a maior parte das visitas vem do celular e a maior parte das vendas vem do computador, a experiência móvel é o gargalo: botão de compra escondido, filtro difícil, formulário longo. Esse trabalho anda junto com UX para e-commerce.", link: { href: "/ux-para-ecommerce", label: "UX para e-commerce" } },
     ],
     connections: [
@@ -216,7 +216,7 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
       { title: "Otimização", text: "Testes de assunto, conteúdo e horário, com leitura da receita por e-mail." },
     ],
     topics: [
-      { title: "Automação de e-mail marketing: os fluxos que vêm primeiro", text: "A ordem que seguimos: carrinho abandonado, boas-vindas, pós-compra e recompra, e só depois reativação. Os primeiros recuperam venda que já estava quase feita; campanhas para a base inteira vêm depois que essas automações estão no ar." },
+      { title: "Automação de e-mail marketing: os fluxos que vêm primeiro", text: "A ordem que seguimos: carrinho abandonado, boas-vindas, pós-compra e recompra, e só depois reativação. Os primeiros recuperam venda que já estava quase feita; campanhas para a base inteira vêm depois que essas automações estão no ar.", link: { href: "/guias/mensagem-carrinho-abandonado", label: "Modelos de mensagem de carrinho abandonado" } },
       { title: "Régua de relacionamento por estágio do cliente", text: "Quem acabou de se cadastrar, quem comprou uma vez, quem compra sempre e quem parou de comprar precisam de mensagens diferentes. A régua define o que cada grupo recebe e quando, para o cliente não receber a mesma promoção em todo estágio." },
       { title: "CRM para e-commerce: e-mail, WhatsApp e base de clientes", text: "A base de clientes é o ativo; e-mail e WhatsApp são canais para falar com ela. Organizamos os dados de compra para que cada mensagem saia a partir do que o cliente comprou e de quando comprou, respeitando o consentimento de cada canal." },
     ],

@@ -82,9 +82,9 @@ export const PAGES: Record<PageKey, PageInfo> = {
   },
   guias: {
     path: "/guias",
-    title: "Guias para vender na Amazon",
+    title: "Guias de Amazon e e-commerce",
     description:
-      "Guias práticos sobre Amazon escritos por quem opera uma marca lá: vendor e seller, Buy Box, FBA, listings, Amazon Ads e catálogo.",
+      "Guias práticos de Amazon e e-commerce escritos por quem opera: Vendor Central, Brand Registry, margem real, carrinho abandonado e venda no atacado.",
     nav: "Guias",
   },
   faq: {
