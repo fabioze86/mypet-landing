@@ -23,9 +23,10 @@ export type PageInfo = {
 export const PAGES: Record<PageKey, PageInfo> = {
   home: {
     path: "/",
-    title: "Zemann — Agência de crescimento para e-commerce",
+    // Título absoluto (a home não recebe o sufixo do layout).
+    title: "Agência de e-commerce: Amazon, SEO e tráfego | Zemann",
     description:
-      "Agência de crescimento para marcas e e-commerces: Amazon, SEO, tráfego pago, CRO, e-mail, UX, social media e assessoria, com um time que executa junto.",
+      "Agência de e-commerce com 17 anos de empresa própria no mercado pet: Amazon Vendor e Seller, SEO, tráfego pago, CRO e e-mail para marcas e indústrias.",
   },
   marcas: {
     path: "/consultoria-amazon-para-marcas",

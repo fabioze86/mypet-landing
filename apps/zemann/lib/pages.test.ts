@@ -36,7 +36,8 @@ describe("MENU_GROUPS", () => {
     for (const item of group.items) expect(item.hint.length).toBeGreaterThan(0);
   });
 
-  it("home se apresenta como agência", () => {
-    expect(PAGES.home.title).toBe("Zemann — Agência de crescimento para e-commerce");
+  it("home se apresenta como agência de e-commerce, com título de até 60 caracteres", () => {
+    expect(PAGES.home.title.toLowerCase()).toContain("agência de e-commerce");
+    expect(PAGES.home.title.length).toBeLessThanOrEqual(60);
   });
 });
