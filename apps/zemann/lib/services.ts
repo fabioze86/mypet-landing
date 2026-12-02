@@ -189,14 +189,14 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     key: "email-marketing",
     name: "E-mail marketing",
     path: "/email-marketing-para-ecommerce",
-    title: "E-mail marketing para e-commerce",
+    title: "E-mail marketing para e-commerce e CRM",
     description:
-      "E-mail marketing para lojas virtuais: fluxos de carrinho, boas-vindas e recompra, campanhas segmentadas e base saudável para chegar à caixa de entrada.",
+      "E-mail marketing e CRM para e-commerce: automações de carrinho, boas-vindas e recompra e uma régua de relacionamento que chega à caixa de entrada.",
     h1: "E-mail marketing para e-commerce",
     nav: "E-mail marketing",
     summary: "Fluxos automáticos e campanhas que trazem o cliente de volta",
     intro:
-      "A base de clientes é um canal que a loja já pagou para construir. Nosso time monta os fluxos automáticos, planeja as campanhas e cuida da reputação de envio para que os e-mails cheguem e sejam abertos.",
+      "E-mail marketing para e-commerce é o canal que fala com quem a loja já conquistou, sem pagar de novo pelo clique. É um serviço que complementa os outros canais: montamos as automações, a régua de relacionamento e as campanhas, e cuidamos da reputação de envio para que os e-mails cheguem e sejam abertos.",
     audiences: [
       { title: "Lojas que só mandam promoção", text: "Disparo igual para todo mundo cansa a base e piora a entrega. Segmentação e fluxos mudam isso." },
       { title: "Marcas com recompra natural", text: "Produtos de consumo recorrente pedem lembretes no momento certo." },
@@ -215,14 +215,21 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
       { title: "Calendário", text: "Planejamos as campanhas do mês com o seu time." },
       { title: "Otimização", text: "Testes de assunto, conteúdo e horário, com leitura da receita por e-mail." },
     ],
+    topics: [
+      { title: "Automação de e-mail marketing: os fluxos que vêm primeiro", text: "A ordem que seguimos: carrinho abandonado, boas-vindas, pós-compra e recompra, e só depois reativação. Os primeiros recuperam venda que já estava quase feita; campanhas para a base inteira vêm depois que essas automações estão no ar." },
+      { title: "Régua de relacionamento por estágio do cliente", text: "Quem acabou de se cadastrar, quem comprou uma vez, quem compra sempre e quem parou de comprar precisam de mensagens diferentes. A régua define o que cada grupo recebe e quando, para o cliente não receber a mesma promoção em todo estágio." },
+      { title: "CRM para e-commerce: e-mail, WhatsApp e base de clientes", text: "A base de clientes é o ativo; e-mail e WhatsApp são canais para falar com ela. Organizamos os dados de compra para que cada mensagem saia a partir do que o cliente comprou e de quando comprou, respeitando o consentimento de cada canal." },
+    ],
     connections: [
       { key: "trafego-pago", text: "E-mail traz de volta o visitante que veio do anúncio sem pagar outro clique." },
       { key: "cro", text: "A página de destino do e-mail também precisa converter." },
     ],
     faq: [
-      { q: "Vocês trabalham com qual ferramenta de e-mail?", a: "Com a que a sua loja já usa, quando ela atende. Se não atender, recomendamos uma opção que se integre à sua plataforma." },
-      { q: "Posso mandar e-mail para quem comprou e não se cadastrou na newsletter?", a: "Mensagens sobre o pedido, sim. Para e-mails de marketing, seguimos a LGPD e só enviamos para quem consentiu." },
-      { q: "E-mail marketing ainda funciona?", a: "Funciona quando é segmentado e chega na caixa de entrada. Disparo genérico para a base inteira é o que deixou de funcionar." },
+      { q: "Por qual automação começar se a loja não tem nenhuma?", a: "Carrinho abandonado. É a que fala com quem estava a um passo de comprar e costuma ser a mais simples de colocar no ar na maioria das plataformas. Depois vêm boas-vindas e pós-compra." },
+      { q: "O WhatsApp substitui o e-mail na régua?", a: "Não substitui, divide o trabalho. WhatsApp é bom para o lembrete curto e para o cliente que já conversa com a loja; usado para tudo, vira incômodo e a loja é bloqueada. E-mail carrega melhor conteúdo, vitrine de produtos e uma frequência maior. [PREENCHER: como o Fabio divide WhatsApp e e-mail na própria operação]" },
+      { q: "Com que frequência dá para mandar e-mail sem queimar a base?", a: "Depende menos da frequência e mais de para quem vai. Quem abre e clica aguenta mais envios; quem não abre há meses deve receber menos ou sair da lista. Mandar tudo para todos é o que derruba a entrega para a base inteira." },
+      { q: "Como saber quanto da receita é mesmo do e-mail?", a: "Desconfie do número da ferramenta de e-mail: ela costuma atribuir a si qualquer compra feita dias depois de uma abertura. Para medir de verdade, comparamos um grupo que recebe a mensagem com um grupo que não recebe e olhamos a diferença de compra entre os dois." },
+      { q: "No atacado (B2B), o e-mail funciona igual?", a: "A lógica é a mesma; o conteúdo muda. Cliente de atacado quer saber de reposição, tabela de preço, lançamentos e condições, e muitas vezes prefere receber pelo WhatsApp do vendedor. [PREENCHER: experiência do Fabio com comunicação no atacado pet]" },
     ],
   },
   assessoria: {
