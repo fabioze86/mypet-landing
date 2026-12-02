@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sitemap from "./sitemap";
 import { GET } from "./llms.txt/route";
+import { GUIDES_DIR, listGuides, readRawContent } from "@/lib/content";
 
 const PUBLISHED_CASES = ["my-pet-na-amazon", "catalogo-hub", "hub-comercial", "agente-my-pet"];
 const HIDDEN = ["/cases/feiticos", "vendor-ou-seller-na-amazon", "buy-box-na-amazon"];
@@ -42,5 +43,15 @@ describe("sitemap e llms.txt com o conteúdo real", () => {
   it("llms.txt lista as 7 páginas de serviço", async () => {
     const body = await GET().text();
     for (const path of SERVICE_PATHS) expect(body, path).toContain(`https://www.zemann.com.br${path})`);
+  });
+
+  it("guia publicado não tem link no texto para guia em rascunho (seria 404)", () => {
+    const published = new Set(listGuides().map((guide) => guide.slug));
+    for (const file of readRawContent(GUIDES_DIR)) {
+      if (!published.has(file.slug)) continue;
+      for (const [, slug] of file.body.matchAll(/\]\(\/guias\/([a-z0-9-]+)\)/g)) {
+        expect(published.has(slug), `${file.slug} → /guias/${slug}`).toBe(true);
+      }
+    }
   });
 });
