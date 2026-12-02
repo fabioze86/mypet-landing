@@ -1,7 +1,7 @@
 import type { FaqItem } from "./content";
 import type { ServiceKey, ServiceTopic } from "./services";
 
-export type SegmentKey = "industria";
+export type SegmentKey = "industria" | "pet-shop";
 
 export type SegmentInfo = {
   key: SegmentKey;
@@ -82,6 +82,68 @@ export const SEGMENTS: Record<SegmentKey, SegmentInfo> = {
     cta: {
       title: "Vamos conversar sobre a sua indústria?",
       text: "Conte como a sua fábrica vende hoje e o nosso time responde em até 1 dia útil.",
+    },
+  },
+  "pet-shop": {
+    key: "pet-shop",
+    name: "Pet shop",
+    path: "/marketing-para-pet-shop",
+    title: "Marketing para pet shop e e-commerce pet",
+    description: "Marketing para pet shop de quem está há 17 anos no mercado pet: estratégia de vendas, banho e tosa, e-commerce pet e marketing digital que traz cliente.",
+    h1: "Marketing para pet shop, de quem está no mercado pet há 17 anos",
+    nav: "Marketing para pet shop",
+    hint: "Vendas, banho e tosa e e-commerce pet",
+    intro: "Marketing para pet shop funciona quando entende como o tutor compra: ração por recorrência, acessório por impulso, banho e tosa por confiança. São 17 anos de empresa própria no mercado pet — fábrica, distribuidora que atende pet shops, e-commerce e showroom de atacado. Conhecemos o pet shop pelo lado do fornecedor, e é desse balcão que vêm as nossas ideias. [PREENCHER: experiência/exemplo do Fabio com pet shops atendidos pela distribuidora]",
+    topics: [
+      {
+        title: "Marketing digital para pet shop: o que traz cliente",
+        text: "Para o pet shop de bairro, o primeiro canal é o perfil no Google: horário certo, fotos reais, avaliações respondidas e o WhatsApp à mão. Depois vêm o Instagram com a rotina da loja e o WhatsApp com a lista de clientes. Anúncio pago entra para o raio de entrega, não para a cidade inteira.",
+      },
+      {
+        title: "Marketing para banho e tosa: agenda cheia e recorrência",
+        text: "Banho e tosa é serviço de recorrência: o objetivo é o cliente voltar no intervalo certo, não só o primeiro agendamento. Lembrete pelo WhatsApp na data do próximo banho, pacote mensal e foto do pet depois do serviço fazem mais pela agenda do que promoção.",
+      },
+      {
+        title: "E-commerce pet shop: quando vale ter loja online",
+        text: "Loja online própria vale quando o pet shop tem entrega organizada, um mix que o cliente recompra e alguém para cuidar do catálogo. Antes disso, um catálogo no WhatsApp e a entrega no bairro atendem a maior parte da demanda sem o custo de uma plataforma.",
+        link: { href: "/seo-para-ecommerce", label: "SEO para e-commerce" },
+      },
+      {
+        title: "Ideias de marketing para pet shop que cabem no orçamento",
+        text: "Aniversário do pet com um mimo na loja, lembrete de reposição da ração pela data da última compra, parceria com o veterinário do bairro, vitrine de lançamentos no balcão e no Instagram na mesma semana. Nenhuma exige verba grande; todas exigem constância.",
+      },
+      {
+        title: "Estratégia de vendas para pet shop: recompra e ticket",
+        text: "A ração traz o cliente; o acessório, o petisco e o serviço fazem o ticket. Saber quando cada cliente vai precisar de ração de novo e o que ele costuma levar junto é a base da estratégia de vendas — e cabe numa planilha antes de virar sistema.",
+        link: { href: "/trafego-pago-para-ecommerce", label: "Tráfego pago para e-commerce" },
+      },
+    ],
+    services: [
+      { key: "trafego-pago", text: "Anúncio no raio de entrega e Google para quem procura pet shop perto." },
+      { key: "email-marketing", text: "Lembrete de reposição e régua por WhatsApp e e-mail para o cliente voltar." },
+      { key: "seo", text: "Perfil no Google e site encontrados por quem procura no bairro." },
+    ],
+    faq: [
+      {
+        q: "Pet shop de bairro precisa de loja virtual ou o WhatsApp resolve?",
+        a: "Para a maioria, o WhatsApp com catálogo e entrega no bairro resolve, com custo muito menor. Loja virtual faz sentido quando o pet shop quer vender fora do raio de entrega ou já tem mais pedidos do que o WhatsApp comporta.",
+      },
+      {
+        q: "Como competir com marketplace e grandes redes no preço da ração?",
+        a: "No preço, raramente dá. O pet shop compete no que a grande rede não faz: entrega rápida no bairro, atendimento que lembra o nome do pet, ração reservada para o cliente fiel e o serviço junto. A ração pode até ter margem baixa, desde que traga o cliente para o resto. [PREENCHER: o que o Fabio vê nos pet shops que compram da distribuidora]",
+      },
+      {
+        q: "Banho e tosa: como encher a agenda nos dias fracos?",
+        a: "Com preço ou benefício só para os dias fracos, oferecido primeiro a quem já é cliente, pelo WhatsApp. O pacote mensal também ajuda, porque espalha os horários pelo mês em vez de concentrar tudo no fim de semana.",
+      },
+      {
+        q: "Que produto puxa a recompra no pet shop?",
+        a: "A ração, quase sempre, porque acaba numa data previsível; petisco e areia vêm em seguida. O pet shop que sabe quando a ração de cada cliente vai acabar consegue lembrar antes que ele compre em outro lugar. [PREENCHER: dado ou exemplo do Fabio sobre recompra no varejo pet]",
+      },
+    ],
+    cta: {
+      title: "Vamos conversar sobre o seu pet shop?",
+      text: "Conte como a sua loja vende hoje e o nosso time responde em até 1 dia útil.",
     },
   },
 };
