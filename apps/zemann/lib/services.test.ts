@@ -45,8 +45,8 @@ describe("SERVICES", () => {
     }
   });
 
-  it("título e descrição não citam a Amazon", () => {
-    for (const service of services) {
+  it("título e descrição não citam a Amazon (exceto tráfego pago, que inclui Amazon Ads)", () => {
+    for (const service of services.filter((item) => item.key !== "trafego-pago")) {
       expect(`${service.title} ${service.description}`.toLowerCase(), service.key).not.toContain("amazon");
     }
   });

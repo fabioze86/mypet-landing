@@ -93,14 +93,14 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     key: "trafego-pago",
     name: "Tráfego pago",
     path: "/trafego-pago-para-ecommerce",
-    title: "Tráfego pago para e-commerce: Google e Meta Ads",
+    title: "Tráfego pago para e-commerce: Google Shopping e Ads",
     description:
-      "Gestão de Google Ads e Meta Ads para e-commerce com foco em margem: estrutura de campanhas, catálogo de produtos, criativos e mensuração confiável.",
-    h1: "Tráfego pago para e-commerce: Google e Meta Ads",
+      "Gestão de tráfego pago para e-commerce guiada por margem: Google Shopping, Google Ads e Amazon Ads, com feed organizado e mensuração conferida.",
+    h1: "Tráfego pago para e-commerce, guiado por margem",
     nav: "Tráfego pago",
     summary: "Google Ads e Meta Ads guiados por margem",
     intro:
-      "Anúncio que vende muito e não deixa lucro não resolve. Nosso time monta e opera campanhas de Google Ads e Meta Ads olhando a margem de cada produto, com mensuração conferida antes de qualquer decisão de verba.",
+      "Tráfego pago para e-commerce só funciona quando o anúncio vende com lucro, e não só com faturamento. Nosso foco é onde a intenção de compra é maior: Google Shopping, Google Ads e, para quem vende na Amazon, Amazon Ads. Montamos e operamos as campanhas olhando a margem de cada produto, com a mensuração conferida antes de qualquer decisão de verba.",
     audiences: [
       { title: "Lojas que já investem em mídia", text: "Quando o custo por venda sobe e ninguém sabe dizer por quê, a estrutura e a mensuração das campanhas são o primeiro lugar a olhar." },
       { title: "Marcas que vão começar a anunciar", text: "Começar com conversões medidas do jeito certo evita meses de otimização em cima de dados errados." },
@@ -108,9 +108,10 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     ],
     includes: [
       { title: "Mensuração", text: "Conferência das conversões, da integração com a loja e da atribuição antes de mexer em campanhas." },
-      { title: "Google Ads", text: "Pesquisa, Shopping e Performance Max com feed de produtos organizado e termos negativos revisados." },
-      { title: "Meta Ads", text: "Campanhas de catálogo, públicos e remarketing no Facebook e no Instagram." },
-      { title: "Criativos", text: "Direção de criativos e testes de mensagem, com aprendizado registrado para as próximas campanhas." },
+      { title: "Google Shopping e feed", text: "No Shopping, o feed é o anúncio: títulos, categorias, atributos e produtos fora de linha organizados antes de subir verba." },
+      { title: "Google Ads", text: "Pesquisa e Performance Max com produtos separados por margem e termos negativos revisados." },
+      { title: "Amazon Ads", text: "Campanhas de produto e de marca na Amazon dentro da mesma conta de margem da loja virtual." },
+      { title: "Meta Ads", text: "Catálogo e remarketing no Facebook e no Instagram, quando o produto pede descoberta e não só busca." },
       { title: "Verba por margem", text: "Distribuição do investimento pelos produtos e campanhas que deixam lucro, não só faturamento." },
     ],
     steps: [
@@ -119,14 +120,21 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
       { title: "Operação", text: "Ajustes contínuos de lances, públicos, termos e criativos." },
       { title: "Relatório", text: "Leitura de custo, receita e margem por campanha, com as próximas decisões propostas." },
     ],
+    topics: [
+      { title: "Google Ads para e-commerce: Shopping, Pesquisa e Performance Max", text: "No e-commerce, o Shopping costuma ser a campanha que mais vende, porque mostra produto, preço e loja antes do clique. A rede de Pesquisa entra para termos de marca e de alta intenção. Performance Max ajuda a escalar, mas mistura tudo num lugar só; por isso separamos antes os produtos que precisam de controle próprio." },
+      { title: "Tráfego pago para loja virtual e Amazon Ads no mesmo plano", text: "Muita marca vende o mesmo produto na loja virtual e na Amazon, com campanhas cuidadas por pessoas diferentes que disputam o mesmo cliente. Olhamos os dois canais juntos: onde cada produto tem mais margem, qual canal recebe a verba de cada linha e como evitar pagar duas vezes pela mesma venda.", link: { href: "/diagnostico-conta-amazon", label: "Diagnóstico de conta Amazon" } },
+      { title: "Gestor de tráfego para e-commerce: o que o painel não mostra", text: "O painel de anúncios mostra ROAS. Não mostra frete subsidiado, devolução, cupom nem o custo do produto. Um gestor de tráfego para e-commerce precisa trabalhar com a margem de contribuição de cada produto; senão a campanha parece ótima e a operação perde dinheiro." },
+    ],
     connections: [
       { key: "cro", text: "Melhorar a conversão da loja baixa o custo de cada venda que vem do anúncio." },
       { key: "email-marketing", text: "Quem chegou pelo anúncio e não comprou pode voltar por e-mail, sem pagar de novo pelo clique." },
       { key: "amazon", text: "Para quem vende na Amazon, o Amazon Ads entra no mesmo plano de verba e margem." },
     ],
     faq: [
-      { q: "Qual verba mínima para começar?", a: "Depende do ticket, da margem e do nicho. No diagnóstico indicamos uma verba inicial que permita aprender sem desperdício." },
-      { q: "A verba de mídia está incluída na gestão?", a: "Não. A verba é paga direto às plataformas, na conta da sua empresa. A gestão do nosso time é cobrada à parte." },
+      { q: "Qual ROAS mínimo o meu produto precisa para não perder dinheiro?", a: "É uma conta, não um número de mercado. Calcule a margem de contribuição do produto — preço menos custo, imposto, frete, taxa de pagamento e comissões — em porcentagem do preço. O ROAS de equilíbrio é um dividido por essa margem; abaixo dele, cada venda que vem do anúncio dá prejuízo. Fazemos essa conta por produto antes de definir meta de campanha." },
+      { q: "Shopping ou Performance Max: quando separar?", a: "Quando um grupo de produtos tem margem, preço ou objetivo muito diferente do resto. Numa campanha única, o algoritmo coloca a verba onde é mais fácil vender, que nem sempre é onde sobra mais dinheiro. Produtos campeões, lançamentos e itens de margem baixa costumam ganhar campanha própria." },
+      { q: "Vale anunciar produto de ticket baixo?", a: "Sozinho, raramente: o clique custa parecido para um produto barato e para um caro. Funciona quando o produto puxa um carrinho maior, tem recompra ou entra num kit. Antes de cortar, olhamos o pedido inteiro que ele gera, e não só a venda daquele item." },
+      { q: "Quando o problema é a loja e não a campanha?", a: "Quando o anúncio traz clique a um custo razoável e a página não converte: frete caro que só aparece no checkout, produto sem estoque, página lenta no celular. Nesses casos, mexer em lance não resolve, e a conversa vai para otimização de conversão." },
       { q: "As contas de anúncio ficam com quem?", a: "Com a sua empresa. Trabalhamos com acesso concedido por você, que pode ser revogado a qualquer momento." },
     ],
   },
