@@ -229,7 +229,7 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
       { q: "O WhatsApp substitui o e-mail na régua?", a: "Não substitui, divide o trabalho. WhatsApp é bom para o lembrete curto e para o cliente que já conversa com a loja; usado para tudo, vira incômodo e a loja é bloqueada. E-mail carrega melhor conteúdo, vitrine de produtos e uma frequência maior. [PREENCHER: como o Fabio divide WhatsApp e e-mail na própria operação]" },
       { q: "Com que frequência dá para mandar e-mail sem queimar a base?", a: "Depende menos da frequência e mais de para quem vai. Quem abre e clica aguenta mais envios; quem não abre há meses deve receber menos ou sair da lista. Mandar tudo para todos é o que derruba a entrega para a base inteira." },
       { q: "Como saber quanto da receita é mesmo do e-mail?", a: "Desconfie do número da ferramenta de e-mail: ela costuma atribuir a si qualquer compra feita dias depois de uma abertura. Para medir de verdade, comparamos um grupo que recebe a mensagem com um grupo que não recebe e olhamos a diferença de compra entre os dois." },
-      { q: "No atacado (B2B), o e-mail funciona igual?", a: "A lógica é a mesma; o conteúdo muda. Cliente de atacado quer saber de reposição, tabela de preço, lançamentos e condições, e muitas vezes prefere receber pelo WhatsApp do vendedor. [PREENCHER: experiência do Fabio com comunicação no atacado pet]" },
+      { q: "No atacado, o e-mail funciona igual?", a: "A lógica é a mesma; o conteúdo muda. Cliente de atacado quer saber de reposição, tabela de preço, lançamentos e condições, e muitas vezes prefere receber pelo WhatsApp do vendedor. [PREENCHER: experiência do Fabio com comunicação no atacado pet]" },
     ],
   },
   assessoria: {
