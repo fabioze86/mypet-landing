@@ -9,6 +9,11 @@ Para adicionar uma entrada ao fim de uma sessão: diga "sessão concluída" ou u
 
 <!-- Novas entradas logo abaixo desta linha. -->
 
+## 2026-12-02 — Zemann: reposicionamento como agência de e-commerce e páginas de cauda longa
+**Resumo:** o zemann.com.br passou a se posicionar como "agência de e-commerce", com a Amazon como carro-chefe e os serviços em ordem de prioridade (SEO, tráfego pago com Google Shopping e Amazon Ads, CRO, e-mail/CRM, assessoria). As 7 páginas existentes ganharam title/meta/H1 novos, blocos H2 com palavras secundárias e FAQ de decisão. Entraram 6 páginas novas de cauda longa (Vendor Central, 3 guias, indústria, pet shop), e 2 guias ficaram em rascunho até o Fábio preencher números e o case. Onde falta experiência real ou a regra externa pode ter mudado, o texto traz marcadores `[PREENCHER]`/`[CONFERIR]` em amarelo. Nenhuma URL antiga mudou.
+**Commits/branch:** zemann-cauda-longa, mesclada na main @f29e794 (deploy de produção do zemann-site, conferido no ar); plano em `docs/superpowers/specs/2026-12-02-zemann-reposicionamento-cauda-longa.md`.
+**Pendências:** pedir indexação das 6 URLs novas no Search Console; preencher os marcadores; publicar `margem-real-amazon` e `ecommerce-b2b` (draft: false); teste do formulário de contato (generate_lead) é instável sob carga; apagar a branch remota se não for mais útil.
+
 ## 2026-10-16 — IA de atendimento: cota, Vertex e fallback OpenAI → Gemini
 **Resumo:** aplicada no Supabase (hub_catalogo) a migration `ai_usage_limits` (tabela `ai_usage_events` + `consume_ai_quota`, só service role). Corrigido o erro do provedor `google-vertex` na Vercel: o JSON da service account estava em `GOOGLE_APPLICATION_CREDENTIALS`, que espera um caminho de arquivo; agora o JSON vai em `GOOGLE_VERTEX_CREDENTIALS`. Na Vercel, `AI_PROVIDER` foi removido para usar a cadeia padrão: OpenAI principal, Gemini (AI Studio) como fallback. Criado este histórico, com a regra no `CLAUDE.md` e o comando `/encerrar-sessao`.
 **Commits/branch:** main @872dfa8 (correção do Vertex); commit deste histórico.
