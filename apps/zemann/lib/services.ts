@@ -45,14 +45,14 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     key: "seo",
     name: "SEO",
     path: "/seo-para-ecommerce",
-    title: "SEO para e-commerce: tráfego orgânico que vende",
+    title: "SEO para e-commerce: consultoria e auditoria",
     description:
-      "SEO para lojas virtuais e marcas: estrutura técnica, páginas de categoria e produto, conteúdo e links internos para atrair visitas que compram.",
+      "SEO para e-commerce feito por quem opera loja: auditoria técnica, categorias, produtos e conteúdo para a sua loja virtual aparecer no Google e vender.",
     h1: "SEO para e-commerce: tráfego orgânico que vende",
     nav: "SEO para e-commerce",
     summary: "Mais visitas orgânicas nas páginas que vendem",
     intro:
-      "Busca orgânica é o canal que continua trazendo visitas depois que a campanha acaba. Nosso time cuida da parte técnica da loja, das páginas de categoria e de produto e do conteúdo que responde às dúvidas de quem está perto de comprar.",
+      "SEO para e-commerce é fazer as páginas que vendem — categoria e produto — aparecerem no Google para quem já está procurando o que você vende. Nosso time cuida da parte técnica da loja, das páginas de categoria e de produto e do conteúdo que responde às dúvidas de quem está perto de comprar, com o olhar de quem também opera loja própria.",
     audiences: [
       { title: "Lojas que dependem de mídia paga", text: "Quando quase toda venda vem de anúncio, cada pausa na verba derruba o faturamento. O orgânico reduz essa dependência." },
       { title: "Marcas com catálogo grande", text: "Milhares de páginas de produto e categoria pedem regras claras de título, descrição, filtros e indexação." },
@@ -71,15 +71,22 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
       { title: "Execução", text: "Nosso time implementa junto com quem cuida da loja, com cada alteração registrada." },
       { title: "Acompanhamento", text: "Relatórios de posições, cliques e receita orgânica, com ajustes no plano conforme os dados." },
     ],
+    topics: [
+      { title: "Auditoria SEO: por onde começamos", text: "Antes de escrever qualquer texto, conferimos se o Google consegue ler a loja: páginas indexadas que não deveriam estar, filtros que geram milhares de endereços repetidos, produtos fora de linha que viraram erro e redirecionamentos perdidos numa troca de plataforma. Em loja virtual, é aqui que o orgânico mais trava, e quase nada disso aparece no painel da plataforma." },
+      { title: "SEO para loja virtual: categorias e produtos antes do blog", text: "Quem compra pesquisa o nome do produto ou da categoria, não um artigo. Por isso começamos pelas páginas que já têm intenção de compra: título, texto de categoria, ficha de produto e links entre elas. O conteúdo de blog entra depois, para responder às dúvidas que aparecem antes da compra e levar o leitor ao produto." },
+      { title: "Consultoria SEO para e-commerce ou execução completa", text: "Se a sua loja já tem quem escreva e quem mexa na plataforma, a consultoria entrega o plano, revisa o que foi feito e acompanha os números. Se não tem, o nosso time executa. Nos dois formatos, cada mudança é pensada para a página vender, não só para subir de posição." },
+    ],
     connections: [
       { key: "cro", text: "Visita orgânica só vira venda se a página converte. CRO e SEO trabalham nas mesmas páginas." },
       { key: "ux", text: "Arquitetura e navegação claras ajudam o Google e o cliente ao mesmo tempo." },
       { key: "amazon", text: "Na Amazon, título, atributos e conteúdo do anúncio também decidem quem aparece na busca." },
     ],
     faq: [
-      { q: "Em quanto tempo o SEO traz resultado?", a: "Depende da situação da loja e da concorrência do nicho. Correções técnicas costumam aparecer antes; conteúdo e autoridade levam mais tempo. Mostramos a evolução em relatórios desde o começo." },
-      { q: "Vocês escrevem o conteúdo ou só orientam?", a: "Escrevemos. O plano inclui títulos, descrições, textos de categoria e guias, revisados com o seu time antes de publicar." },
-      { q: "Funciona em qualquer plataforma de loja?", a: "Sim. Adaptamos o trabalho aos limites de cada plataforma e indicamos o que depende de desenvolvedor." },
+      { q: "Vale investir em SEO se quase toda a venda vem de anúncio hoje?", a: "Vale, justamente por isso. Quando a venda depende só de mídia, cada aumento no custo do clique vai direto para a margem, e o orgânico é o canal que continua trazendo visita quando a verba precisa cair. Não é para trocar a mídia de uma vez, e sim para reduzir a dependência dela. [PREENCHER: experiência do Fabio com orgânico x mídia na própria operação]" },
+      { q: "Texto de categoria ainda ajuda ou virou enfeite?", a: "Ajuda quando responde o que o cliente precisa para escolher: a diferença entre os tipos de produto, para quem serve cada um, como acertar o tamanho. Texto genérico no rodapé repetindo a palavra-chave é o que virou enfeite. O critério que usamos: se o texto não ajudaria um vendedor a atender no balcão, ele não entra." },
+      { q: "Catálogo grande: indexar todas as páginas ou só parte?", a: "Só o que alguém procura e a loja consegue entregar. Combinações de filtro, páginas de busca interna e produtos sem estoque há muito tempo diluem a força da loja. Decidimos por tipo de página — categoria, filtro, produto — o que merece estar no Google, em vez de deixar a plataforma decidir sozinha." },
+      { q: "O que mais derruba o orgânico numa troca de plataforma?", a: "Endereços que mudam sem redirecionamento de um para um. A plataforma nova costuma gerar outro padrão de URL e, se ninguém mapear as páginas antigas que traziam visita, essas posições somem. Também é comum perder textos de categoria e ver os títulos voltarem ao padrão da plataforma. Fazemos o mapa de redirecionamento antes da virada, não depois." },
+      { q: "Em quanto tempo dá para saber se o SEO está funcionando?", a: "Correções técnicas aparecem antes, nas páginas indexadas e nas impressões do Search Console. Posição e venda vêm depois, num prazo que depende da concorrência do nicho. Por isso acompanhamos esses sinais intermediários desde o começo, para não passar meses sem saber se o trabalho está andando." },
     ],
   },
   "trafego-pago": {
