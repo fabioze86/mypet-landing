@@ -1,6 +1,7 @@
 import type { FaqItem } from "@/lib/content";
 import { faqJsonLd } from "@/lib/jsonld";
 import { JsonLd } from "./json-ld";
+import { MarkedText } from "./marked-text";
 
 export function FaqList({
   items,
@@ -18,7 +19,7 @@ export function FaqList({
       {items.map((item) => (
         <div key={item.q} className="py-6">
           <Heading className="text-lg font-semibold text-ink">{item.q}</Heading>
-          <p className="mt-2 leading-relaxed text-ink-soft">{item.a}</p>
+          <p className="mt-2 leading-relaxed text-ink-soft"><MarkedText text={item.a} /></p>
         </div>
       ))}
     </div>

@@ -13,5 +13,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     include: ["app/**/*.test.{ts,tsx}", "lib/**/*.test.{ts,tsx}"],
+    // O primeiro render com jsdom passa de 5 s quando a suíte toda roda em paralelo nesta máquina.
+    testTimeout: 20000,
   },
 });

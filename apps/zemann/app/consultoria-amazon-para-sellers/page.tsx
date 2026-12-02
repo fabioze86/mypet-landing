@@ -1,4 +1,4 @@
-import { PAGES } from "@/lib/pages";
+import { AMAZON_CLUSTER, PAGES } from "@/lib/pages";
 import { pageMetadata } from "@/lib/seo";
 import { serviceJsonLd } from "@/lib/jsonld";
 import { Breadcrumbs } from "../_components/breadcrumbs";
@@ -6,6 +6,7 @@ import { CtaBlock } from "../_components/cta-block";
 import { CtaLink } from "../_components/cta-link";
 import { FaqList } from "../_components/faq-list";
 import { JsonLd } from "../_components/json-ld";
+import { RelatedLinks } from "../_components/related-links";
 import { OfferLadder } from "../_components/offer-ladder";
 import { Pillars } from "../_components/pillars";
 
@@ -74,6 +75,12 @@ export default function SellersPage() {
         <h2 className="text-2xl font-bold text-ink md:text-3xl">Perguntas frequentes</h2>
         <FaqList items={FAQ} headingLevel={3} withJsonLd />
       </section>
+
+      <RelatedLinks
+        title="Conteúdos sobre Amazon"
+        paths={AMAZON_CLUSTER.filter((path) => path !== page.path)}
+        cta="sellers_relacionado"
+      />
 
       <CtaBlock
         title="Descubra o que está travando as suas vendas"

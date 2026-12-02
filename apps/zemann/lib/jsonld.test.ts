@@ -77,11 +77,11 @@ describe("builders", () => {
       "Tráfego pago",
       "CRO",
       "E-mail marketing",
+      "Assessoria",
       "UX",
       "Social media",
-      "Assessoria",
     ]);
-    expect(org.description).toBe("Agência de crescimento para marcas e e-commerces");
+    expect(org.description).toBe("Agência de e-commerce para marcas, indústrias e lojas virtuais");
   });
 
   it("service aceita serviceType e mantém Consultoria de Amazon como padrão", () => {

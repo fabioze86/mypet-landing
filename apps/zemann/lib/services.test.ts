@@ -21,9 +21,9 @@ describe("SERVICES", () => {
       "trafego-pago",
       "cro",
       "email-marketing",
+      "assessoria",
       "ux",
       "social-media",
-      "assessoria",
     ]);
     for (const [key, service] of Object.entries(SERVICES)) expect(service.key).toBe(key);
   });
@@ -45,15 +45,17 @@ describe("SERVICES", () => {
     }
   });
 
-  it("título e descrição não citam a Amazon", () => {
-    for (const service of services) {
+  it("título e descrição não citam a Amazon (exceto tráfego pago, que inclui Amazon Ads)", () => {
+    for (const service of services.filter((item) => item.key !== "trafego-pago")) {
       expect(`${service.title} ${service.description}`.toLowerCase(), service.key).not.toContain("amazon");
     }
   });
 
   it("copy sem selos, promessas de resultado nem números", () => {
     for (const service of services) {
-      const text = JSON.stringify({ ...service, path: "" }).toLowerCase();
+      // Só os valores: o nome do campo h1 não conta como número na copy.
+      const copy = Object.entries(service).filter(([field]) => field !== "path").map(([, value]) => value);
+      const text = JSON.stringify(copy).toLowerCase();
       for (const word of BANNED) expect(text, `${service.key}: ${word}`).not.toContain(word);
       expect(/\d/.test(text), `${service.key} tem número na copy`).toBe(false);
     }

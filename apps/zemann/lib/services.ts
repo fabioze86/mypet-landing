@@ -14,18 +14,23 @@ export type AgencyServiceKey = Exclude<ServiceKey, "amazon">;
 
 export type ServiceCard = { title: string; text: string };
 
+// Bloco de texto com H2 próprio: é onde entram as palavras-chave secundárias da página.
+export type ServiceTopic = { title: string; text: string; link?: { href: string; label: string } };
+
 export type ServiceInfo = {
   key: AgencyServiceKey;
   name: string;
   path: string;
   title: string;
   description: string;
+  h1: string;
   nav: string;
   summary: string;
   intro: string;
   audiences: ServiceCard[];
   includes: ServiceCard[];
   steps: ServiceCard[];
+  topics?: ServiceTopic[];
   connections: { key: ServiceKey; text: string }[];
   faq: FaqItem[];
 };
@@ -40,13 +45,14 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     key: "seo",
     name: "SEO",
     path: "/seo-para-ecommerce",
-    title: "SEO para e-commerce: tráfego orgânico que vende",
+    title: "SEO para e-commerce: consultoria e auditoria",
     description:
-      "SEO para lojas virtuais e marcas: estrutura técnica, páginas de categoria e produto, conteúdo e links internos para atrair visitas que compram.",
+      "SEO para e-commerce feito por quem opera loja: auditoria técnica, categorias, produtos e conteúdo para a sua loja virtual aparecer no Google e vender.",
+    h1: "SEO para e-commerce: tráfego orgânico que vende",
     nav: "SEO para e-commerce",
     summary: "Mais visitas orgânicas nas páginas que vendem",
     intro:
-      "Busca orgânica é o canal que continua trazendo visitas depois que a campanha acaba. Nosso time cuida da parte técnica da loja, das páginas de categoria e de produto e do conteúdo que responde às dúvidas de quem está perto de comprar.",
+      "SEO para e-commerce é fazer as páginas que vendem — categoria e produto — aparecerem no Google para quem já está procurando o que você vende. Nosso time cuida da parte técnica da loja, das páginas de categoria e de produto e do conteúdo que responde às dúvidas de quem está perto de comprar, com o olhar de quem também opera loja própria.",
     audiences: [
       { title: "Lojas que dependem de mídia paga", text: "Quando quase toda venda vem de anúncio, cada pausa na verba derruba o faturamento. O orgânico reduz essa dependência." },
       { title: "Marcas com catálogo grande", text: "Milhares de páginas de produto e categoria pedem regras claras de título, descrição, filtros e indexação." },
@@ -65,28 +71,36 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
       { title: "Execução", text: "Nosso time implementa junto com quem cuida da loja, com cada alteração registrada." },
       { title: "Acompanhamento", text: "Relatórios de posições, cliques e receita orgânica, com ajustes no plano conforme os dados." },
     ],
+    topics: [
+      { title: "Auditoria SEO: por onde começamos", text: "Antes de escrever qualquer texto, conferimos se o Google consegue ler a loja: páginas indexadas que não deveriam estar, filtros que geram milhares de endereços repetidos, produtos fora de linha que viraram erro e redirecionamentos perdidos numa troca de plataforma. Em loja virtual, é aqui que o orgânico mais trava, e quase nada disso aparece no painel da plataforma." },
+      { title: "SEO para loja virtual: categorias e produtos antes do blog", text: "Quem compra pesquisa o nome do produto ou da categoria, não um artigo. Por isso começamos pelas páginas que já têm intenção de compra: título, texto de categoria, ficha de produto e links entre elas. O conteúdo de blog entra depois, para responder às dúvidas que aparecem antes da compra e levar o leitor ao produto." },
+      { title: "Consultoria SEO para e-commerce ou execução completa", text: "Se a sua loja já tem quem escreva e quem mexa na plataforma, a consultoria entrega o plano, revisa o que foi feito e acompanha os números. Se não tem, o nosso time executa. Nos dois formatos, cada mudança é pensada para a página vender, não só para subir de posição." },
+    ],
     connections: [
       { key: "cro", text: "Visita orgânica só vira venda se a página converte. CRO e SEO trabalham nas mesmas páginas." },
       { key: "ux", text: "Arquitetura e navegação claras ajudam o Google e o cliente ao mesmo tempo." },
       { key: "amazon", text: "Na Amazon, título, atributos e conteúdo do anúncio também decidem quem aparece na busca." },
     ],
     faq: [
-      { q: "Em quanto tempo o SEO traz resultado?", a: "Depende da situação da loja e da concorrência do nicho. Correções técnicas costumam aparecer antes; conteúdo e autoridade levam mais tempo. Mostramos a evolução em relatórios desde o começo." },
-      { q: "Vocês escrevem o conteúdo ou só orientam?", a: "Escrevemos. O plano inclui títulos, descrições, textos de categoria e guias, revisados com o seu time antes de publicar." },
-      { q: "Funciona em qualquer plataforma de loja?", a: "Sim. Adaptamos o trabalho aos limites de cada plataforma e indicamos o que depende de desenvolvedor." },
+      { q: "Vale investir em SEO se quase toda a venda vem de anúncio hoje?", a: "Vale, justamente por isso. Quando a venda depende só de mídia, cada aumento no custo do clique vai direto para a margem, e o orgânico é o canal que continua trazendo visita quando a verba precisa cair. Não é para trocar a mídia de uma vez, e sim para reduzir a dependência dela. [PREENCHER: experiência do Fabio com orgânico x mídia na própria operação]" },
+      { q: "Texto de categoria ainda ajuda ou virou enfeite?", a: "Ajuda quando responde o que o cliente precisa para escolher: a diferença entre os tipos de produto, para quem serve cada um, como acertar o tamanho. Texto genérico no rodapé repetindo a palavra-chave é o que virou enfeite. O critério que usamos: se o texto não ajudaria um vendedor a atender no balcão, ele não entra." },
+      { q: "Catálogo grande: indexar todas as páginas ou só parte?", a: "Só o que alguém procura e a loja consegue entregar. Combinações de filtro, páginas de busca interna e produtos sem estoque há muito tempo diluem a força da loja. Decidimos por tipo de página — categoria, filtro, produto — o que merece estar no Google, em vez de deixar a plataforma decidir sozinha." },
+      { q: "O que mais derruba o orgânico numa troca de plataforma?", a: "Endereços que mudam sem redirecionamento de um para um. A plataforma nova costuma gerar outro padrão de URL e, se ninguém mapear as páginas antigas que traziam visita, essas posições somem. Também é comum perder textos de categoria e ver os títulos voltarem ao padrão da plataforma. Fazemos o mapa de redirecionamento antes da virada, não depois." },
+      { q: "Em quanto tempo dá para saber se o SEO está funcionando?", a: "Correções técnicas aparecem antes, nas páginas indexadas e nas impressões do Search Console. Posição e venda vêm depois, num prazo que depende da concorrência do nicho. Por isso acompanhamos esses sinais intermediários desde o começo, para não passar meses sem saber se o trabalho está andando." },
     ],
   },
   "trafego-pago": {
     key: "trafego-pago",
     name: "Tráfego pago",
     path: "/trafego-pago-para-ecommerce",
-    title: "Tráfego pago para e-commerce: Google e Meta Ads",
+    title: "Tráfego pago para e-commerce: Google Shopping e Ads",
     description:
-      "Gestão de Google Ads e Meta Ads para e-commerce com foco em margem: estrutura de campanhas, catálogo de produtos, criativos e mensuração confiável.",
+      "Gestão de tráfego pago para e-commerce guiada por margem: Google Shopping, Google Ads e Amazon Ads, com feed organizado e mensuração conferida.",
+    h1: "Tráfego pago para e-commerce, guiado por margem",
     nav: "Tráfego pago",
     summary: "Google Ads e Meta Ads guiados por margem",
     intro:
-      "Anúncio que vende muito e não deixa lucro não resolve. Nosso time monta e opera campanhas de Google Ads e Meta Ads olhando a margem de cada produto, com mensuração conferida antes de qualquer decisão de verba.",
+      "Tráfego pago para e-commerce só funciona quando o anúncio vende com lucro, e não só com faturamento. Nosso foco é onde a intenção de compra é maior: Google Shopping, Google Ads e, para quem vende na Amazon, Amazon Ads. Montamos e operamos as campanhas olhando a margem de cada produto, com a mensuração conferida antes de qualquer decisão de verba.",
     audiences: [
       { title: "Lojas que já investem em mídia", text: "Quando o custo por venda sobe e ninguém sabe dizer por quê, a estrutura e a mensuração das campanhas são o primeiro lugar a olhar." },
       { title: "Marcas que vão começar a anunciar", text: "Começar com conversões medidas do jeito certo evita meses de otimização em cima de dados errados." },
@@ -94,9 +108,10 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     ],
     includes: [
       { title: "Mensuração", text: "Conferência das conversões, da integração com a loja e da atribuição antes de mexer em campanhas." },
-      { title: "Google Ads", text: "Pesquisa, Shopping e Performance Max com feed de produtos organizado e termos negativos revisados." },
-      { title: "Meta Ads", text: "Campanhas de catálogo, públicos e remarketing no Facebook e no Instagram." },
-      { title: "Criativos", text: "Direção de criativos e testes de mensagem, com aprendizado registrado para as próximas campanhas." },
+      { title: "Google Shopping e feed", text: "No Shopping, o feed é o anúncio: títulos, categorias, atributos e produtos fora de linha organizados antes de subir verba." },
+      { title: "Google Ads", text: "Pesquisa e Performance Max com produtos separados por margem e termos negativos revisados." },
+      { title: "Amazon Ads", text: "Campanhas de produto e de marca na Amazon dentro da mesma conta de margem da loja virtual." },
+      { title: "Meta Ads", text: "Catálogo e remarketing no Facebook e no Instagram, quando o produto pede descoberta e não só busca." },
       { title: "Verba por margem", text: "Distribuição do investimento pelos produtos e campanhas que deixam lucro, não só faturamento." },
     ],
     steps: [
@@ -105,14 +120,21 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
       { title: "Operação", text: "Ajustes contínuos de lances, públicos, termos e criativos." },
       { title: "Relatório", text: "Leitura de custo, receita e margem por campanha, com as próximas decisões propostas." },
     ],
+    topics: [
+      { title: "Google Ads para e-commerce: Shopping, Pesquisa e Performance Max", text: "No e-commerce, o Shopping costuma ser a campanha que mais vende, porque mostra produto, preço e loja antes do clique. A rede de Pesquisa entra para termos de marca e de alta intenção. Performance Max ajuda a escalar, mas mistura tudo num lugar só; por isso separamos antes os produtos que precisam de controle próprio." },
+      { title: "Tráfego pago para loja virtual e Amazon Ads no mesmo plano", text: "Muita marca vende o mesmo produto na loja virtual e na Amazon, com campanhas cuidadas por pessoas diferentes que disputam o mesmo cliente. Olhamos os dois canais juntos: onde cada produto tem mais margem, qual canal recebe a verba de cada linha e como evitar pagar duas vezes pela mesma venda.", link: { href: "/diagnostico-conta-amazon", label: "Diagnóstico de conta Amazon" } },
+      { title: "Gestor de tráfego para e-commerce: o que o painel não mostra", text: "O painel de anúncios mostra ROAS. Não mostra frete subsidiado, devolução, cupom nem o custo do produto. Um gestor de tráfego para e-commerce precisa trabalhar com a margem de contribuição de cada produto; senão a campanha parece ótima e a operação perde dinheiro." },
+    ],
     connections: [
       { key: "cro", text: "Melhorar a conversão da loja baixa o custo de cada venda que vem do anúncio." },
       { key: "email-marketing", text: "Quem chegou pelo anúncio e não comprou pode voltar por e-mail, sem pagar de novo pelo clique." },
       { key: "amazon", text: "Para quem vende na Amazon, o Amazon Ads entra no mesmo plano de verba e margem." },
     ],
     faq: [
-      { q: "Qual verba mínima para começar?", a: "Depende do ticket, da margem e do nicho. No diagnóstico indicamos uma verba inicial que permita aprender sem desperdício." },
-      { q: "A verba de mídia está incluída na gestão?", a: "Não. A verba é paga direto às plataformas, na conta da sua empresa. A gestão do nosso time é cobrada à parte." },
+      { q: "Qual ROAS mínimo o meu produto precisa para não perder dinheiro?", a: "É uma conta, não um número de mercado. Calcule a margem de contribuição do produto — preço menos custo, imposto, frete, taxa de pagamento e comissões — em porcentagem do preço. O ROAS de equilíbrio é um dividido por essa margem; abaixo dele, cada venda que vem do anúncio dá prejuízo. Fazemos essa conta por produto antes de definir meta de campanha." },
+      { q: "Shopping ou Performance Max: quando separar?", a: "Quando um grupo de produtos tem margem, preço ou objetivo muito diferente do resto. Numa campanha única, o algoritmo coloca a verba onde é mais fácil vender, que nem sempre é onde sobra mais dinheiro. Produtos campeões, lançamentos e itens de margem baixa costumam ganhar campanha própria." },
+      { q: "Vale anunciar produto de ticket baixo?", a: "Sozinho, raramente: o clique custa parecido para um produto barato e para um caro. Funciona quando o produto puxa um carrinho maior, tem recompra ou entra num kit. Antes de cortar, olhamos o pedido inteiro que ele gera, e não só a venda daquele item." },
+      { q: "Quando o problema é a loja e não a campanha?", a: "Quando o anúncio traz clique a um custo razoável e a página não converte: frete caro que só aparece no checkout, produto sem estoque, página lenta no celular. Nesses casos, mexer em lance não resolve, e a conversa vai para otimização de conversão." },
       { q: "As contas de anúncio ficam com quem?", a: "Com a sua empresa. Trabalhamos com acesso concedido por você, que pode ser revogado a qualquer momento." },
     ],
   },
@@ -120,13 +142,14 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     key: "cro",
     name: "CRO",
     path: "/cro-otimizacao-de-conversao",
-    title: "CRO: otimização de conversão para e-commerce",
+    title: "Otimização de conversão para e-commerce (CRO)",
     description:
-      "CRO para lojas virtuais: análise de funil, pesquisa com clientes e testes nas páginas de produto, carrinho e checkout para vender mais com o mesmo tráfego.",
+      "Otimização de conversão para e-commerce: descubra onde a loja perde venda — produto, frete, carrinho abandonado ou checkout — e teste o que corrigir.",
+    h1: "Otimização de conversão para e-commerce",
     nav: "CRO",
     summary: "Mais vendas com o tráfego que você já tem",
     intro:
-      "Antes de pagar por mais visitas, vale descobrir por que as visitas atuais não compram. Nosso time analisa o funil da loja, conversa com os dados e com os clientes e testa mudanças onde a perda é maior.",
+      "Otimização de conversão para e-commerce é descobrir por que as visitas que a loja já tem não compram, antes de pagar por mais visitas. Nosso time analisa o funil, cruza os dados com o que os clientes dizem e testa mudanças onde a perda é maior: página de produto, frete, carrinho ou checkout.",
     audiences: [
       { title: "Lojas com tráfego e poucas vendas", text: "Muita gente entra, pouca gente compra. O problema costuma estar em pontos específicos do funil." },
       { title: "Operações com mídia cara", text: "Cada ganho de conversão reduz o custo de todas as campanhas ao mesmo tempo." },
@@ -145,28 +168,35 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
       { title: "Testes", text: "Implementamos e acompanhamos as mudanças em ciclos." },
       { title: "Aprendizado", text: "Cada resultado vira regra para as próximas páginas e campanhas." },
     ],
+    topics: [
+      { title: "Taxa de conversão do e-commerce: com o que comparar", text: "Média de mercado ajuda pouco: a taxa muda com ticket, nicho, origem do tráfego e aparelho. A comparação útil é a da loja com ela mesma, separada por canal e por celular e computador. Taxa baixa só no tráfego de anúncio aponta para a campanha; baixa em todos os canais aponta para a loja." },
+      { title: "Carrinho abandonado: mensagem, preço ou frete?", text: "Recuperar carrinho por e-mail e WhatsApp traz venda de volta, mas não corrige a causa. Se o abandono acontece logo depois do cálculo do frete, o problema é frete; se acontece na escolha do pagamento, é checkout. Primeiro achamos onde a pessoa desiste, depois decidimos o que mudar.", link: { href: "/guias/mensagem-carrinho-abandonado", label: "Modelos de mensagem de carrinho abandonado" } },
+      { title: "UX do e-commerce no celular", text: "Quando a maior parte das visitas vem do celular e a maior parte das vendas vem do computador, a experiência móvel é o gargalo: botão de compra escondido, filtro difícil, formulário longo. Esse trabalho anda junto com UX para e-commerce.", link: { href: "/ux-para-ecommerce", label: "UX para e-commerce" } },
+    ],
     connections: [
       { key: "ux", text: "UX resolve problemas estruturais de navegação; CRO mede e testa o efeito nas vendas." },
       { key: "trafego-pago", text: "Com a loja convertendo melhor, cada real investido em anúncio rende mais." },
       { key: "seo", text: "As páginas que recebem visitas orgânicas são as primeiras candidatas a teste." },
     ],
     faq: [
-      { q: "Preciso de muito tráfego para fazer CRO?", a: "Para testes A/B com segurança estatística, sim. Com menos volume, trabalhamos com pesquisa, boas práticas e acompanhamento de antes e depois." },
-      { q: "Vocês mexem no código da loja?", a: "Fazemos o que a plataforma permite pelo painel e por ferramentas de teste. Mudanças maiores são especificadas para o seu desenvolvedor." },
-      { q: "Qual a diferença entre CRO e UX?", a: "UX olha a experiência inteira de quem compra. CRO foca em medir e aumentar a taxa de conversão. Os dois andam juntos." },
+      { q: "Minha taxa de conversão está baixa ou é normal para o meu nicho?", a: "Antes de comparar com número de mercado, compare a loja com ela mesma: por canal, por aparelho e por categoria. É comum a média geral esconder uma categoria ou um canal muito abaixo do resto, e é ali que está o ganho. [PREENCHER: exemplo do Fabio de uma diferença assim na própria operação]" },
+      { q: "Quando o carrinho abandonado é problema de preço ou frete, e não de mensagem?", a: "Quando o abandono se concentra num ponto do checkout: logo depois do cálculo do frete ou na tela de pagamento. Outro sinal: a mensagem de recuperação é aberta e clicada, o cliente volta ao carrinho e desiste de novo no mesmo lugar. Aí não adianta reescrever o e-mail; o problema é frete, prazo, preço final ou forma de pagamento." },
+      { q: "Vale fazer teste A/B com pouco tráfego?", a: "Com pouco tráfego, o teste demora demais para dar uma resposta confiável. Nesses casos corrigimos o que é atrito claro — frete escondido, formulário longo — e acompanhamos o antes e depois, deixando o teste A/B para dúvidas de verdade em páginas com volume." },
+      { q: "O que mexer primeiro: página de produto ou checkout?", a: "Onde a perda é maior em número de pessoas. Se muita gente vê o produto e pouca coloca no carrinho, começa pela página de produto. Se muita gente coloca no carrinho e pouca paga, começa pelo checkout. Quem decide é o funil medido, não a opinião de quem desenhou a loja." },
     ],
   },
   "email-marketing": {
     key: "email-marketing",
     name: "E-mail marketing",
     path: "/email-marketing-para-ecommerce",
-    title: "E-mail marketing para e-commerce",
+    title: "E-mail marketing para e-commerce e CRM",
     description:
-      "E-mail marketing para lojas virtuais: fluxos de carrinho, boas-vindas e recompra, campanhas segmentadas e base saudável para chegar à caixa de entrada.",
+      "E-mail marketing e CRM para e-commerce: automações de carrinho, boas-vindas e recompra e uma régua de relacionamento que chega à caixa de entrada.",
+    h1: "E-mail marketing para e-commerce",
     nav: "E-mail marketing",
     summary: "Fluxos automáticos e campanhas que trazem o cliente de volta",
     intro:
-      "A base de clientes é um canal que a loja já pagou para construir. Nosso time monta os fluxos automáticos, planeja as campanhas e cuida da reputação de envio para que os e-mails cheguem e sejam abertos.",
+      "E-mail marketing para e-commerce é o canal que fala com quem a loja já conquistou, sem pagar de novo pelo clique. É um serviço que complementa os outros canais: montamos as automações, a régua de relacionamento e as campanhas, e cuidamos da reputação de envio para que os e-mails cheguem e sejam abertos.",
     audiences: [
       { title: "Lojas que só mandam promoção", text: "Disparo igual para todo mundo cansa a base e piora a entrega. Segmentação e fluxos mudam isso." },
       { title: "Marcas com recompra natural", text: "Produtos de consumo recorrente pedem lembretes no momento certo." },
@@ -185,14 +215,65 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
       { title: "Calendário", text: "Planejamos as campanhas do mês com o seu time." },
       { title: "Otimização", text: "Testes de assunto, conteúdo e horário, com leitura da receita por e-mail." },
     ],
+    topics: [
+      { title: "Automação de e-mail marketing: os fluxos que vêm primeiro", text: "A ordem que seguimos: carrinho abandonado, boas-vindas, pós-compra e recompra, e só depois reativação. Os primeiros recuperam venda que já estava quase feita; campanhas para a base inteira vêm depois que essas automações estão no ar.", link: { href: "/guias/mensagem-carrinho-abandonado", label: "Modelos de mensagem de carrinho abandonado" } },
+      { title: "Régua de relacionamento por estágio do cliente", text: "Quem acabou de se cadastrar, quem comprou uma vez, quem compra sempre e quem parou de comprar precisam de mensagens diferentes. A régua define o que cada grupo recebe e quando, para o cliente não receber a mesma promoção em todo estágio." },
+      { title: "CRM para e-commerce: e-mail, WhatsApp e base de clientes", text: "A base de clientes é o ativo; e-mail e WhatsApp são canais para falar com ela. Organizamos os dados de compra para que cada mensagem saia a partir do que o cliente comprou e de quando comprou, respeitando o consentimento de cada canal." },
+    ],
     connections: [
       { key: "trafego-pago", text: "E-mail traz de volta o visitante que veio do anúncio sem pagar outro clique." },
       { key: "cro", text: "A página de destino do e-mail também precisa converter." },
     ],
     faq: [
-      { q: "Vocês trabalham com qual ferramenta de e-mail?", a: "Com a que a sua loja já usa, quando ela atende. Se não atender, recomendamos uma opção que se integre à sua plataforma." },
-      { q: "Posso mandar e-mail para quem comprou e não se cadastrou na newsletter?", a: "Mensagens sobre o pedido, sim. Para e-mails de marketing, seguimos a LGPD e só enviamos para quem consentiu." },
-      { q: "E-mail marketing ainda funciona?", a: "Funciona quando é segmentado e chega na caixa de entrada. Disparo genérico para a base inteira é o que deixou de funcionar." },
+      { q: "Por qual automação começar se a loja não tem nenhuma?", a: "Carrinho abandonado. É a que fala com quem estava a um passo de comprar e costuma ser a mais simples de colocar no ar na maioria das plataformas. Depois vêm boas-vindas e pós-compra." },
+      { q: "O WhatsApp substitui o e-mail na régua?", a: "Não substitui, divide o trabalho. WhatsApp é bom para o lembrete curto e para o cliente que já conversa com a loja; usado para tudo, vira incômodo e a loja é bloqueada. E-mail carrega melhor conteúdo, vitrine de produtos e uma frequência maior. [PREENCHER: como o Fabio divide WhatsApp e e-mail na própria operação]" },
+      { q: "Com que frequência dá para mandar e-mail sem queimar a base?", a: "Depende menos da frequência e mais de para quem vai. Quem abre e clica aguenta mais envios; quem não abre há meses deve receber menos ou sair da lista. Mandar tudo para todos é o que derruba a entrega para a base inteira." },
+      { q: "Como saber quanto da receita é mesmo do e-mail?", a: "Desconfie do número da ferramenta de e-mail: ela costuma atribuir a si qualquer compra feita dias depois de uma abertura. Para medir de verdade, comparamos um grupo que recebe a mensagem com um grupo que não recebe e olhamos a diferença de compra entre os dois." },
+      { q: "No atacado, o e-mail funciona igual?", a: "A lógica é a mesma; o conteúdo muda. Cliente de atacado quer saber de reposição, tabela de preço, lançamentos e condições, e muitas vezes prefere receber pelo WhatsApp do vendedor. [PREENCHER: experiência do Fabio com comunicação no atacado pet]" },
+    ],
+  },
+  assessoria: {
+    key: "assessoria",
+    name: "Assessoria",
+    path: "/assessoria-de-marketing-digital",
+    title: "Assessoria de marketing digital para e-commerce",
+    description:
+      "Assessoria e consultoria de marketing digital para e-commerce: plano de canais, prioridades e indicadores, com acompanhamento do seu time interno.",
+    h1: "Assessoria de marketing digital para e-commerce",
+    nav: "Assessoria de marketing",
+    summary: "Plano, prioridades e acompanhamento do seu time",
+    intro:
+      "Na assessoria de marketing digital, o seu time executa e o nosso orienta: ajudamos a decidir em que canais investir, montamos o plano e acompanhamos o time interno até os resultados aparecerem. Serve para empresas que já têm gente executando e precisam de direção, prioridade e cobrança de indicadores.",
+    audiences: [
+      { title: "Empresas com time interno", text: "Quem já tem pessoas executando e precisa de direção, prioridade e cobrança de indicadores." },
+      { title: "Marcas que vão estruturar o digital", text: "Antes de contratar ferramentas e fornecedores, vale ter um plano." },
+      { title: "Gestores que querem um olhar externo", text: "Uma segunda opinião sobre canais, verbas e fornecedores atuais." },
+    ],
+    includes: [
+      { title: "Diagnóstico de canais", text: "Situação de loja, mídia, SEO, e-mail, redes e marketplaces." },
+      { title: "Plano de marketing", text: "Objetivos, canais, verba e cronograma priorizados por impacto." },
+      { title: "Indicadores", text: "Painel com os números que importam para a diretoria e para o time." },
+      { title: "Reuniões de acompanhamento", text: "Encontros periódicos para revisar resultados e decidir os próximos passos." },
+      { title: "Apoio na contratação", text: "Ajuda para escolher ferramentas, fornecedores e perfis para o time." },
+    ],
+    steps: [
+      { title: "Diagnóstico", text: "Entendemos o negócio, os números e os canais atuais." },
+      { title: "Plano", text: "Apresentamos o plano priorizado e combinamos responsáveis." },
+      { title: "Acompanhamento", text: "Reuniões periódicas, revisão de indicadores e correção de rota." },
+    ],
+    topics: [
+      { title: "Consultoria de marketing digital: o plano antes da execução", text: "Muita empresa contrata ferramenta, agência e freelancer antes de decidir do que precisa. A consultoria de marketing digital começa pelo contrário: números do negócio, canais atuais, margem por canal e o que o time consegue tocar. O plano sai daí, com responsável e prazo para cada frente." },
+    ],
+    connections: [
+      { key: "amazon", text: "Quando a Amazon entra no plano, o módulo Amazon executa a operação." },
+      { key: "trafego-pago", text: "Se o time interno não der conta da mídia, a operação pode passar para o nosso time." },
+      { key: "seo", text: "O plano define se o orgânico é prioridade e em que páginas começar." },
+    ],
+    faq: [
+      { q: "Assessoria ou contratar um gestor interno?", a: "Os dois resolvem problemas diferentes. O gestor interno executa e conhece o dia a dia; a assessoria traz critério de decisão e comparação com outras operações. Para quem ainda não sabe que perfil contratar, a assessoria costuma vir antes e ajudar a definir a vaga." },
+      { q: "Com verba curta, qual canal priorizar?", a: "O que está mais perto da venda. Em e-commerce, isso costuma ser corrigir a conversão da loja, ligar as automações básicas de e-mail e anunciar os produtos com mais margem, antes de investir em canais de descoberta. O plano mostra a ordem para o seu caso." },
+      { q: "Quando a assessoria não é a melhor opção?", a: "Quando não existe ninguém para executar. Plano sem execução vira documento na gaveta. Nesses casos, recomendamos começar com a gestão de um canal pelo nosso time e montar a equipe aos poucos." },
+      { q: "Qual a diferença entre assessoria e gestão completa?", a: "Na assessoria, o seu time executa e nós orientamos e acompanhamos. Na gestão, o nosso time executa os canais contratados." },
     ],
   },
   ux: {
@@ -202,6 +283,7 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     title: "UX para e-commerce: loja fácil de comprar",
     description:
       "UX para lojas virtuais: navegação, busca, filtros, página de produto e checkout pensados para quem compra pelo celular, com pesquisa e protótipos.",
+    h1: "UX para e-commerce: loja fácil de comprar",
     nav: "UX para e-commerce",
     summary: "Navegação, busca e checkout sem atrito",
     intro:
@@ -241,6 +323,7 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     title: "Social media para marcas que vendem online",
     description:
       "Social media para marcas e e-commerces: estratégia, calendário, conteúdo e atendimento no Instagram e em outras redes, ligados ao que a loja precisa vender.",
+    h1: "Social media para marcas que vendem online",
     nav: "Social media",
     summary: "Conteúdo e calendário ligados às vendas",
     intro:
@@ -271,45 +354,6 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
       { q: "Vocês fazem fotos e vídeos?", a: "Fazemos roteiro e direção. A produção de imagem pode ser feita pelo seu time ou por fornecedores de produção indicados no plano." },
       { q: "Quais redes vocês atendem?", a: "Instagram, Facebook, TikTok, LinkedIn e Pinterest, escolhidas conforme o público da marca." },
       { q: "Social media vende?", a: "Ajuda a vender quando está ligada ao catálogo, às campanhas e à mídia paga. Sozinha, constrói marca e relacionamento." },
-    ],
-  },
-  assessoria: {
-    key: "assessoria",
-    name: "Assessoria",
-    path: "/assessoria-de-marketing-digital",
-    title: "Assessoria de marketing digital para e-commerce",
-    description:
-      "Assessoria de marketing digital para marcas e e-commerces: plano de canais, prioridades, indicadores e acompanhamento do seu time interno.",
-    nav: "Assessoria de marketing",
-    summary: "Plano, prioridades e acompanhamento do seu time",
-    intro:
-      "Nem toda empresa precisa terceirizar a execução. Na assessoria, nosso time ajuda a decidir em que canais investir, monta o plano e acompanha o seu time interno até os resultados aparecerem.",
-    audiences: [
-      { title: "Empresas com time interno", text: "Quem já tem pessoas executando e precisa de direção, prioridade e cobrança de indicadores." },
-      { title: "Marcas que vão estruturar o digital", text: "Antes de contratar ferramentas e fornecedores, vale ter um plano." },
-      { title: "Gestores que querem um olhar externo", text: "Uma segunda opinião sobre canais, verbas e fornecedores atuais." },
-    ],
-    includes: [
-      { title: "Diagnóstico de canais", text: "Situação de loja, mídia, SEO, e-mail, redes e marketplaces." },
-      { title: "Plano de marketing", text: "Objetivos, canais, verba e cronograma priorizados por impacto." },
-      { title: "Indicadores", text: "Painel com os números que importam para a diretoria e para o time." },
-      { title: "Reuniões de acompanhamento", text: "Encontros periódicos para revisar resultados e decidir os próximos passos." },
-      { title: "Apoio na contratação", text: "Ajuda para escolher ferramentas, fornecedores e perfis para o time." },
-    ],
-    steps: [
-      { title: "Diagnóstico", text: "Entendemos o negócio, os números e os canais atuais." },
-      { title: "Plano", text: "Apresentamos o plano priorizado e combinamos responsáveis." },
-      { title: "Acompanhamento", text: "Reuniões periódicas, revisão de indicadores e correção de rota." },
-    ],
-    connections: [
-      { key: "amazon", text: "Quando a Amazon entra no plano, o módulo Amazon executa a operação." },
-      { key: "trafego-pago", text: "Se o time interno não der conta da mídia, a operação pode passar para o nosso time." },
-      { key: "seo", text: "O plano define se o orgânico é prioridade e em que páginas começar." },
-    ],
-    faq: [
-      { q: "Qual a diferença entre assessoria e gestão completa?", a: "Na assessoria, o seu time executa e nós orientamos e acompanhamos. Na gestão, o nosso time executa os canais contratados." },
-      { q: "Com que frequência são as reuniões?", a: "A frequência é combinada no início, conforme o ritmo do seu time e o momento da empresa." },
-      { q: "Posso começar pela assessoria e depois contratar execução?", a: "Sim. Você pode começar pelo plano e depois passar canais específicos para o nosso time." },
     ],
   },
 };

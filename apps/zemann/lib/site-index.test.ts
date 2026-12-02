@@ -13,6 +13,7 @@ const guide: GuideMeta = {
   faq: [],
   draft: false,
   cta: "sellers",
+  related: [],
 };
 
 const caseItem: CaseMeta = {
@@ -42,9 +43,9 @@ describe("buildSiteIndex", () => {
       "/trafego-pago-para-ecommerce",
       "/cro-otimizacao-de-conversao",
       "/email-marketing-para-ecommerce",
+      "/assessoria-de-marketing-digital",
       "/ux-para-ecommerce",
       "/social-media-para-marcas",
-      "/assessoria-de-marketing-digital",
     ]);
   });
 });
@@ -61,7 +62,7 @@ describe("renderLlmsTxt", () => {
 
   it("tem a seção Serviços entre Páginas e Guias e apresenta a agência", () => {
     const text = renderLlmsTxt(buildSiteIndex([guide], []));
-    expect(text).toContain("> Agência de crescimento para marcas e e-commerces.");
+    expect(text).toContain("> Agência de e-commerce para marcas, indústrias e lojas virtuais.");
     expect(text.indexOf("## Páginas")).toBeLessThan(text.indexOf("## Serviços"));
     expect(text.indexOf("## Serviços")).toBeLessThan(text.indexOf("## Guias"));
     expect(text).toContain("](https://www.zemann.com.br/seo-para-ecommerce): ");

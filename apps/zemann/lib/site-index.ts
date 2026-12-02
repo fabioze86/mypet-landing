@@ -1,6 +1,7 @@
 import { siteConfig } from "@/site.config";
 import type { CaseMeta, GuideMeta } from "./content";
 import { PAGES } from "./pages";
+import { SEGMENT_LIST } from "./segments";
 import { SERVICES } from "./services";
 
 export type IndexEntry = {
@@ -8,7 +9,7 @@ export type IndexEntry = {
   title: string;
   description: string;
   lastModified?: string;
-  section: "Páginas" | "Serviços" | "Guias" | "Cases";
+  section: "Páginas" | "Serviços" | "Segmentos" | "Guias" | "Cases";
 };
 
 export function buildSiteIndex(guides: GuideMeta[], cases: CaseMeta[]): IndexEntry[] {
@@ -24,6 +25,12 @@ export function buildSiteIndex(guides: GuideMeta[], cases: CaseMeta[]): IndexEnt
       title: service.title,
       description: service.description,
       section: "Serviços" as const,
+    })),
+    ...SEGMENT_LIST.map((segment) => ({
+      path: segment.path,
+      title: segment.title,
+      description: segment.description,
+      section: "Segmentos" as const,
     })),
     ...guides.map((guide) => ({
       path: `/guias/${guide.slug}`,
@@ -43,7 +50,7 @@ export function buildSiteIndex(guides: GuideMeta[], cases: CaseMeta[]): IndexEnt
 }
 
 export function renderLlmsTxt(entries: IndexEntry[]): string {
-  const sections: IndexEntry["section"][] = ["Páginas", "Serviços", "Guias", "Cases"];
+  const sections: IndexEntry["section"][] = ["Páginas", "Serviços", "Segmentos", "Guias", "Cases"];
   const lines = [
     `# ${siteConfig.name}`,
     "",
@@ -51,7 +58,9 @@ export function renderLlmsTxt(entries: IndexEntry[]): string {
     "",
     "A Amazon é o carro-chefe: atende marcas e indústrias (vendor e seller) e sellers estabelecidos no Brasil, com tecnologia conectada à API oficial da Amazon (SP-API) e oferta em três etapas: diagnóstico da conta, implantação (30 a 90 dias) e gestão contínua.",
     "",
-    "Outros serviços: SEO, tráfego pago, CRO, e-mail marketing, UX, social media e assessoria de marketing digital.",
+    "Outros serviços, em ordem de prioridade: SEO para e-commerce, tráfego pago para e-commerce (Google Shopping, Google Ads e Amazon Ads), CRO, e-mail marketing e CRM, assessoria de marketing digital, UX e social media.",
+    "",
+    "Segmentos com vivência própria: mercado pet (17 anos de empresa própria: fábrica, distribuidora, e-commerce B2B e showroom de atacado), indústria e e-commerce B2B.",
   ];
   for (const section of sections) {
     const items = entries.filter((entry) => entry.section === section);

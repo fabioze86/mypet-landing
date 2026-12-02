@@ -3,7 +3,7 @@ import type { FaqItem } from "./content";
 export const AGENCY_FAQ: FaqItem[] = [
   {
     q: "O que a Zemann faz?",
-    a: "A Zemann é uma agência de crescimento para marcas e e-commerces. Nosso time cuida de Amazon, SEO, tráfego pago, CRO, e-mail marketing, UX, social media e assessoria, executando junto com o time do cliente.",
+    a: "A Zemann é uma agência de e-commerce para marcas, indústrias e lojas virtuais. Nosso time cuida de Amazon, SEO, tráfego pago, CRO, e-mail marketing, UX, social media e assessoria, executando junto com o time do cliente.",
   },
   {
     q: "Preciso contratar todos os serviços?",
@@ -55,5 +55,25 @@ export const AMAZON_FAQ: FaqItem[] = [
   {
     q: "A Zemann é parceira da Amazon?",
     a: "Não. A Zemann é uma agência independente. Usamos a API oficial da Amazon (SP-API) como qualquer desenvolvedor autorizado pelos vendedores que atendemos.",
+  },
+];
+
+// FAQ da home: dúvidas de decisão de quem procura uma agência de e-commerce.
+export const HOME_FAQ: FaqItem[] = [
+  {
+    q: "Faz sentido contratar uma agência de e-commerce ou montar um time interno?",
+    a: "Depende do estágio. Time interno faz sentido quando o canal já vende e precisa de alguém no dia a dia. A agência ajuda a chegar lá com critério, ou cobre as frentes técnicas que não compensam uma contratação só para elas. É comum começar com a agência e levar o trabalho para dentro aos poucos; nós ajudamos nessa passagem.",
+  },
+  {
+    q: "Por qual canal começar: Amazon, loja própria ou outro marketplace?",
+    a: "Pelo canal que já tem demanda para o seu produto e cabe na sua margem. Para marca com produto de giro, a Amazon costuma ser o caminho mais rápido para volume; a loja própria dá margem e relacionamento, mas precisa de tráfego. Na nossa operação os dois têm papéis diferentes. [PREENCHER: como a My Pet divide o papel da Amazon e da loja própria]",
+  },
+  {
+    q: "Vocês atendem quem não é do mercado pet?",
+    a: "Sim. O mercado pet é onde temos operação própria, e indústria e atacado B2B são onde temos mais vivência. O método — margem por produto, catálogo bem estruturado, conversão medida — vale para outros segmentos do varejo.",
+  },
+  {
+    q: "O que vocês não fazem?",
+    a: "Não desenvolvemos lojas virtuais e não produzimos foto nem vídeo. Especificamos o que precisa ser feito e trabalhamos junto com o desenvolvedor e o fotógrafo do cliente.",
   },
 ];

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import matter from "gray-matter";
 
 export type FaqItem = { q: string; a: string };
-export type CtaTarget = "marcas" | "sellers" | "diagnostico";
+export type CtaTarget = "marcas" | "sellers" | "diagnostico" | "cro" | "email" | "contato";
 
 export type GuideMeta = {
   slug: string;
@@ -16,6 +16,9 @@ export type GuideMeta = {
   faq: FaqItem[];
   draft: boolean;
   cta: CtaTarget;
+  // Caminhos internos para o bloco "Leia também". Guia em rascunho some sozinho
+  // (ver lib/related.ts), então dá para apontar para guias ainda não publicados.
+  related: string[];
 };
 
 export type CaseMeta = GuideMeta & {
@@ -38,7 +41,7 @@ export const GUIDES_DIR = join(process.cwd(), "content", "guias");
 export const CASES_DIR = join(process.cwd(), "content", "cases");
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const CTA_TARGETS: CtaTarget[] = ["marcas", "sellers", "diagnostico"];
+const CTA_TARGETS: CtaTarget[] = ["marcas", "sellers", "diagnostico", "cro", "email", "contato"];
 
 function text(slug: string, data: Record<string, unknown>, field: string): string {
   const value = data[field];
@@ -75,6 +78,15 @@ function faq(slug: string, data: Record<string, unknown>): FaqItem[] {
   });
 }
 
+function related(slug: string, data: Record<string, unknown>): string[] {
+  const value = data.related;
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || !value.every((item) => typeof item === "string" && item.startsWith("/"))) {
+    throw new ContentError(slug, "related", "deve ser uma lista de caminhos começando com /");
+  }
+  return value;
+}
+
 export function parseGuideMeta(slug: string, data: Record<string, unknown>): GuideMeta {
   const title = text(slug, data, "title");
   if (title.length > 55) {
@@ -108,6 +120,7 @@ export function parseGuideMeta(slug: string, data: Record<string, unknown>): Gui
     faq: faq(slug, data),
     draft: data.draft === true,
     cta: cta as CtaTarget,
+    related: related(slug, data),
   };
 }
 

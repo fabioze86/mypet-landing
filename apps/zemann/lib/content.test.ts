@@ -35,7 +35,18 @@ describe("parseGuideMeta", () => {
       faq: [],
       draft: false,
       cta: "diagnostico",
+      related: [],
     });
+  });
+
+  it("aceita os CTAs novos e valida related", () => {
+    expect(parseGuideMeta("x", { ...base, cta: "cro" }).cta).toBe("cro");
+    expect(parseGuideMeta("x", { ...base, related: ["/guias/y", "/seo-para-ecommerce"] }).related).toEqual([
+      "/guias/y",
+      "/seo-para-ecommerce",
+    ]);
+    expect(() => parseGuideMeta("x", { ...base, related: ["guias/y"] })).toThrow(/related/);
+    expect(() => parseGuideMeta("x", { ...base, related: "/guias/y" })).toThrow(/related/);
   });
 
   it("converte Date do YAML para ISO", () => {

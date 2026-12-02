@@ -7,6 +7,7 @@ import { CTA_BY_TARGET, ContentHeader } from "../../_components/content-header";
 import { CtaBlock } from "../../_components/cta-block";
 import { FaqList } from "../../_components/faq-list";
 import { JsonLd } from "../../_components/json-ld";
+import { RelatedLinks } from "../../_components/related-links";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -61,6 +62,7 @@ export default async function GuidePage({ params }: Props) {
             <FaqList items={guide.faq} headingLevel={3} withJsonLd />
           </section>
         ) : null}
+        <RelatedLinks title="Leia também" paths={guide.related} cta={`guia_${slug}_relacionado`} />
       </article>
       <CtaBlock title={cta.title} text={cta.text} href={cta.href} cta={`guia_${slug}`} label={cta.label} />
     </main>

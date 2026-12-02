@@ -6,5 +6,5 @@ export const contentType = "image/png";
 export const alt = PAGES.home.title;
 
 export default function Image() {
-  return renderOg("Mais vendas online, com um time que executa junto com o seu", "Agência de crescimento para e-commerce");
+  return renderOg("Agência de e-commerce para marcas, indústrias e lojas virtuais", "Amazon é o nosso carro-chefe");
 }

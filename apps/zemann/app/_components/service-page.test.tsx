@@ -6,7 +6,8 @@ import { ServicePage } from "./service-page";
 describe("ServicePage", () => {
   it("mostra H1, abertura e dois CTAs que levam ao contato com o serviço escolhido", () => {
     render(<ServicePage service={SERVICES.seo} />);
-    expect(screen.getByRole("heading", { level: 1, name: SERVICES.seo.title })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1, name: SERVICES.seo.h1 })).toBeInTheDocument();
     expect(screen.getByText(SERVICES.seo.intro)).toBeInTheDocument();
     const ctas = screen.getAllByRole("link", { name: "Fale com um especialista" });
     expect(ctas).toHaveLength(2);
@@ -14,12 +15,13 @@ describe("ServicePage", () => {
     expect(ctas.map((link) => link.getAttribute("data-cta"))).toEqual(["servico_seo_topo", "servico_seo_final"]);
   });
 
-  it("segue a ordem de seções do modelo", () => {
+  it("segue a ordem de seções do modelo, com os blocos de tópicos antes de Como funciona", () => {
     render(<ServicePage service={SERVICES.cro} />);
     const titles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(titles).toEqual([
       "Para quem é",
       "O que inclui",
+      ...(SERVICES.cro.topics ?? []).map((topic) => topic.title),
       "Como funciona",
       "Como se conecta aos outros serviços",
       "Perguntas frequentes",

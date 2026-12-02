@@ -26,8 +26,8 @@ describe("PAGES", () => {
 });
 
 describe("MENU_GROUPS", () => {
-  it("tem os grupos Amazon, Serviços, Recursos e Empresa", () => {
-    expect(MENU_GROUPS.map((group) => group.label)).toEqual(["Amazon", "Serviços", "Recursos", "Empresa"]);
+  it("tem os grupos Amazon, Serviços, Segmentos e Recursos, nessa ordem", () => {
+    expect(MENU_GROUPS.map((group) => group.label)).toEqual(["Amazon", "Serviços", "Segmentos", "Recursos"]);
   });
 
   it("grupo Serviços lista os 7 serviços novos na ordem do catálogo", () => {
@@ -36,7 +36,8 @@ describe("MENU_GROUPS", () => {
     for (const item of group.items) expect(item.hint.length).toBeGreaterThan(0);
   });
 
-  it("home se apresenta como agência", () => {
-    expect(PAGES.home.title).toBe("Zemann — Agência de crescimento para e-commerce");
+  it("home se apresenta como agência de e-commerce, com título de até 60 caracteres", () => {
+    expect(PAGES.home.title.toLowerCase()).toContain("agência de e-commerce");
+    expect(PAGES.home.title.length).toBeLessThanOrEqual(60);
   });
 });
