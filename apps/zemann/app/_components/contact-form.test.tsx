@@ -90,7 +90,7 @@ describe("ContactForm", () => {
     expect(select).not.toBeRequired();
     expect(select).toHaveValue("");
     const options = Array.from((select as HTMLSelectElement).options).map((o) => o.textContent);
-    expect(options).toEqual(["Ainda não sei", "Amazon", "SEO", "Tráfego pago", "CRO", "E-mail marketing", "UX", "Social media", "Assessoria"]);
+    expect(options).toEqual(["Ainda não sei", "Amazon", "SEO", "Tráfego pago", "CRO", "E-mail marketing", "Assessoria", "UX", "Social media"]);
   });
 
   it("pré-seleciona o serviço vindo da URL", () => {
