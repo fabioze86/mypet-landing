@@ -51,7 +51,9 @@ export function renderLlmsTxt(entries: IndexEntry[]): string {
     "",
     "A Amazon é o carro-chefe: atende marcas e indústrias (vendor e seller) e sellers estabelecidos no Brasil, com tecnologia conectada à API oficial da Amazon (SP-API) e oferta em três etapas: diagnóstico da conta, implantação (30 a 90 dias) e gestão contínua.",
     "",
-    "Outros serviços: SEO, tráfego pago, CRO, e-mail marketing, UX, social media e assessoria de marketing digital.",
+    "Outros serviços, em ordem de prioridade: SEO para e-commerce, tráfego pago para e-commerce (Google Shopping, Google Ads e Amazon Ads), CRO, e-mail marketing e CRM, assessoria de marketing digital, UX e social media.",
+    "",
+    "Segmentos com vivência própria: mercado pet (17 anos de empresa própria: fábrica, distribuidora, e-commerce B2B e showroom de atacado), indústria e e-commerce B2B.",
   ];
   for (const section of sections) {
     const items = entries.filter((entry) => entry.section === section);

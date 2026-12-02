@@ -26,8 +26,8 @@ describe("PAGES", () => {
 });
 
 describe("MENU_GROUPS", () => {
-  it("tem os grupos Amazon, Serviços, Recursos e Empresa", () => {
-    expect(MENU_GROUPS.map((group) => group.label)).toEqual(["Amazon", "Serviços", "Recursos", "Empresa"]);
+  it("tem os grupos Amazon, Serviços e Recursos, nessa ordem", () => {
+    expect(MENU_GROUPS.map((group) => group.label)).toEqual(["Amazon", "Serviços", "Recursos"]);
   });
 
   it("grupo Serviços lista os 7 serviços novos na ordem do catálogo", () => {

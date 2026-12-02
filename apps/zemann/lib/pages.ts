@@ -101,14 +101,9 @@ export const MENU_GROUPS: MenuGroup[] = [
   {
     label: "Recursos",
     items: [
-      { page: PAGES.guias, hint: "Guias práticos sobre Amazon" },
+      { page: PAGES.guias, hint: "Amazon, conversão e atacado na prática" },
       { page: PAGES.cases, hint: "Problema, solução e impacto" },
       { page: PAGES.faq, hint: "Dúvidas antes de começar" },
-    ],
-  },
-  {
-    label: "Empresa",
-    items: [
       { page: PAGES.sobre, hint: "A agência e o nosso time" },
       { page: PAGES.contato, hint: "Fale com um especialista" },
     ],

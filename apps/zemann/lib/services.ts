@@ -204,6 +204,46 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
       { q: "E-mail marketing ainda funciona?", a: "Funciona quando é segmentado e chega na caixa de entrada. Disparo genérico para a base inteira é o que deixou de funcionar." },
     ],
   },
+  assessoria: {
+    key: "assessoria",
+    name: "Assessoria",
+    path: "/assessoria-de-marketing-digital",
+    title: "Assessoria de marketing digital para e-commerce",
+    description:
+      "Assessoria de marketing digital para marcas e e-commerces: plano de canais, prioridades, indicadores e acompanhamento do seu time interno.",
+    h1: "Assessoria de marketing digital para e-commerce",
+    nav: "Assessoria de marketing",
+    summary: "Plano, prioridades e acompanhamento do seu time",
+    intro:
+      "Nem toda empresa precisa terceirizar a execução. Na assessoria, nosso time ajuda a decidir em que canais investir, monta o plano e acompanha o seu time interno até os resultados aparecerem.",
+    audiences: [
+      { title: "Empresas com time interno", text: "Quem já tem pessoas executando e precisa de direção, prioridade e cobrança de indicadores." },
+      { title: "Marcas que vão estruturar o digital", text: "Antes de contratar ferramentas e fornecedores, vale ter um plano." },
+      { title: "Gestores que querem um olhar externo", text: "Uma segunda opinião sobre canais, verbas e fornecedores atuais." },
+    ],
+    includes: [
+      { title: "Diagnóstico de canais", text: "Situação de loja, mídia, SEO, e-mail, redes e marketplaces." },
+      { title: "Plano de marketing", text: "Objetivos, canais, verba e cronograma priorizados por impacto." },
+      { title: "Indicadores", text: "Painel com os números que importam para a diretoria e para o time." },
+      { title: "Reuniões de acompanhamento", text: "Encontros periódicos para revisar resultados e decidir os próximos passos." },
+      { title: "Apoio na contratação", text: "Ajuda para escolher ferramentas, fornecedores e perfis para o time." },
+    ],
+    steps: [
+      { title: "Diagnóstico", text: "Entendemos o negócio, os números e os canais atuais." },
+      { title: "Plano", text: "Apresentamos o plano priorizado e combinamos responsáveis." },
+      { title: "Acompanhamento", text: "Reuniões periódicas, revisão de indicadores e correção de rota." },
+    ],
+    connections: [
+      { key: "amazon", text: "Quando a Amazon entra no plano, o módulo Amazon executa a operação." },
+      { key: "trafego-pago", text: "Se o time interno não der conta da mídia, a operação pode passar para o nosso time." },
+      { key: "seo", text: "O plano define se o orgânico é prioridade e em que páginas começar." },
+    ],
+    faq: [
+      { q: "Qual a diferença entre assessoria e gestão completa?", a: "Na assessoria, o seu time executa e nós orientamos e acompanhamos. Na gestão, o nosso time executa os canais contratados." },
+      { q: "Com que frequência são as reuniões?", a: "A frequência é combinada no início, conforme o ritmo do seu time e o momento da empresa." },
+      { q: "Posso começar pela assessoria e depois contratar execução?", a: "Sim. Você pode começar pelo plano e depois passar canais específicos para o nosso time." },
+    ],
+  },
   ux: {
     key: "ux",
     name: "UX",
@@ -282,46 +322,6 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
       { q: "Vocês fazem fotos e vídeos?", a: "Fazemos roteiro e direção. A produção de imagem pode ser feita pelo seu time ou por fornecedores de produção indicados no plano." },
       { q: "Quais redes vocês atendem?", a: "Instagram, Facebook, TikTok, LinkedIn e Pinterest, escolhidas conforme o público da marca." },
       { q: "Social media vende?", a: "Ajuda a vender quando está ligada ao catálogo, às campanhas e à mídia paga. Sozinha, constrói marca e relacionamento." },
-    ],
-  },
-  assessoria: {
-    key: "assessoria",
-    name: "Assessoria",
-    path: "/assessoria-de-marketing-digital",
-    title: "Assessoria de marketing digital para e-commerce",
-    description:
-      "Assessoria de marketing digital para marcas e e-commerces: plano de canais, prioridades, indicadores e acompanhamento do seu time interno.",
-    h1: "Assessoria de marketing digital para e-commerce",
-    nav: "Assessoria de marketing",
-    summary: "Plano, prioridades e acompanhamento do seu time",
-    intro:
-      "Nem toda empresa precisa terceirizar a execução. Na assessoria, nosso time ajuda a decidir em que canais investir, monta o plano e acompanha o seu time interno até os resultados aparecerem.",
-    audiences: [
-      { title: "Empresas com time interno", text: "Quem já tem pessoas executando e precisa de direção, prioridade e cobrança de indicadores." },
-      { title: "Marcas que vão estruturar o digital", text: "Antes de contratar ferramentas e fornecedores, vale ter um plano." },
-      { title: "Gestores que querem um olhar externo", text: "Uma segunda opinião sobre canais, verbas e fornecedores atuais." },
-    ],
-    includes: [
-      { title: "Diagnóstico de canais", text: "Situação de loja, mídia, SEO, e-mail, redes e marketplaces." },
-      { title: "Plano de marketing", text: "Objetivos, canais, verba e cronograma priorizados por impacto." },
-      { title: "Indicadores", text: "Painel com os números que importam para a diretoria e para o time." },
-      { title: "Reuniões de acompanhamento", text: "Encontros periódicos para revisar resultados e decidir os próximos passos." },
-      { title: "Apoio na contratação", text: "Ajuda para escolher ferramentas, fornecedores e perfis para o time." },
-    ],
-    steps: [
-      { title: "Diagnóstico", text: "Entendemos o negócio, os números e os canais atuais." },
-      { title: "Plano", text: "Apresentamos o plano priorizado e combinamos responsáveis." },
-      { title: "Acompanhamento", text: "Reuniões periódicas, revisão de indicadores e correção de rota." },
-    ],
-    connections: [
-      { key: "amazon", text: "Quando a Amazon entra no plano, o módulo Amazon executa a operação." },
-      { key: "trafego-pago", text: "Se o time interno não der conta da mídia, a operação pode passar para o nosso time." },
-      { key: "seo", text: "O plano define se o orgânico é prioridade e em que páginas começar." },
-    ],
-    faq: [
-      { q: "Qual a diferença entre assessoria e gestão completa?", a: "Na assessoria, o seu time executa e nós orientamos e acompanhamos. Na gestão, o nosso time executa os canais contratados." },
-      { q: "Com que frequência são as reuniões?", a: "A frequência é combinada no início, conforme o ritmo do seu time e o momento da empresa." },
-      { q: "Posso começar pela assessoria e depois contratar execução?", a: "Sim. Você pode começar pelo plano e depois passar canais específicos para o nosso time." },
     ],
   },
 };

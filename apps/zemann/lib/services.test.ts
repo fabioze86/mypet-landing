@@ -21,9 +21,9 @@ describe("SERVICES", () => {
       "trafego-pago",
       "cro",
       "email-marketing",
+      "assessoria",
       "ux",
       "social-media",
-      "assessoria",
     ]);
     for (const [key, service] of Object.entries(SERVICES)) expect(service.key).toBe(key);
   });

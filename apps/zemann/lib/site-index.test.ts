@@ -43,9 +43,9 @@ describe("buildSiteIndex", () => {
       "/trafego-pago-para-ecommerce",
       "/cro-otimizacao-de-conversao",
       "/email-marketing-para-ecommerce",
+      "/assessoria-de-marketing-digital",
       "/ux-para-ecommerce",
       "/social-media-para-marcas",
-      "/assessoria-de-marketing-digital",
     ]);
   });
 });
