@@ -15,8 +15,22 @@ export type PageInfo = {
   path: string;
   title: string;
   description: string;
+  // H1 quando difere do title (o title carrega palavras que não cabem no H1).
+  h1?: string;
   nav?: string;
 };
+
+// Páginas do grupo Amazon que se ligam entre si e ao diagnóstico.
+// Guias em rascunho são ignorados por lib/related.ts até serem publicados.
+export const AMAZON_CLUSTER: string[] = [
+  "/amazon-vendor-central",
+  "/guias/brand-registry-amazon",
+  "/guias/margem-real-amazon",
+  "/guias/vender-na-amazon-cpf-cnpj-mei",
+  "/consultoria-amazon-para-marcas",
+  "/consultoria-amazon-para-sellers",
+  "/diagnostico-conta-amazon",
+];
 
 // Fonte única de título/descrição das páginas fixas: usada no metadata,
 // na navegação, no sitemap e no llms.txt.
@@ -44,9 +58,10 @@ export const PAGES: Record<PageKey, PageInfo> = {
   },
   diagnostico: {
     path: "/diagnostico-conta-amazon",
-    title: "Diagnóstico da conta Amazon",
+    title: "Diagnóstico de conta Amazon (Seller e Vendor)",
+    h1: "Diagnóstico de conta Amazon",
     description:
-      "Auditoria da sua conta Amazon: anúncios compráveis, pendências, Buy Box, Ads e margem por SKU, com plano de ação priorizado.",
+      "Diagnóstico de conta Amazon para Seller e Vendor: anúncios, pendências, Buy Box, Amazon Ads e margem real por SKU, com plano de ação priorizado.",
     nav: "Diagnóstico",
   },
   cases: {

@@ -1,4 +1,4 @@
-import { PAGES } from "@/lib/pages";
+import { AMAZON_CLUSTER, PAGES } from "@/lib/pages";
 import { pageMetadata } from "@/lib/seo";
 import { serviceJsonLd } from "@/lib/jsonld";
 import { formatPriceFrom } from "@/lib/format";
@@ -7,6 +7,7 @@ import { Breadcrumbs } from "../_components/breadcrumbs";
 import { ContactForm } from "../_components/contact-form";
 import { FaqList } from "../_components/faq-list";
 import { JsonLd } from "../_components/json-ld";
+import { RelatedLinks } from "../_components/related-links";
 
 const page = PAGES.diagnostico;
 export const metadata = pageMetadata(page);
@@ -48,6 +49,10 @@ const FAQ = [
     q: "E depois do diagnóstico?",
     a: "Você pode executar o plano com o seu time ou contratar a implantação com a Zemann. Não há obrigação de seguir com a gente.",
   },
+  {
+    q: "O que o diagnóstico costuma achar que o painel da Amazon não mostra?",
+    a: "Margem por SKU depois de todas as tarifas e anúncios que aparecem no catálogo mas não podem ser comprados. O painel mostra venda e pendência; não mostra quanto cada produto deixa de lucro nem quantos itens estão parados por um atributo faltando. [PREENCHER: exemplo real de achado em diagnóstico]",
+  },
 ];
 
 export default function DiagnosticoPage() {
@@ -62,11 +67,11 @@ export default function DiagnosticoPage() {
           priceFrom: siteConfig.diagnostic.priceFrom,
         })}
       />
-      <Breadcrumbs items={[{ name: "Início", path: "/" }, { name: page.title, path: page.path }]} />
+      <Breadcrumbs items={[{ name: "Início", path: "/" }, { name: page.h1 ?? page.title, path: page.path }]} />
 
       <div className="mt-6 grid gap-12 lg:grid-cols-[1fr_420px]">
         <div>
-          <h1 className="text-4xl font-extrabold leading-tight text-ink md:text-5xl">{page.title}</h1>
+          <h1 className="text-4xl font-extrabold leading-tight text-ink md:text-5xl">{page.h1 ?? page.title}</h1>
           <p className="mt-6 text-lg leading-relaxed text-ink-soft">
             O diagnóstico é uma auditoria completa da sua conta Amazon: mostra o que impede as vendas hoje, quanto
             cada SKU realmente deixa de margem e o que corrigir primeiro. É o jeito de começar com a Zemann sem
@@ -111,6 +116,12 @@ export default function DiagnosticoPage() {
 
           <h2 className="mt-12 text-2xl font-bold text-ink">Perguntas frequentes</h2>
           <FaqList items={FAQ} headingLevel={3} withJsonLd />
+
+          <RelatedLinks
+            title="Conteúdos sobre Amazon"
+            paths={AMAZON_CLUSTER.filter((path) => path !== page.path)}
+            cta="diagnostico_relacionado"
+          />
         </div>
 
         <aside id="agendar" className="h-fit rounded-xl border border-line p-6 lg:sticky lg:top-24">
