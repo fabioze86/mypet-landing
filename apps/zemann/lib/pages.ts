@@ -1,3 +1,4 @@
+import { SEGMENT_LIST } from "./segments";
 import { SERVICES } from "./services";
 
 export type PageKey =
@@ -123,6 +124,10 @@ export const MENU_GROUPS: MenuGroup[] = [
   {
     label: "Serviços",
     items: Object.values(SERVICES).map((service) => ({ page: service, hint: service.summary })),
+  },
+  {
+    label: "Segmentos",
+    items: SEGMENT_LIST.map((segment) => ({ page: segment, hint: segment.hint })),
   },
   {
     label: "Recursos",

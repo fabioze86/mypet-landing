@@ -1,6 +1,7 @@
 import { siteConfig } from "@/site.config";
 import type { CaseMeta, GuideMeta } from "./content";
 import { PAGES } from "./pages";
+import { SEGMENT_LIST } from "./segments";
 import { SERVICES } from "./services";
 
 export type IndexEntry = {
@@ -8,7 +9,7 @@ export type IndexEntry = {
   title: string;
   description: string;
   lastModified?: string;
-  section: "Páginas" | "Serviços" | "Guias" | "Cases";
+  section: "Páginas" | "Serviços" | "Segmentos" | "Guias" | "Cases";
 };
 
 export function buildSiteIndex(guides: GuideMeta[], cases: CaseMeta[]): IndexEntry[] {
@@ -24,6 +25,12 @@ export function buildSiteIndex(guides: GuideMeta[], cases: CaseMeta[]): IndexEnt
       title: service.title,
       description: service.description,
       section: "Serviços" as const,
+    })),
+    ...SEGMENT_LIST.map((segment) => ({
+      path: segment.path,
+      title: segment.title,
+      description: segment.description,
+      section: "Segmentos" as const,
     })),
     ...guides.map((guide) => ({
       path: `/guias/${guide.slug}`,
@@ -43,7 +50,7 @@ export function buildSiteIndex(guides: GuideMeta[], cases: CaseMeta[]): IndexEnt
 }
 
 export function renderLlmsTxt(entries: IndexEntry[]): string {
-  const sections: IndexEntry["section"][] = ["Páginas", "Serviços", "Guias", "Cases"];
+  const sections: IndexEntry["section"][] = ["Páginas", "Serviços", "Segmentos", "Guias", "Cases"];
   const lines = [
     `# ${siteConfig.name}`,
     "",
