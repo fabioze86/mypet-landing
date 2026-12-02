@@ -14,18 +14,23 @@ export type AgencyServiceKey = Exclude<ServiceKey, "amazon">;
 
 export type ServiceCard = { title: string; text: string };
 
+// Bloco de texto com H2 próprio: é onde entram as palavras-chave secundárias da página.
+export type ServiceTopic = { title: string; text: string; link?: { href: string; label: string } };
+
 export type ServiceInfo = {
   key: AgencyServiceKey;
   name: string;
   path: string;
   title: string;
   description: string;
+  h1: string;
   nav: string;
   summary: string;
   intro: string;
   audiences: ServiceCard[];
   includes: ServiceCard[];
   steps: ServiceCard[];
+  topics?: ServiceTopic[];
   connections: { key: ServiceKey; text: string }[];
   faq: FaqItem[];
 };
@@ -43,6 +48,7 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     title: "SEO para e-commerce: tráfego orgânico que vende",
     description:
       "SEO para lojas virtuais e marcas: estrutura técnica, páginas de categoria e produto, conteúdo e links internos para atrair visitas que compram.",
+    h1: "SEO para e-commerce: tráfego orgânico que vende",
     nav: "SEO para e-commerce",
     summary: "Mais visitas orgânicas nas páginas que vendem",
     intro:
@@ -83,6 +89,7 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     title: "Tráfego pago para e-commerce: Google e Meta Ads",
     description:
       "Gestão de Google Ads e Meta Ads para e-commerce com foco em margem: estrutura de campanhas, catálogo de produtos, criativos e mensuração confiável.",
+    h1: "Tráfego pago para e-commerce: Google e Meta Ads",
     nav: "Tráfego pago",
     summary: "Google Ads e Meta Ads guiados por margem",
     intro:
@@ -123,6 +130,7 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     title: "CRO: otimização de conversão para e-commerce",
     description:
       "CRO para lojas virtuais: análise de funil, pesquisa com clientes e testes nas páginas de produto, carrinho e checkout para vender mais com o mesmo tráfego.",
+    h1: "CRO: otimização de conversão para e-commerce",
     nav: "CRO",
     summary: "Mais vendas com o tráfego que você já tem",
     intro:
@@ -163,6 +171,7 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     title: "E-mail marketing para e-commerce",
     description:
       "E-mail marketing para lojas virtuais: fluxos de carrinho, boas-vindas e recompra, campanhas segmentadas e base saudável para chegar à caixa de entrada.",
+    h1: "E-mail marketing para e-commerce",
     nav: "E-mail marketing",
     summary: "Fluxos automáticos e campanhas que trazem o cliente de volta",
     intro:
@@ -202,6 +211,7 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     title: "UX para e-commerce: loja fácil de comprar",
     description:
       "UX para lojas virtuais: navegação, busca, filtros, página de produto e checkout pensados para quem compra pelo celular, com pesquisa e protótipos.",
+    h1: "UX para e-commerce: loja fácil de comprar",
     nav: "UX para e-commerce",
     summary: "Navegação, busca e checkout sem atrito",
     intro:
@@ -241,6 +251,7 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     title: "Social media para marcas que vendem online",
     description:
       "Social media para marcas e e-commerces: estratégia, calendário, conteúdo e atendimento no Instagram e em outras redes, ligados ao que a loja precisa vender.",
+    h1: "Social media para marcas que vendem online",
     nav: "Social media",
     summary: "Conteúdo e calendário ligados às vendas",
     intro:
@@ -280,6 +291,7 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     title: "Assessoria de marketing digital para e-commerce",
     description:
       "Assessoria de marketing digital para marcas e e-commerces: plano de canais, prioridades, indicadores e acompanhamento do seu time interno.",
+    h1: "Assessoria de marketing digital para e-commerce",
     nav: "Assessoria de marketing",
     summary: "Plano, prioridades e acompanhamento do seu time",
     intro:

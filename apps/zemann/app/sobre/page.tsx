@@ -17,7 +17,7 @@ export default function SobrePage() {
       <Breadcrumbs items={[{ name: "Início", path: "/" }, { name: "Sobre", path: page.path }]} />
       <h1 className="mt-6 text-4xl font-extrabold text-ink">Sobre a Zemann</h1>
       <p className="mt-6 text-lg leading-relaxed text-ink-soft">
-        A Zemann é uma agência de crescimento para marcas e e-commerces, fundada por {siteConfig.founder.name}.
+        A Zemann é uma agência de e-commerce para marcas, indústrias e lojas virtuais, fundada por {siteConfig.founder.name}.
         Nasceu dentro de uma operação real: a My Pet Brasil, marca própria do mercado pet que vende na Amazon como
         vendor e atende lojistas no B2B. A Amazon segue como o nosso carro-chefe, e hoje o nosso time também cuida de
         SEO, tráfego pago, CRO, e-mail marketing, UX, social media e assessoria.

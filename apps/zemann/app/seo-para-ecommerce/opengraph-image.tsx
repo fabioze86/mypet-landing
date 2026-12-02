@@ -6,5 +6,5 @@ export const contentType = "image/png";
 export const alt = SERVICES["seo"].title;
 
 export default function Image() {
-  return renderOg(SERVICES["seo"].title, "Agência de crescimento para e-commerce");
+  return renderOg(SERVICES["seo"].title, "Agência de e-commerce");
 }

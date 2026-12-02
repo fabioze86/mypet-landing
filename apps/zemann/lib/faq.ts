@@ -3,7 +3,7 @@ import type { FaqItem } from "./content";
 export const AGENCY_FAQ: FaqItem[] = [
   {
     q: "O que a Zemann faz?",
-    a: "A Zemann é uma agência de crescimento para marcas e e-commerces. Nosso time cuida de Amazon, SEO, tráfego pago, CRO, e-mail marketing, UX, social media e assessoria, executando junto com o time do cliente.",
+    a: "A Zemann é uma agência de e-commerce para marcas, indústrias e lojas virtuais. Nosso time cuida de Amazon, SEO, tráfego pago, CRO, e-mail marketing, UX, social media e assessoria, executando junto com o time do cliente.",
   },
   {
     q: "Preciso contratar todos os serviços?",

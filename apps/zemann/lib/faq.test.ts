@@ -14,7 +14,7 @@ describe("FAQ", () => {
   });
 
   it("bloco da agência apresenta os serviços e não diz que o foco é só a Amazon", () => {
-    expect(AGENCY_FAQ[0].a).toContain("agência de crescimento");
+    expect(AGENCY_FAQ[0].a).toContain("agência de e-commerce");
     for (const item of ALL) expect(item.a).not.toContain("exclusivamente a Amazon");
   });
 

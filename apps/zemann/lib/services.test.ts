@@ -53,7 +53,9 @@ describe("SERVICES", () => {
 
   it("copy sem selos, promessas de resultado nem números", () => {
     for (const service of services) {
-      const text = JSON.stringify({ ...service, path: "" }).toLowerCase();
+      // Só os valores: o nome do campo h1 não conta como número na copy.
+      const { path: _path, ...copy } = service;
+      const text = JSON.stringify(Object.values(copy)).toLowerCase();
       for (const word of BANNED) expect(text, `${service.key}: ${word}`).not.toContain(word);
       expect(/\d/.test(text), `${service.key} tem número na copy`).toBe(false);
     }

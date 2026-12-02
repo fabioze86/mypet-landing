@@ -6,6 +6,7 @@ import { CtaBlock } from "./cta-block";
 import { CtaLink } from "./cta-link";
 import { FaqList } from "./faq-list";
 import { JsonLd } from "./json-ld";
+import { MarkedText } from "./marked-text";
 
 const SECTION_TITLE = "text-2xl font-bold text-ink md:text-3xl";
 const CARD = "rounded-lg border border-line p-6";
@@ -30,7 +31,7 @@ export function ServicePage({ service }: { service: ServiceInfo }) {
       <Breadcrumbs items={[{ name: "Início", path: "/" }, { name: service.name, path: service.path }]} />
 
       <p className="mt-6 text-sm font-semibold uppercase tracking-wide text-accent">Serviços Zemann</p>
-      <h1 className="mt-2 max-w-4xl text-4xl font-extrabold leading-tight text-ink md:text-5xl">{service.title}</h1>
+      <h1 className="mt-2 max-w-4xl text-4xl font-extrabold leading-tight text-ink md:text-5xl">{service.h1}</h1>
       <p className="mt-6 max-w-3xl text-lg leading-relaxed text-ink-soft">{service.intro}</p>
       <CtaLink href={href} cta={ctaKey(service, "topo")} className="mt-8">Fale com um especialista</CtaLink>
 
@@ -57,6 +58,18 @@ export function ServicePage({ service }: { service: ServiceInfo }) {
           ))}
         </div>
       </section>
+
+      {service.topics?.map((topic) => (
+        <section key={topic.title} className="mt-16 max-w-3xl">
+          <h2 className={SECTION_TITLE}>{topic.title}</h2>
+          <p className="mt-4 text-lg leading-relaxed text-ink-soft"><MarkedText text={topic.text} /></p>
+          {topic.link ? (
+            <Link href={topic.link.href} className="mt-4 inline-block font-semibold text-accent hover:underline">
+              {topic.link.label} →
+            </Link>
+          ) : null}
+        </section>
+      ))}
 
       <section className="mt-16">
         <h2 className={SECTION_TITLE}>Como funciona</h2>

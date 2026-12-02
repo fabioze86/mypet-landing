@@ -72,7 +72,7 @@ export const PAGES: Record<PageKey, PageInfo> = {
     path: "/sobre",
     title: "Sobre a Zemann e Fábio Zemann",
     description:
-      "A Zemann é uma agência de crescimento para marcas e e-commerces, fundada por Fábio Zemann, que opera uma marca própria na Amazon.",
+      "A Zemann é uma agência de e-commerce fundada por Fábio Zemann, com 17 anos de empresa própria no mercado pet e marca própria na Amazon.",
     nav: "Sobre",
   },
   contato: {

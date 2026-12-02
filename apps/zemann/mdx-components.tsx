@@ -1,4 +1,5 @@
 import type { MDXComponents } from "mdx/types";
+import { PendingMark } from "./app/_components/marked-text";
 
 const components: MDXComponents = {
   h2: (props) => <h2 className="mt-12 mb-4 text-2xl font-bold text-ink" {...props} />,
@@ -14,6 +15,8 @@ const components: MDXComponents = {
     </div>
   ),
   th: (props) => <th className="border-b-2 border-line bg-surface px-3 py-2 font-semibold text-ink" {...props} />,
+  // <Pendente>[PREENCHER: ...]</Pendente> no MDX: destaque amarelo de pendência.
+  Pendente: PendingMark,
   td: (props) => <td className="border-b border-line px-3 py-2 align-top text-ink-soft" {...props} />,
 };
 
