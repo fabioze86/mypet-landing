@@ -2,6 +2,8 @@ import Link from "next/link";
 import { listCases, listGuides } from "@/lib/content";
 import { HOME_FAQ } from "@/lib/faq";
 import { PAGES } from "@/lib/pages";
+import { resolveRelated } from "@/lib/related";
+import { SEGMENT_LIST } from "@/lib/segments";
 import { pageMetadata } from "@/lib/seo";
 import { ComparisonTable } from "./_components/comparison-table";
 import { FaqList } from "./_components/faq-list";
@@ -25,6 +27,11 @@ const EXPERIENCE: [string, string][] = [
 export default function HomePage() {
   const cases = listCases();
   const guides = listGuides().slice(0, 6);
+  // Guia de e-commerce B2B entra como terceiro segmento quando estiver publicado.
+  const segments = [
+    ...SEGMENT_LIST.map((segment) => ({ path: segment.path, title: segment.nav, description: segment.hint })),
+    ...resolveRelated(["/guias/ecommerce-b2b"]).map((link) => ({ ...link, title: "E-commerce B2B" })),
+  ];
   return (
     <main id="conteudo">
       {/* Hero no estilo Cloudflare: título grande à esquerda, ilustração à direita. */}
@@ -69,6 +76,20 @@ export default function HomePage() {
               <h3 className="text-lg font-semibold text-ink">{title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-ink-soft">{text}</p>
             </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-12">
+        <h2 className="text-2xl font-bold text-ink md:text-3xl">Segmentos que conhecemos por dentro</h2>
+        <p className="mt-2 max-w-3xl text-ink-soft">Onde temos operação própria, e não só clientes.</p>
+        <div className="mt-6 grid gap-6 md:grid-cols-3">
+          {segments.map((segment) => (
+            <Link key={segment.path} href={segment.path} data-cta="home_segmento" className="rounded-lg border border-line p-6 transition-colors hover:border-accent">
+              <h3 className="text-lg font-semibold text-ink">{segment.title}</h3>
+              <p className="mt-2 text-sm text-ink-soft">{segment.description}</p>
+              <span aria-hidden className="mt-4 inline-block font-semibold text-accent">→</span>
+            </Link>
           ))}
         </div>
       </section>
