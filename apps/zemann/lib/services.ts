@@ -142,14 +142,14 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
     key: "cro",
     name: "CRO",
     path: "/cro-otimizacao-de-conversao",
-    title: "CRO: otimização de conversão para e-commerce",
+    title: "Otimização de conversão para e-commerce (CRO)",
     description:
-      "CRO para lojas virtuais: análise de funil, pesquisa com clientes e testes nas páginas de produto, carrinho e checkout para vender mais com o mesmo tráfego.",
-    h1: "CRO: otimização de conversão para e-commerce",
+      "Otimização de conversão para e-commerce: descubra onde a loja perde venda — produto, frete, carrinho abandonado ou checkout — e teste o que corrigir.",
+    h1: "Otimização de conversão para e-commerce",
     nav: "CRO",
     summary: "Mais vendas com o tráfego que você já tem",
     intro:
-      "Antes de pagar por mais visitas, vale descobrir por que as visitas atuais não compram. Nosso time analisa o funil da loja, conversa com os dados e com os clientes e testa mudanças onde a perda é maior.",
+      "Otimização de conversão para e-commerce é descobrir por que as visitas que a loja já tem não compram, antes de pagar por mais visitas. Nosso time analisa o funil, cruza os dados com o que os clientes dizem e testa mudanças onde a perda é maior: página de produto, frete, carrinho ou checkout.",
     audiences: [
       { title: "Lojas com tráfego e poucas vendas", text: "Muita gente entra, pouca gente compra. O problema costuma estar em pontos específicos do funil." },
       { title: "Operações com mídia cara", text: "Cada ganho de conversão reduz o custo de todas as campanhas ao mesmo tempo." },
@@ -168,15 +168,21 @@ export const SERVICES: Record<AgencyServiceKey, ServiceInfo> = {
       { title: "Testes", text: "Implementamos e acompanhamos as mudanças em ciclos." },
       { title: "Aprendizado", text: "Cada resultado vira regra para as próximas páginas e campanhas." },
     ],
+    topics: [
+      { title: "Taxa de conversão do e-commerce: com o que comparar", text: "Média de mercado ajuda pouco: a taxa muda com ticket, nicho, origem do tráfego e aparelho. A comparação útil é a da loja com ela mesma, separada por canal e por celular e computador. Taxa baixa só no tráfego de anúncio aponta para a campanha; baixa em todos os canais aponta para a loja." },
+      { title: "Carrinho abandonado: mensagem, preço ou frete?", text: "Recuperar carrinho por e-mail e WhatsApp traz venda de volta, mas não corrige a causa. Se o abandono acontece logo depois do cálculo do frete, o problema é frete; se acontece na escolha do pagamento, é checkout. Primeiro achamos onde a pessoa desiste, depois decidimos o que mudar." },
+      { title: "UX do e-commerce no celular", text: "Quando a maior parte das visitas vem do celular e a maior parte das vendas vem do computador, a experiência móvel é o gargalo: botão de compra escondido, filtro difícil, formulário longo. Esse trabalho anda junto com UX para e-commerce.", link: { href: "/ux-para-ecommerce", label: "UX para e-commerce" } },
+    ],
     connections: [
       { key: "ux", text: "UX resolve problemas estruturais de navegação; CRO mede e testa o efeito nas vendas." },
       { key: "trafego-pago", text: "Com a loja convertendo melhor, cada real investido em anúncio rende mais." },
       { key: "seo", text: "As páginas que recebem visitas orgânicas são as primeiras candidatas a teste." },
     ],
     faq: [
-      { q: "Preciso de muito tráfego para fazer CRO?", a: "Para testes A/B com segurança estatística, sim. Com menos volume, trabalhamos com pesquisa, boas práticas e acompanhamento de antes e depois." },
-      { q: "Vocês mexem no código da loja?", a: "Fazemos o que a plataforma permite pelo painel e por ferramentas de teste. Mudanças maiores são especificadas para o seu desenvolvedor." },
-      { q: "Qual a diferença entre CRO e UX?", a: "UX olha a experiência inteira de quem compra. CRO foca em medir e aumentar a taxa de conversão. Os dois andam juntos." },
+      { q: "Minha taxa de conversão está baixa ou é normal para o meu nicho?", a: "Antes de comparar com número de mercado, compare a loja com ela mesma: por canal, por aparelho e por categoria. É comum a média geral esconder uma categoria ou um canal muito abaixo do resto, e é ali que está o ganho. [PREENCHER: exemplo do Fabio de uma diferença assim na própria operação]" },
+      { q: "Quando o carrinho abandonado é problema de preço ou frete, e não de mensagem?", a: "Quando o abandono se concentra num ponto do checkout: logo depois do cálculo do frete ou na tela de pagamento. Outro sinal: a mensagem de recuperação é aberta e clicada, o cliente volta ao carrinho e desiste de novo no mesmo lugar. Aí não adianta reescrever o e-mail; o problema é frete, prazo, preço final ou forma de pagamento." },
+      { q: "Vale fazer teste A/B com pouco tráfego?", a: "Com pouco tráfego, o teste demora demais para dar uma resposta confiável. Nesses casos corrigimos o que é atrito claro — frete escondido, formulário longo — e acompanhamos o antes e depois, deixando o teste A/B para dúvidas de verdade em páginas com volume." },
+      { q: "O que mexer primeiro: página de produto ou checkout?", a: "Onde a perda é maior em número de pessoas. Se muita gente vê o produto e pouca coloca no carrinho, começa pela página de produto. Se muita gente coloca no carrinho e pouca paga, começa pelo checkout. Quem decide é o funil medido, não a opinião de quem desenhou a loja." },
     ],
   },
   "email-marketing": {
