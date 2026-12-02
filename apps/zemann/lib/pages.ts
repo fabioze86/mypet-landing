@@ -5,6 +5,7 @@ export type PageKey =
   | "marcas"
   | "sellers"
   | "diagnostico"
+  | "vendor"
   | "cases"
   | "guias"
   | "faq"
@@ -64,6 +65,14 @@ export const PAGES: Record<PageKey, PageInfo> = {
       "Diagnóstico de conta Amazon para Seller e Vendor: anúncios, pendências, Buy Box, Amazon Ads e margem real por SKU, com plano de ação priorizado.",
     nav: "Diagnóstico",
   },
+  vendor: {
+    path: "/amazon-vendor-central",
+    title: "Amazon Vendor Central no Brasil: como funciona",
+    h1: "Amazon Vendor Central no Brasil: o que muda na prática",
+    description:
+      "Amazon Vendor Central no Brasil na prática: o que muda entre Vendor (1P) e Seller (3P), quando cada um compensa e o que a operação de POs exige.",
+    nav: "Vendor Central",
+  },
   cases: {
     path: "/cases",
     title: "Cases de Amazon, dados e IA",
@@ -105,6 +114,7 @@ export const MENU_GROUPS: MenuGroup[] = [
   {
     label: "Amazon",
     items: [
+      { page: PAGES.vendor, hint: "Ser fornecedor da Amazon (1P) na prática" },
       { page: PAGES.marcas, hint: "Entrar e crescer na Amazon como vendor ou seller" },
       { page: PAGES.sellers, hint: "Buy Box, pendências, Ads e margem por SKU" },
       { page: PAGES.diagnostico, hint: "Auditoria da conta com plano de ação" },
