@@ -11,6 +11,7 @@ import {
   pickActiveBadge,
   filterCategoriesWithProducts,
   buildSearchOrFilter,
+  channelLinkEmbeds,
   type CatalogResult,
   type RawProductRow,
   type RawVariantRow,
@@ -29,10 +30,6 @@ export const CATALOG_SELECT =
  * Hoje product_assets só tem o tipo main_image, então "ter asset" = "ter foto".
  */
 export type PhotoFilter = "with" | "without";
-
-// Recorte: o produto também precisa estar ligado a `alsoInChannel` (ex.: linha de fábrica).
-// Usa um segundo embed de product_channel_links com alias, filtrado por "fab.channel".
-const alsoEmbed = (alsoInChannel?: string) => (alsoInChannel ? ", fab:product_channel_links!inner(channel)" : "");
 
 function catalogSelect(photo?: PhotoFilter): string {
   return photo === "with"
@@ -108,16 +105,17 @@ export async function queryCatalog(params: {
   const supabase = getCatalogClient();
   const { from, to } = pageRange(page, pageSize);
 
+  const links = channelLinkEmbeds(channel, alsoInChannel);
+
   let query = supabase
     .from("products")
-    .select(`${catalogSelect(photo)}, product_channel_links!inner(channel)${alsoEmbed(alsoInChannel)}`, { count: "exact" })
+    .select(`${catalogSelect(photo)}, ${links.embed}`, { count: "exact" })
     .eq("status", "active")
     .neq("product_role", "variant")
-    .eq("product_channel_links.channel", channel)
     .eq("product_channel_prices.channel", channel)
     .order("name", { ascending: true });
 
-  if (alsoInChannel) query = query.eq("fab.channel", alsoInChannel);
+  for (const [column, value] of links.filters) query = query.eq(column, value);
   if (photo === "without") query = query.is("product_assets", null);
   if (q) query = query.or(buildSearchOrFilter(q));
   if (brand) query = query.eq("brand", brand);
@@ -163,14 +161,14 @@ export async function getBrands(channel: string, alsoInChannel?: string): Promis
   cacheLife("days");
   cacheTag("catalog");
   const supabase = getCatalogClient();
+  const links = channelLinkEmbeds(channel, alsoInChannel);
   let query = supabase
     .from("products")
-    .select(`brand, product_channel_links!inner(channel)${alsoEmbed(alsoInChannel)}`)
+    .select(`brand, ${links.embed}`)
     .eq("status", "active")
     .neq("product_role", "variant")
-    .eq("product_channel_links.channel", channel)
     .not("brand", "is", null);
-  if (alsoInChannel) query = query.eq("fab.channel", alsoInChannel);
+  for (const [column, value] of links.filters) query = query.eq(column, value);
   const { data, error } = await query;
   if (error) {
     console.error("[catalog] erro ao consultar marcas:", error.message);
@@ -188,13 +186,13 @@ export async function getProductCount(channel: string, alsoInChannel?: string): 
   cacheLife("days");
   cacheTag("catalog");
   const supabase = getCatalogClient();
+  const links = channelLinkEmbeds(channel, alsoInChannel);
   let query = supabase
     .from("products")
-    .select(`id, product_channel_links!inner(channel)${alsoEmbed(alsoInChannel)}`, { count: "exact", head: true })
+    .select(`id, ${links.embed}`, { count: "exact", head: true })
     .eq("status", "active")
-    .neq("product_role", "variant")
-    .eq("product_channel_links.channel", channel);
-  if (alsoInChannel) query = query.eq("fab.channel", alsoInChannel);
+    .neq("product_role", "variant");
+  for (const [column, value] of links.filters) query = query.eq(column, value);
   const { count, error } = await query;
   if (error) {
     console.error("[catalog] erro ao contar produtos:", error.message);
@@ -208,15 +206,15 @@ export async function getProductCategoryIds(channel: string, alsoInChannel?: str
   cacheLife("days");
   cacheTag("catalog");
   const supabase = getCatalogClient();
+  const links = channelLinkEmbeds(channel, alsoInChannel);
   let query = supabase
     .from("products")
-    .select(`category_id, product_channel_links!inner(channel), product_channel_prices!inner(channel)${alsoEmbed(alsoInChannel)}`)
+    .select(`category_id, product_channel_prices!inner(channel), ${links.embed}`)
     .eq("status", "active")
     .neq("product_role", "variant")
-    .eq("product_channel_links.channel", channel)
     .eq("product_channel_prices.channel", channel)
     .not("category_id", "is", null);
-  if (alsoInChannel) query = query.eq("fab.channel", alsoInChannel);
+  for (const [column, value] of links.filters) query = query.eq(column, value);
   const { data, error } = await query;
 
   if (error) {

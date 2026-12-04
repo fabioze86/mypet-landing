@@ -88,6 +88,9 @@ describe("priceCart", () => {
     const select = calls.find((c) => c.method === "select");
     expect(String(select?.args[0])).toContain("fab:product_channel_links!inner(channel)");
     expect(calls.some((c) => c.method === "eq" && c.args[0] === "fab.channel" && c.args[1] === "ffa_fabrica")).toBe(true);
+    expect(String(select?.args[0])).toContain("ch:product_channel_links!inner(channel)");
+    expect(calls.some((c) => c.method === "eq" && c.args[0] === "ch.channel" && c.args[1] === "azpetshop")).toBe(true);
+    expect(calls.some((c) => c.method === "eq" && c.args[0] === "product_channel_links.channel")).toBe(false);
   });
 
   it("com alsoInChannel, item fora do recorte some da resposta e é recusado", async () => {

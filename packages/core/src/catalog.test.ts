@@ -307,6 +307,10 @@ describe("alsoInChannel", () => {
     await queryCatalog({ page: 1, channel: "mypetbrasil", alsoInChannel: "ffa_fabrica" });
     expect(selectContains("fab:product_channel_links!inner(channel)")).toBe(true);
     expect(calls["eq"]).toContainEqual(["fab.channel", "ffa_fabrica"]);
+    // O embed principal também precisa de alias: sem ele o PostgREST aplica
+    // "product_channel_links.channel" aos dois embeds e a vitrine fica vazia.
+    expect(selectContains("ch:product_channel_links!inner(channel)")).toBe(true);
+    expect(calls["eq"]).toContainEqual(["ch.channel", "mypetbrasil"]);
   });
 
   it("sem alsoInChannel, a consulta não muda", async () => {

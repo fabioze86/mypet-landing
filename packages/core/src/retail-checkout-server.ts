@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAsaasCheckout, type AsaasConfig } from "./asaas";
-import { salePriceFromChannelPrices, type RawChannelPrice } from "./catalog-utils";
+import { channelLinkEmbeds, salePriceFromChannelPrices, type RawChannelPrice } from "./catalog-utils";
 import { quoteShipping, type MelhorEnvioConfig, type ShippingOption } from "./melhor-envio";
 import { hasSellablePrice, inStockFromQty, installmentPlan, type RetailConfig } from "./retail";
 import type { CheckoutInput, CheckoutLine } from "./retail-checkout";
@@ -34,15 +34,14 @@ export async function priceCart(
   options: { alsoInChannel?: string; checkStock?: boolean } = {},
 ): Promise<{ ok: true; lines: PricedLine[]; subtotal: number } | { ok: false; error: string }> {
   const checkStock = options.checkStock !== false;
-  const alsoEmbed = options.alsoInChannel ? ", fab:product_channel_links!inner(channel)" : "";
+  const links = channelLinkEmbeds(channel, options.alsoInChannel);
   let query = supabase
     .from("products")
-    .select(`id, name, stock_qty, product_channel_prices(channel, sale_price, sale_updated_at), product_channel_links!inner(channel)${alsoEmbed}`)
+    .select(`id, name, stock_qty, product_channel_prices(channel, sale_price, sale_updated_at), ${links.embed}`)
     .in("id", lines.map((l) => l.id))
     .eq("status", "active")
-    .eq("product_channel_links.channel", channel)
     .eq("product_channel_prices.channel", channel);
-  if (options.alsoInChannel) query = query.eq("fab.channel", options.alsoInChannel);
+  for (const [column, value] of links.filters) query = query.eq(column, value);
   const { data, error } = await query;
   if (error || !data) {
     console.error("[retail-checkout] erro ao buscar preços:", error?.message);

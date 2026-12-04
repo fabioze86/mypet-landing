@@ -273,3 +273,26 @@ export function buildSearchOrFilter(term: string): string {
   const safe = term.replace(/[,()*:]/g, " ").replace(/\s+/g, " ").trim();
   return `name.ilike.*${safe}*,brand.ilike.*${safe}*,reference.ilike.*${safe}*`;
 }
+
+/**
+ * Embeds de product_channel_links e os filtros correspondentes.
+ * Recorte (`alsoInChannel`, ex.: linha de fábrica): o produto também precisa estar ligado
+ * a um segundo canal. Aí os DOIS embeds precisam de alias ("ch" e "fab"): com o principal
+ * sem alias, o PostgREST aplica "product_channel_links.channel" também ao embed "fab", e
+ * como nenhum vínculo é dos dois canais ao mesmo tempo a consulta volta vazia.
+ */
+export function channelLinkEmbeds(
+  channel: string,
+  alsoInChannel?: string,
+): { embed: string; filters: [column: string, value: string][] } {
+  if (!alsoInChannel) {
+    return { embed: "product_channel_links!inner(channel)", filters: [["product_channel_links.channel", channel]] };
+  }
+  return {
+    embed: "ch:product_channel_links!inner(channel), fab:product_channel_links!inner(channel)",
+    filters: [
+      ["ch.channel", channel],
+      ["fab.channel", alsoInChannel],
+    ],
+  };
+}
