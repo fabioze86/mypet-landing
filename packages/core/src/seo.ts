@@ -24,26 +24,66 @@ function absoluteImageUrl(domain: string, img: string): string {
   return img.startsWith("http") ? img : canonicalUrl(domain, img);
 }
 
-function variantOffer(v: ProductVariant, url: string) {
-  if (!hasSellablePrice(v.salePrice)) return {};
+/** Política de devolução da loja, publicada em cada oferta (Google Merchant pede). */
+export type ReturnPolicy = { days: number };
+
+export type ProductJsonLdOpts = { offers?: boolean; returnPolicy?: ReturnPolicy };
+
+function returnPolicyLd(policy: ReturnPolicy | undefined) {
+  if (!policy) return {};
+  return {
+    hasMerchantReturnPolicy: {
+      "@type": "MerchantReturnPolicy",
+      applicableCountry: "BR",
+      returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+      merchantReturnDays: policy.days,
+      returnMethod: "https://schema.org/ReturnByMail",
+      returnFees: "https://schema.org/FreeReturn",
+    },
+  };
+}
+
+// Valores do cadastro que não são marca: publicar como Brand confunde Google e IA.
+const MARCAS_GENERICAS = new Set(["marca propria", "sem marca", "generico", "generica", "diversos", "outros"]);
+
+function brandLd(brand: string | null) {
+  const nome = brand?.trim();
+  if (!nome) return {};
+  const chave = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (MARCAS_GENERICAS.has(chave)) return {};
+  return { brand: { "@type": "Brand", name: nome } };
+}
+
+function offerLd(
+  price: number,
+  stockQty: number | null | undefined,
+  url: string,
+  returnPolicy: ReturnPolicy | undefined,
+) {
   return {
     offers: {
       "@type": "Offer",
       url,
       priceCurrency: "BRL",
-      price: (v.salePrice as number).toFixed(2),
+      price: price.toFixed(2),
       availability:
-        (v.stockQty ?? 0) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        (stockQty ?? 0) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
+      ...returnPolicyLd(returnPolicy),
     },
   };
+}
+
+function variantOffer(v: ProductVariant, url: string, returnPolicy?: ReturnPolicy) {
+  if (!hasSellablePrice(v.salePrice)) return {};
+  return offerLd(v.salePrice as number, v.stockQty, url, returnPolicy);
 }
 
 /** `offers: true` (opt-in, só loja de varejo) põe preço e estoque em cada variação. */
 export function productGroupJsonLd(
   product: PdpProductForSeo,
   domain: string,
-  opts?: { offers?: boolean },
+  opts?: ProductJsonLdOpts,
 ) {
   if (product.productRole !== "parent" || product.variants.length === 0) return null;
 
@@ -55,7 +95,7 @@ export function productGroupJsonLd(
     "@type": "ProductGroup",
     name: product.name,
     ...(product.description ? { description: product.description } : {}),
-    ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
+    ...brandLd(product.brand),
     productGroupID: product.id,
     variesBy,
     url: productUrl,
@@ -67,7 +107,7 @@ export function productGroupJsonLd(
       ...(v.barcode ? { gtin13: v.barcode } : {}),
       image: absoluteImageUrl(domain, v.img),
       url: `${productUrl}?variante=${v.id}`,
-      ...(opts?.offers ? variantOffer(v, `${productUrl}?variante=${v.id}`) : {}),
+      ...(opts?.offers ? variantOffer(v, `${productUrl}?variante=${v.id}`, opts.returnPolicy) : {}),
     })),
   };
 }
@@ -75,25 +115,13 @@ export function productGroupJsonLd(
 export function productJsonLd(
   product: PdpProductForSeo,
   domain: string,
-  opts?: { offers?: boolean },
+  opts?: ProductJsonLdOpts,
 ) {
   if (product.productRole === "parent") return null;
   const url = canonicalUrl(domain, `/produtos/${product.id}`);
   const price = hasSellablePrice(product.salePrice) ? product.salePrice : null;
   const offers = opts?.offers && price !== null
-    ? {
-        offers: {
-          "@type": "Offer",
-          url,
-          priceCurrency: "BRL",
-          price: price.toFixed(2),
-          availability:
-            (product.stockQty ?? 0) > 0
-              ? "https://schema.org/InStock"
-              : "https://schema.org/OutOfStock",
-          itemCondition: "https://schema.org/NewCondition",
-        },
-      }
+    ? offerLd(price, product.stockQty, url, opts.returnPolicy)
     : {};
   return {
     "@context": "https://schema.org",
@@ -101,7 +129,7 @@ export function productJsonLd(
     name: product.name,
     sku: product.sku || product.id,
     ...(product.barcode ? { gtin13: product.barcode } : {}),
-    ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
+    ...brandLd(product.brand),
     ...(product.description ? { description: product.description } : {}),
     image: absoluteImageUrl(domain, product.img),
     url,
@@ -169,4 +197,33 @@ export function metaDescription(
   const lastSpace = truncated.lastIndexOf(" ");
   const base = lastSpace > 40 ? truncated.slice(0, lastSpace) : truncated;
   return `${base.trim()}…`;
+}
+
+const CONECTIVOS = new Set(["a", "o", "e", "de", "da", "do", "das", "dos", "em", "com", "sem", "para", "por", "p/", "c/"]);
+const TAMANHOS = new Set(["PP", "P", "M", "G", "GG", "XG", "XGG", "EG"]);
+const UNIDADE = /^(\d+(?:[.,]\d+)?)(KG|G|MG|ML|L|CM|MM|M)$/i;
+
+/**
+ * Nome do cadastro em caixa alta ("AREIA WISECAT FINA 2KG") para leitura
+ * ("Areia Wisecat Fina 2 kg"). Só age quando o nome não tem letra minúscula.
+ * Abreviações do ERP (COMED, HIG) continuam abreviadas: o ideal é o title do canal.
+ */
+export function nomeLegivel(nome: string): string {
+  if (/\p{Ll}/u.test(nome)) return nome;
+  return nome
+    .trim()
+    .split(/\s+/)
+    .map((palavra, i) => {
+      const u = UNIDADE.exec(palavra);
+      if (u) {
+        const unidade = u[2].toUpperCase() === "L" ? "L" : u[2].toLowerCase();
+        return `${u[1]} ${unidade}`;
+      }
+      if (/^\d+X\d+$/i.test(palavra)) return palavra.toLowerCase();
+      if (/\d/.test(palavra) || /^\(.*\)$/.test(palavra) || TAMANHOS.has(palavra)) return palavra;
+      const minuscula = palavra.toLocaleLowerCase("pt-BR");
+      if (i > 0 && CONECTIVOS.has(minuscula)) return minuscula;
+      return minuscula.charAt(0).toLocaleUpperCase("pt-BR") + minuscula.slice(1);
+    })
+    .join(" ");
 }

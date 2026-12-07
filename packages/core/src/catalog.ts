@@ -286,7 +286,7 @@ export async function getProductById(id: string, channel: string) {
   const link = Array.isArray(data.product_channel_links)
     ? data.product_channel_links[0]
     : (data.product_channel_links as
-        | { description: string | null; meta_description: string | null; keywords: string | null }
+        | { description: string | null; meta_description: string | null; keywords: string | null; title: string | null }
         | null);
   const product = {
     id: data.id,
@@ -312,6 +312,7 @@ export async function getProductById(id: string, channel: string) {
     channelDescription: (link?.description as string | null) ?? null,
     channelMetaDescription: (link?.meta_description as string | null) ?? null,
     channelKeywords: (link?.keywords as string | null) ?? null,
+    channelTitle: (link?.title as string | null) ?? null,
     stockQty,
   };
 

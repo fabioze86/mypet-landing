@@ -7,6 +7,7 @@ import {
   organizationJsonLd,
   jsonLdScript,
   metaDescription,
+  nomeLegivel,
   type PdpProductForSeo,
 } from "./seo";
 import type { ClientConfig } from "./theme";
@@ -196,5 +197,69 @@ describe("productGroupJsonLd com offers", () => {
       offers: { price: "39.90", priceCurrency: "BRL", availability: "https://schema.org/InStock" },
     });
     expect(ld.hasVariant[1]).not.toHaveProperty("offers");
+  });
+});
+
+describe("productJsonLd: marca genérica e política de devolução", () => {
+  const base: PdpProductForSeo = {
+    id: "p1",
+    name: "Produto",
+    brand: "MARCA PRÓPRIA",
+    description: null,
+    img: "https://img/p1.jpg",
+    productRole: "simple",
+    variants: [],
+    salePrice: 10,
+    stockQty: 3,
+  };
+
+  it("não publica marca genérica como Brand", () => {
+    for (const brand of ["MARCA PRÓPRIA", "Marca propria", "SEM MARCA", "GENERICO", "  "]) {
+      const r = productJsonLd({ ...base, brand }, "d.com") as Record<string, unknown>;
+      expect(r.brand).toBeUndefined();
+    }
+  });
+
+  it("põe hasMerchantReturnPolicy na oferta quando returnPolicy é informada", () => {
+    const r = productJsonLd(base, "d.com", { offers: true, returnPolicy: { days: 7 } }) as Record<string, any>;
+    expect(r.offers.hasMerchantReturnPolicy).toEqual({
+      "@type": "MerchantReturnPolicy",
+      applicableCountry: "BR",
+      returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+      merchantReturnDays: 7,
+      returnMethod: "https://schema.org/ReturnByMail",
+      returnFees: "https://schema.org/FreeReturn",
+    });
+  });
+
+  it("variações do ProductGroup também levam a política", () => {
+    const group = productGroupJsonLd(
+      {
+        ...base,
+        productRole: "parent",
+        variants: [
+          { id: "v1", name: "P", sku: "S1", barcode: null, img: "/v1.jpg", axis: [{ eixo: "tamanho", valor: "P" }], salePrice: 10, stockQty: 1 },
+        ] as PdpProductForSeo["variants"],
+      },
+      "d.com",
+      { offers: true, returnPolicy: { days: 7 } },
+    ) as Record<string, any>;
+    expect(group.hasVariant[0].offers.hasMerchantReturnPolicy.merchantReturnDays).toBe(7);
+  });
+});
+
+describe("nomeLegivel", () => {
+  it("tira a caixa alta e separa a unidade", () => {
+    expect(nomeLegivel("AREIA BIONATURE WISECAT FINA 2KG")).toBe("Areia Bionature Wisecat Fina 2 kg");
+  });
+  it("mantém conectivos em minúsculo, tamanhos e códigos em maiúsculo", () => {
+    expect(nomeLegivel("COLEIRA NEON PP 35CM VERDE")).toBe("Coleira Neon PP 35 cm Verde");
+    expect(nomeLegivel("COMED MELANINA 260ML (C-01)")).toBe("Comed Melanina 260 ml (C-01)");
+    expect(nomeLegivel("TAPETE HIG BENETTO 28 UNID 55X60")).toBe("Tapete Hig Benetto 28 Unid 55x60");
+    expect(nomeLegivel("SHAMPOO PARA CAES 5L")).toBe("Shampoo para Caes 5 L");
+    expect(nomeLegivel("AREIA 1,5KG")).toBe("Areia 1,5 kg");
+  });
+  it("não mexe em nome que já tem minúsculas", () => {
+    expect(nomeLegivel("Tapete Higiênico Benetto 30un")).toBe("Tapete Higiênico Benetto 30un");
   });
 });

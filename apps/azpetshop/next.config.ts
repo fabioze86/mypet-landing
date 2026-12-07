@@ -32,6 +32,19 @@ const BLOG_FILE_PATHS = [
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Com cacheComponents o Next manda title/description/canonical no fim do <body>
+  // (streaming metadata). Googlebot executa JS e recupera; robôs de IA não, e liam a
+  // página sem título nem canonical. Para estes, o metadata volta a bloquear e sai no <head>.
+  // A lista padrão do Next (html-bots.js, 16.3) é repetida aqui porque a opção a substitui.
+  htmlLimitedBots: new RegExp(
+    [
+      // padrão do Next
+      "[\\w-]+-Google|Google-[\\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight",
+      // robôs de IA (não executam JS)
+      "GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|meta-externalagent|Amazonbot|CCBot|TelegramBot",
+    ].join("|"),
+    "i",
+  ),
   transpilePackages: ["@mypet/core"],
   images: {
     remotePatterns: [{ protocol: "https", hostname: "imagedelivery.net" }],

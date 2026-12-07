@@ -17,10 +17,19 @@ import {
   productJsonLd,
   productGroupJsonLd,
   jsonLdScript,
+  nomeLegivel,
 } from "@mypet/core/seo";
 import { clientConfig } from "@/client.config";
 
 const { palette: PALETTE } = clientConfig;
+
+// Prazo de arrependimento da política de trocas (lib/politicas.ts), publicado no schema.
+const DIAS_PARA_DEVOLUCAO = 7;
+
+/** Título escrito para o canal; sem ele, o nome do cadastro sem caixa alta. */
+function nomeDoProduto(product: { name: string; channelTitle: string | null }): string {
+  return product.channelTitle?.trim() || nomeLegivel(product.name);
+}
 
 export async function generateMetadata({
   params,
@@ -30,15 +39,17 @@ export async function generateMetadata({
   const { id } = await params;
   const product = await getProductById(id, clientConfig.catalogChannel);
   if (!product) return { title: `Produto não encontrado — ${clientConfig.name}` };
+  const nome = nomeDoProduto(product);
+  const preco = product.salePrice ? ` por ${formatBRL(product.salePrice)}` : "";
   const desc = metaDescription(
     product.channelMetaDescription ?? product.channelDescription ?? product.description,
-    `${product.name} na ${clientConfig.name}. Preço à vista e pedido pelo WhatsApp.`,
+    `Compre ${nome} na ${clientConfig.name}${preco}. Pague com Pix ou cartão em até 6x sem juros.`,
   );
   return {
-    title: `${product.name} — ${clientConfig.name}`,
+    title: `${nome} — ${clientConfig.name}`,
     description: desc,
     alternates: { canonical: canonicalUrl(clientConfig.domain, `/produtos/${id}`) },
-    openGraph: { title: product.name, description: desc, images: [product.img] },
+    openGraph: { title: nome, description: desc, images: [product.img] },
     twitter: { card: "summary_large_image", images: [product.img] },
   };
 }
@@ -82,8 +93,10 @@ export default async function ProductPage({
 
 async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const product = await getProductById(id, clientConfig.catalogChannel);
-  if (!product) notFound();
+  const encontrado = await getProductById(id, clientConfig.catalogChannel);
+  if (!encontrado) notFound();
+  const product = { ...encontrado, name: nomeDoProduto(encontrado) };
+  const description = product.channelDescription ?? product.description;
 
   // Breadcrumb pela árvore da loja: Início › Categoria › Subcategoria › Produto.
   const no = noDoProduto(product);
@@ -97,13 +110,14 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
   ];
   const voltar = no ? { href: `/categoria/${no.slug}`, label: `← ${no.nome}` } : { href: "/", label: "← Voltar" };
 
+  const seoProduct = { ...product, description };
+  const seoOpts = { offers: true, returnPolicy: { days: DIAS_PARA_DEVOLUCAO } };
   const jsonLd =
-    productGroupJsonLd(product, clientConfig.domain, { offers: true }) ??
-    productJsonLd(product, clientConfig.domain, { offers: true });
+    productGroupJsonLd(seoProduct, clientConfig.domain, seoOpts) ??
+    productJsonLd(seoProduct, clientConfig.domain, seoOpts);
 
   // Produto com variações não leva selo no servidor: o painel mostra "Esgotado" por variação selecionada.
   const inStock = inStockFromQty(product.stockQty) !== false;
-  const description = product.channelDescription ?? product.description;
 
   return (
     <>
@@ -141,20 +155,19 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
       {no?.unidade && <TamanhoDoPacote nome={product.name} preco={product.salePrice} unidade={no.unidade} />}
 
       <div style={{ marginTop: 48, display: "flex", flexDirection: "column", gap: 24 }}>
-        <div>
-          <h2 style={{ fontSize: 18, fontWeight: 800, color: PALETTE.navy, marginBottom: 10 }}>
-            Descrição do Produto
-          </h2>
-          <div
-            style={{ fontSize: 15, color: PALETTE.gray600, lineHeight: 1.6, whiteSpace: "pre-line" }}
-          >
-            {description || (
-              <span style={{ color: PALETTE.gray400, fontStyle: "italic" }}>
-                Descrição detalhada não cadastrada no catálogo.
-              </span>
-            )}
+        {/* Sem descrição, a seção some: "não cadastrada" é texto fraco para cliente e buscador. */}
+        {description && (
+          <div>
+            <h2 style={{ fontSize: 18, fontWeight: 800, color: PALETTE.navy, marginBottom: 10 }}>
+              Descrição do Produto
+            </h2>
+            <div
+              style={{ fontSize: 15, color: PALETTE.gray600, lineHeight: 1.6, whiteSpace: "pre-line" }}
+            >
+              {description}
+            </div>
           </div>
-        </div>
+        )}
 
         {(product.weight_kg || product.width_cm || product.height_cm || product.length_cm) && (
           <div>

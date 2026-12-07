@@ -86,7 +86,7 @@ vi.mock("./supabase", () => {
           product_assets: [{ url: "https://img/1", type: "main_image" }],
           product_badges: null,
           product_channel_links: [
-            { channel: "mypetbrasil", description: "Desc canal", meta_description: "Meta canal", keywords: "k1, k2" },
+            { channel: "mypetbrasil", description: "Desc canal", meta_description: "Meta canal", keywords: "k1, k2", title: "Título canal" },
           ],
         },
         error: null,
@@ -235,6 +235,7 @@ describe("getProductById", () => {
     expect(product?.channelDescription).toBe("Desc canal");
     expect(product?.channelMetaDescription).toBe("Meta canal");
     expect(product?.channelKeywords).toBe("k1, k2");
+    expect(product?.channelTitle).toBe("Título canal");
     expect(product?.stockQty).toBe(7);
   });
 });
