@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { SITES, FEATURE_REGISTRY, showsListPrice, checkoutOptions, type SiteId, type Features } from "./features";
+import { SITES, FEATURE_REGISTRY, showsListPrice, checkoutOptions, productPath, type SiteId, type Features } from "./features";
 
 describe("features registry", () => {
   it("declara os 5 sites esperados", () => {
@@ -70,5 +70,21 @@ describe("checkoutOptions", () => {
   it("registra a feature checkout com as três opções", () => {
     const def = FEATURE_REGISTRY.find((f) => f.id === "checkout");
     expect(def?.options.map((o) => o.value)).toEqual(["whatsapp", "online", "ambos"]);
+  });
+});
+
+describe("productPath", () => {
+  it("usa o slug quando o site está em productUrl slug e o produto tem slug", () => {
+    expect(productPath({ id: "u1", slug: "areia-fina-2kg" }, { productUrl: "slug" })).toBe("/produtos/areia-fina-2kg");
+  });
+  it("cai para o id sem slug ou com o site em id", () => {
+    expect(productPath({ id: "u1", slug: null }, { productUrl: "slug" })).toBe("/produtos/u1");
+    expect(productPath({ id: "u1", slug: "x" }, { productUrl: "id" })).toBe("/produtos/u1");
+    expect(productPath({ id: "u1", slug: "x" }, {})).toBe("/produtos/u1");
+  });
+  it("só a azpetshop usa slug", () => {
+    for (const id of Object.keys(SITES) as SiteId[]) {
+      expect(SITES[id].features.productUrl).toBe(id === "azpetshop" ? "slug" : "id");
+    }
   });
 });

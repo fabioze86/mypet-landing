@@ -99,7 +99,16 @@ describe("mapProduct", () => {
       salePrice: null,
       priceLabel: null,
       category: { id: "cat-1", name: "Cães", slug: "caes" },
+      slug: null,
     });
+  });
+  it("traz o slug do vínculo com o canal (com ou sem alias ch)", () => {
+    const base: RawProductRow = {
+      id: "abc", name: "X", reference: null, brand: null, category_id: null, categories: null,
+      product_assets: null, product_badges: null,
+    };
+    expect(mapProduct({ ...base, product_channel_links: [{ channel: "azpetshop", slug: "areia-2kg" }] }).slug).toBe("areia-2kg");
+    expect(mapProduct({ ...base, ch: [{ channel: "azpetshop", slug: "areia-4kg" }] }).slug).toBe("areia-4kg");
   });
   it("usa placeholder, sku vazio e categoria nula quando faltam dados", () => {
     const row: RawProductRow = {

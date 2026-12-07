@@ -7,7 +7,23 @@ export type Features = {
   commerce: CommerceMode;
   /** Ausente = "whatsapp" (comportamento anterior a esta feature). */
   checkout?: CheckoutMode;
+  /** Endereço da página de produto. Ausente = "id" (/produtos/<uuid>). */
+  productUrl?: ProductUrlMode;
 };
+
+export type ProductUrlMode = "id" | "slug";
+
+/**
+ * Caminho da página de produto. Com productUrl "slug" e o slug do canal
+ * disponível: /produtos/areia-wisecat-fina-2kg; senão /produtos/<uuid>.
+ */
+export function productPath(
+  product: { id: string; slug?: string | null },
+  features: Pick<Features, "productUrl">,
+): string {
+  const slug = features.productUrl === "slug" ? product.slug : null;
+  return `/produtos/${slug || product.id}`;
+}
 
 /** No modo "cart" o preço aparece direto no card; no "quote" ele passa pelo PriceLockSlot (B2B). */
 export function showsListPrice(features: Features): boolean {
@@ -47,6 +63,15 @@ export const FEATURE_REGISTRY: FeatureDefinition[] = [
       { value: "ambos", label: "Os dois" },
     ],
   },
+  {
+    id: "productUrl",
+    label: "Endereço do produto",
+    description: "Formato da URL da página de produto. O endereço antigo por código redireciona para o nome.",
+    options: [
+      { value: "id", label: "Código (/produtos/<uuid>)" },
+      { value: "slug", label: "Nome (/produtos/areia-wisecat-fina-2kg)" },
+    ],
+  },
 ];
 
 export type SiteId = "mypet" | "distribuidora" | "madpet" | "azpetshop" | "distribuidoraInstagram";
@@ -54,23 +79,23 @@ export type SiteId = "mypet" | "distribuidora" | "madpet" | "azpetshop" | "distr
 export const SITES: Record<SiteId, { name: string; features: Features }> = {
   mypet: {
     name: "My Pet Brasil",
-    features: { commerce: "quote", checkout: "whatsapp" },
+    features: { commerce: "quote", checkout: "whatsapp", productUrl: "id" },
   },
   distribuidora: {
     name: "Distribuidora Petshop",
-    features: { commerce: "quote", checkout: "whatsapp" },
+    features: { commerce: "quote", checkout: "whatsapp", productUrl: "id" },
   },
   madpet: {
     name: "MAD PET",
-    features: { commerce: "quote", checkout: "whatsapp" },
+    features: { commerce: "quote", checkout: "whatsapp", productUrl: "id" },
   },
   azpetshop: {
     name: "AZ Pet Shop",
     // "whatsapp" até as credenciais de produção do Asaas e do Melhor Envio; depois volta a "ambos".
-    features: { commerce: "cart", checkout: "whatsapp" },
+    features: { commerce: "cart", checkout: "whatsapp", productUrl: "slug" },
   },
   distribuidoraInstagram: {
     name: "Distribuidora Pet Shop",
-    features: { commerce: "cart", checkout: "whatsapp" },
+    features: { commerce: "cart", checkout: "whatsapp", productUrl: "id" },
   },
 };

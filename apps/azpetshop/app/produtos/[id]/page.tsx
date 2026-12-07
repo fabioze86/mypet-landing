@@ -1,11 +1,12 @@
 import { Suspense } from "react";
-import { getProductById } from "@mypet/core/catalog";
+import { getProductById, getProductIdBySlug } from "@mypet/core/catalog";
 import { formatBRL } from "@mypet/core/catalog-utils";
 import { getMenuCategorias } from "@/lib/arvore-server";
 import { caminho, noDoProduto, precoPorUnidade, type Unidade } from "@/lib/arvore";
 import { Breadcrumb } from "../../breadcrumb";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import { ehUuid } from "@/lib/produto-url";
 import { SiteNav } from "@mypet/core/components/site-nav";
 import { BLOG_HREF } from "@/lib/blog-origin";
 import { SearchBar } from "@mypet/core/components/search-bar";
@@ -31,13 +32,23 @@ function nomeDoProduto(product: { name: string; channelTitle: string | null }): 
   return product.channelTitle?.trim() || nomeLegivel(product.name);
 }
 
+/** O segmento da URL é o slug do canal; o uuid antigo ainda abre (o proxy já redireciona). */
+async function buscarProduto(segmento: string) {
+  const id = ehUuid(segmento) ? segmento : await getProductIdBySlug(segmento, clientConfig.catalogChannel);
+  return id ? getProductById(id, clientConfig.catalogChannel) : null;
+}
+
+function caminhoDoProduto(product: { id: string; channelSlug: string | null }): string {
+  return `/produtos/${product.channelSlug || product.id}`;
+}
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const product = await getProductById(id, clientConfig.catalogChannel);
+  const product = await buscarProduto(id);
   if (!product) return { title: `Produto não encontrado — ${clientConfig.name}` };
   const nome = nomeDoProduto(product);
   const preco = product.salePrice ? ` por ${formatBRL(product.salePrice)}` : "";
@@ -48,7 +59,7 @@ export async function generateMetadata({
   return {
     title: `${nome} — ${clientConfig.name}`,
     description: desc,
-    alternates: { canonical: canonicalUrl(clientConfig.domain, `/produtos/${id}`) },
+    alternates: { canonical: canonicalUrl(clientConfig.domain, caminhoDoProduto(product)) },
     openGraph: { title: nome, description: desc, images: [product.img] },
     twitter: { card: "summary_large_image", images: [product.img] },
   };
@@ -93,8 +104,10 @@ export default async function ProductPage({
 
 async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const encontrado = await getProductById(id, clientConfig.catalogChannel);
+  const encontrado = await buscarProduto(id);
   if (!encontrado) notFound();
+  // Normalmente o proxy já respondeu 308; isto cobre o caso de ele não achar o slug a tempo.
+  if (ehUuid(id) && encontrado.channelSlug) permanentRedirect(caminhoDoProduto(encontrado));
   const product = { ...encontrado, name: nomeDoProduto(encontrado) };
   const description = product.channelDescription ?? product.description;
 
@@ -106,11 +119,11 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
       : product.category
         ? [{ name: product.category.name, path: `/categoria/${product.category.slug}` }]
         : []),
-    { name: product.name, path: `/produtos/${product.id}` },
+    { name: product.name, path: caminhoDoProduto(product) },
   ];
   const voltar = no ? { href: `/categoria/${no.slug}`, label: `← ${no.nome}` } : { href: "/", label: "← Voltar" };
 
-  const seoProduct = { ...product, description };
+  const seoProduct = { ...product, description, slug: product.channelSlug };
   const seoOpts = { offers: true, returnPolicy: { days: DIAS_PARA_DEVOLUCAO } };
   const jsonLd =
     productGroupJsonLd(seoProduct, clientConfig.domain, seoOpts) ??

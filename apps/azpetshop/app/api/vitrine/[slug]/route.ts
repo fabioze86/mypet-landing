@@ -2,6 +2,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { PLACEHOLDER_IMAGE } from "@mypet/core/catalog-utils";
 import { noPorSlug, produtosDoNo } from "@/lib/arvore";
 import { getProdutosLoja } from "@/lib/arvore-server";
+import { productPath } from "@mypet/core/features";
+import { clientConfig } from "@/client.config";
 
 // Bloco "produtos da loja" no fim dos posts do blog (Astro). O blog é servido no
 // mesmo domínio (/blog), então o navegador busca aqui sem CORS em produção.
@@ -18,7 +20,7 @@ async function vitrine(slug: string): Promise<{ categoria: string; url: string; 
   const itens = produtosDoNo(no, await getProdutosLoja())
     .filter((p) => p.img !== PLACEHOLDER_IMAGE && p.priceLabel)
     .slice(0, 4)
-    .map((p) => ({ id: p.id, nome: p.name, img: p.img, preco: p.priceLabel as string, url: `/produtos/${p.id}` }));
+    .map((p) => ({ id: p.id, nome: p.name, img: p.img, preco: p.priceLabel as string, url: productPath(p, clientConfig.features) }));
   return { categoria: no.nome, url: `/categoria/${no.slug}`, itens };
 }
 

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getSitemapProducts, getCategoriesWithProducts } from "@mypet/core/catalog";
 import { clientConfig } from "@/client.config";
+import { productPath } from "@mypet/core/features";
 import { POLITICAS } from "@/lib/politicas";
 import { ARVORE, noPorSlug, redirecionamentosAntigos } from "@/lib/arvore";
 import { getContagem } from "@/lib/arvore-server";
@@ -39,7 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.5,
     })),
     ...products.map((p) => ({
-      url: `${base}/produtos/${p.id}`,
+      url: `${base}${productPath(p, clientConfig.features)}`,
       lastModified: p.updatedAt,
       changeFrequency: "weekly" as const,
       priority: 0.6,

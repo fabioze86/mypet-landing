@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { badgeStyle, useClientConfig } from "../theme";
-import { showsListPrice } from "../features";
+import { productPath, showsListPrice } from "../features";
 import { PriceLockSlot } from "./lead-gate";
 import { AddToCartControl } from "./add-to-cart-control";
 import { inStockFromQty } from "../retail";
@@ -28,7 +28,7 @@ export function ProductCard({
   const masonry = layout === "masonry";
   return (
     <div className={masonry ? "product-card product-card--masonry" : "product-card"}>
-      <Link href={`${basePath}/produtos/${product.id}`} style={{ textDecoration: "none", color: "inherit", display: "block" }}>
+      <Link href={`${basePath}${productPath(product, features)}`} style={{ textDecoration: "none", color: "inherit", display: "block" }}>
         <div
           className="product-card-media"
           style={
@@ -93,7 +93,7 @@ export function ProductCard({
                 {product.priceLabel}
               </div>
             )}
-            <VerOpcoesLink id={product.id} color={palette.pink} />
+            <VerOpcoesLink href={`${basePath}${productPath(product, features)}`} color={palette.pink} />
           </>
         ) : retail ? (
           <RetailBuyAction
@@ -127,7 +127,7 @@ export function ProductCard({
               if (addControl !== "stepper") return <AddToCartControl product={cartProduct} compact />;
               if (product.hasVariants) {
                 return (
-                  <VerOpcoesLink id={product.id} color={palette.pink} />
+                  <VerOpcoesLink href={`${basePath}${productPath(product, features)}`} color={palette.pink} />
                 );
               }
               return <CartStepperControl product={cartProduct} />;
@@ -139,11 +139,10 @@ export function ProductCard({
   );
 }
 
-function VerOpcoesLink({ id, color }: { id: string; color: string }) {
-  const basePath = useVitrinePath();
+function VerOpcoesLink({ href, color }: { href: string; color: string }) {
   return (
     <Link
-      href={`${basePath}/produtos/${id}`}
+      href={href}
       style={{
         display: "flex",
         alignItems: "center",

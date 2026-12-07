@@ -6,6 +6,7 @@ import { aplicaFaceta, caminho, filhos, noPorSlug, produtosDoNo } from "@/lib/ar
 import { getSlugsVisiveis, getProdutosLoja } from "@/lib/arvore-server";
 import { textoCategoria } from "@/lib/textos-categorias";
 import { Breadcrumb } from "../../breadcrumb";
+import { faqPageJsonLd, jsonLdScript } from "@mypet/core/seo";
 
 const { palette: PALETTE } = clientConfig;
 
@@ -109,6 +110,22 @@ export async function ListagemArvore({ slug, tipo, page: pageRaw }: { slug: stri
             <span className="cat-btn" style={{ opacity: 0.4, pointerEvents: "none" }} aria-disabled="true">Próxima →</span>
           )}
         </div>
+      )}
+
+      {/* Só na primeira página sem filtro: é a versão canônica da categoria. */}
+      {texto.perguntas && texto.perguntas.length > 0 && page === 1 && !facetaAtiva && (
+        <section aria-labelledby="perguntas-frequentes" style={{ marginTop: 48, maxWidth: "75ch" }}>
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faqPageJsonLd(texto.perguntas)) }} />
+          <h2 id="perguntas-frequentes" style={{ fontSize: 20, fontWeight: 900, color: PALETTE.navy, marginBottom: 16 }}>
+            Perguntas frequentes sobre {no.nome.toLowerCase()}
+          </h2>
+          {texto.perguntas.map((q) => (
+            <div key={q.pergunta} style={{ marginBottom: 18 }}>
+              <h3 style={{ fontSize: 16, fontWeight: 800, color: PALETTE.navy, marginBottom: 6 }}>{q.pergunta}</h3>
+              <p style={{ fontSize: 15, lineHeight: 1.6, color: PALETTE.gray600 }}>{q.resposta}</p>
+            </div>
+          ))}
+        </section>
       )}
     </>
   );

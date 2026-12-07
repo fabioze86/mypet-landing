@@ -14,6 +14,8 @@ export type PdpProductForSeo = {
   barcode?: string | null;
   salePrice?: number | null;
   stockQty?: number | null;
+  /** Slug da URL (só quem usa features.productUrl "slug" preenche); ausente = /produtos/<id>. */
+  slug?: string | null;
 };
 
 export function canonicalUrl(domain: string, path: string): string {
@@ -88,7 +90,7 @@ export function productGroupJsonLd(
   if (product.productRole !== "parent" || product.variants.length === 0) return null;
 
   const variesBy = [...new Set(product.variants.flatMap((v) => v.axis.map((a) => a.eixo)))];
-  const productUrl = `https://${domain}/produtos/${product.id}`;
+  const productUrl = canonicalUrl(domain, `/produtos/${product.slug || product.id}`);
 
   return {
     "@context": "https://schema.org",
@@ -118,7 +120,7 @@ export function productJsonLd(
   opts?: ProductJsonLdOpts,
 ) {
   if (product.productRole === "parent") return null;
-  const url = canonicalUrl(domain, `/produtos/${product.id}`);
+  const url = canonicalUrl(domain, `/produtos/${product.slug || product.id}`);
   const price = hasSellablePrice(product.salePrice) ? product.salePrice : null;
   const offers = opts?.offers && price !== null
     ? offerLd(price, product.stockQty, url, opts.returnPolicy)
@@ -153,6 +155,19 @@ export function breadcrumbJsonLd(
       position: i + 1,
       name: item.name,
       item: canonicalUrl(domain, item.path),
+    })),
+  };
+}
+
+/** FAQPage: perguntas e respostas visíveis na página (o texto tem que ser o mesmo). */
+export function faqPageJsonLd(perguntas: { pergunta: string; resposta: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: perguntas.map((q) => ({
+      "@type": "Question",
+      name: q.pergunta,
+      acceptedAnswer: { "@type": "Answer", text: q.resposta },
     })),
   };
 }

@@ -8,6 +8,7 @@ import {
   jsonLdScript,
   metaDescription,
   nomeLegivel,
+  faqPageJsonLd,
   type PdpProductForSeo,
 } from "./seo";
 import type { ClientConfig } from "./theme";
@@ -261,5 +262,31 @@ describe("nomeLegivel", () => {
   });
   it("não mexe em nome que já tem minúsculas", () => {
     expect(nomeLegivel("Tapete Higiênico Benetto 30un")).toBe("Tapete Higiênico Benetto 30un");
+  });
+});
+
+describe("URL do produto no schema", () => {
+  const base: PdpProductForSeo = {
+    id: "p1", name: "X", brand: null, description: null, img: "/x.jpg", productRole: "simple", variants: [],
+  };
+  it("usa o slug quando informado", () => {
+    const r = productJsonLd({ ...base, slug: "areia-2kg" }, "d.com") as Record<string, unknown>;
+    expect(r.url).toBe("https://d.com/produtos/areia-2kg");
+  });
+  it("cai para o id sem slug", () => {
+    const r = productJsonLd(base, "d.com") as Record<string, unknown>;
+    expect(r.url).toBe("https://d.com/produtos/p1");
+  });
+});
+
+describe("faqPageJsonLd", () => {
+  it("monta FAQPage com Question e Answer", () => {
+    expect(faqPageJsonLd([{ pergunta: "Pode ir no vaso?", resposta: "Depende do fabricante." }])).toEqual({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: [
+        { "@type": "Question", name: "Pode ir no vaso?", acceptedAnswer: { "@type": "Answer", text: "Depende do fabricante." } },
+      ],
+    });
   });
 });

@@ -262,7 +262,7 @@ export async function getProductById(id: string, channel: string) {
   const { data, error } = await supabase
     .from("v_produtos_resolvidos")
     .select(
-      "id, name, reference, brand, description, barcode, weight_kg, width_cm, height_cm, length_cm, product_role, parent_product_id, variant_axis, category_id, categories(id, name, slug), product_assets(url, type), product_badges(code, label, kind, priority, starts_at, ends_at), product_channel_prices(channel, sale_price, sale_updated_at), product_channel_links!inner(channel, description, meta_description, keywords, title)"
+      "id, name, reference, brand, description, barcode, weight_kg, width_cm, height_cm, length_cm, product_role, parent_product_id, variant_axis, category_id, categories(id, name, slug), product_assets(url, type), product_badges(code, label, kind, priority, starts_at, ends_at), product_channel_prices(channel, sale_price, sale_updated_at), product_channel_links!inner(channel, description, meta_description, keywords, title, slug)"
     )
     .eq("id", id)
     .eq("status", "active")
@@ -286,7 +286,7 @@ export async function getProductById(id: string, channel: string) {
   const link = Array.isArray(data.product_channel_links)
     ? data.product_channel_links[0]
     : (data.product_channel_links as
-        | { description: string | null; meta_description: string | null; keywords: string | null; title: string | null }
+        | { description: string | null; meta_description: string | null; keywords: string | null; title: string | null; slug: string | null }
         | null);
   const product = {
     id: data.id,
@@ -313,10 +313,26 @@ export async function getProductById(id: string, channel: string) {
     channelMetaDescription: (link?.meta_description as string | null) ?? null,
     channelKeywords: (link?.keywords as string | null) ?? null,
     channelTitle: (link?.title as string | null) ?? null,
+    channelSlug: (link?.slug as string | null) ?? null,
     stockQty,
   };
 
   return product;
+}
+
+/** id do produto pelo slug da URL no canal; null se não existir. */
+export async function getProductIdBySlug(slug: string, channel: string): Promise<string | null> {
+  "use cache";
+  cacheLife("days");
+  cacheTag("catalog");
+  const { data, error } = await getCatalogClient()
+    .from("product_channel_links")
+    .select("product_id")
+    .eq("channel", channel)
+    .eq("slug", slug)
+    .maybeSingle();
+  if (error) console.error("[catalog] erro ao buscar produto por slug:", error.message);
+  return (data?.product_id as string | undefined) ?? null;
 }
 
 async function getVariantsByParentId(parentId: string, channel: string): Promise<ProductVariant[]> {
@@ -342,19 +358,19 @@ async function getVariantsByParentId(parentId: string, channel: string): Promise
 
 export async function getSitemapProducts(
   channel: string,
-): Promise<{ id: string; updatedAt: string }[]> {
+): Promise<{ id: string; updatedAt: string; slug: string | null }[]> {
   "use cache";
   cacheLife("days");
   cacheTag("catalog");
   const supabase = getCatalogClient();
   const pageSize = 1000;
-  const all: { id: string; updatedAt: string }[] = [];
+  const all: { id: string; updatedAt: string; slug: string | null }[] = [];
   let from = 0;
 
   while (true) {
     const { data, error } = await supabase
       .from("products")
-      .select("id, updated_at, product_channel_links!inner(channel)")
+      .select("id, updated_at, product_channel_links!inner(channel, slug)")
       .eq("status", "active")
       .neq("product_role", "variant")
       .eq("product_channel_links.channel", channel)
@@ -365,8 +381,11 @@ export async function getSitemapProducts(
       break;
     }
 
-    const rows = (data as { id: string; updated_at: string }[]) ?? [];
-    all.push(...rows.map((r) => ({ id: r.id, updatedAt: r.updated_at })));
+    const rows =
+      (data as unknown as { id: string; updated_at: string; product_channel_links: { slug: string | null }[] | null }[]) ?? [];
+    all.push(
+      ...rows.map((r) => ({ id: r.id, updatedAt: r.updated_at, slug: r.product_channel_links?.[0]?.slug ?? null })),
+    );
     if (rows.length < pageSize) break;
     from += pageSize;
   }

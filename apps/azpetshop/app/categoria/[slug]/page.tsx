@@ -123,6 +123,7 @@ async function CategoryListingResolved({
       channel={channel}
       palette={palette}
       domain={clientConfig.domain}
+      features={clientConfig.features}
     />
   );
 }

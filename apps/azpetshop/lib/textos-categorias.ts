@@ -7,6 +7,11 @@ export type TextoCategoria = {
   descricao: string;
   /** 2–3 frases no topo da página. */
   intro?: string;
+  /**
+   * Perguntas frequentes no fim da página (e em FAQPage no schema). Resposta de
+   * 40–60 palavras, que se sustenta sozinha, sem prometer o que só alguns produtos têm.
+   */
+  perguntas?: { pergunta: string; resposta: string }[];
 };
 
 // Textos SEO por categoria (Etapa 3). Categoria sem texto aqui usa o padrão abaixo.
@@ -15,6 +20,28 @@ export const TEXTOS: Record<string, TextoCategoria> = {
     titulo: "Areia para Gato: Mandioca e Biodegradável | AZ Pet Shop",
     descricao: "Areia para gato de mandioca, biodegradável e granulada, de 2 a 12 kg. Compare o preço por kg e receba em casa.",
     intro: "Areia para gato é compra de todo mês, então vale comparar o preço por kg. Aqui você encontra areia de mandioca para gato, opções biodegradáveis e granuladas em pacotes de 2 a 12 kg. Em cada produto mostramos o tamanho do pacote e quanto sai o quilo.",
+    perguntas: [
+      {
+        pergunta: "Qual a diferença entre areia para gato fina e média?",
+        resposta: "A diferença é o tamanho do grão. A areia fina tem grão pequeno e macio, que costuma agradar gatos de pata sensível e forma torrões menores. A média tem grão maior, gruda menos nas patas e espalha menos para fora da caixa. Se o seu gato já se acostumou com um tipo, mude aos poucos, misturando as duas.",
+      },
+      {
+        pergunta: "Areia biodegradável ou areia mineral: qual escolher?",
+        resposta: "A areia biodegradável é feita de material vegetal, como mandioca, milho ou madeira. É mais leve e se decompõe na natureza. A areia mineral (de argila) costuma custar menos por quilo e forma torrões firmes. As duas funcionam: a escolha depende do orçamento, do descarte que você prefere e do que o seu gato aceita.",
+      },
+      {
+        pergunta: "Areia de mandioca pode jogar no vaso sanitário?",
+        resposta: "Depende do fabricante. Algumas areias vegetais podem ir ao vaso em pequenas quantidades e outras não, porque podem entupir o encanamento. Siga sempre o que diz a embalagem. Na dúvida, descarte os torrões no lixo, em saco fechado. Areia mineral nunca deve ir ao vaso.",
+      },
+      {
+        pergunta: "Quanto de areia colocar na caixa do gato?",
+        resposta: "Uma camada de 5 a 7 cm de altura é suficiente para o gato cavar e cobrir. Tire os torrões e as fezes com a pá todo dia e complete a areia quando a camada baixar. Troque tudo e lave a caixa quando o cheiro voltar mesmo com a limpeza diária. Com mais de um gato, a areia acaba mais rápido.",
+      },
+      {
+        pergunta: "Como comparar o preço da areia para gato?",
+        resposta: "Compare pelo preço por quilo, não pelo preço do pacote. Pacotes maiores costumam sair mais baratos por kg, mas só compensam se o seu gato já aceita aquela areia. Em cada produto da AZ Pet Shop mostramos o tamanho do pacote e quanto sai o quilo, para facilitar a conta.",
+      },
+    ],
   },
   "coleiras": {
     titulo: "Coleira para Cachorro de Nylon e Neon | AZ Pet Shop",
@@ -35,6 +62,24 @@ export const TEXTOS: Record<string, TextoCategoria> = {
     titulo: "Tapete Higiênico para Cachorro: 80x60 e Mais | AZ Pet Shop",
     descricao: "Tapete higiênico para cachorro em pacotes de 7 a 100 unidades, inclusive 80x60 e lavável. Compare o preço por tapete.",
     intro: "Tapete higiênico para cachorro em pacotes de 7 a 100 unidades: quanto maior o pacote, menor o preço por tapete. Tem tapete higiênico 80x60 para cães maiores e versão lavável. Em cada produto mostramos quanto sai cada unidade.",
+    perguntas: [
+      {
+        pergunta: "Qual tamanho de tapete higiênico escolher para o meu cachorro?",
+        resposta: "Os tamanhos de 55x60 cm e 60x60 cm servem para filhotes e cães de porte pequeno e médio. O 80x60 cm é melhor para cães maiores e para machos que levantam a pata, porque cobre mais chão. Na dúvida, escolha o maior: o cachorro acerta mais e o chão em volta fica seco.",
+      },
+      {
+        pergunta: "Tapete higiênico descartável ou lavável?",
+        resposta: "O descartável é mais prático: usou, jogou fora. O lavável custa mais na compra, mas pode ser lavado e usado de novo muitas vezes, o que reduz o lixo e o gasto ao longo dos meses. Muita gente usa o descartável no adestramento do filhote e passa para o lavável depois.",
+      },
+      {
+        pergunta: "Como ensinar o cachorro a usar o tapete higiênico?",
+        resposta: "Deixe o tapete sempre no mesmo lugar, longe da comida e da cama. Leve o cachorro até ele logo depois de comer, beber água e acordar. Quando ele acertar, elogie e dê um petisco na hora. Se errar, limpe sem brigar. Tapetes com atrativo canino ajudam o filhote a achar o lugar certo.",
+      },
+      {
+        pergunta: "De quanto em quanto tempo trocar o tapete higiênico?",
+        resposta: "Troque sempre que o tapete estiver molhado ou com fezes, para o cachorro não procurar outro lugar e o cheiro não se espalhar. Filhotes fazem xixi muitas vezes ao dia e gastam mais tapetes. Por isso, para uso diário, os pacotes grandes saem mais baratos por unidade.",
+      },
+    ],
   },
   "camas": {
     titulo: "Cama para Cachorro e Caminha Pet | AZ Pet Shop",

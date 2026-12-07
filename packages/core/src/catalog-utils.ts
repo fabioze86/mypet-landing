@@ -42,7 +42,18 @@ export type RawProductRow = {
   product_badges: RawBadge[] | null;
   product_channel_prices?: RawChannelPrice[] | null;
   stock_qty?: number | null;
+  /** Vínculo com o canal (embed de channelLinkEmbeds): traz o slug da URL. */
+  product_channel_links?: RawChannelLink[] | RawChannelLink | null;
+  ch?: RawChannelLink[] | RawChannelLink | null;
 };
+
+type RawChannelLink = { channel?: string; slug?: string | null };
+
+function slugDoVinculo(row: RawProductRow): string | null {
+  const raw = row.ch ?? row.product_channel_links;
+  const link = Array.isArray(raw) ? raw[0] : raw;
+  return link?.slug ?? null;
+}
 
 export type CatalogProduct = {
   id: string;
@@ -58,6 +69,8 @@ export type CatalogProduct = {
   hasVariants?: true;
   /** Ausente quando a consulta não trouxe estoque. */
   stockQty?: number | null;
+  /** Slug da URL no canal (product_channel_links.slug); o link só usa com features.productUrl "slug". */
+  slug?: string | null;
 };
 
 export type CatalogResult = {
@@ -176,6 +189,7 @@ export function mapProduct(row: RawProductRow, now: Date = new Date()): CatalogP
     salePrice,
     priceLabel: formatPrice(salePrice),
     ...(row.stock_qty !== undefined ? { stockQty: row.stock_qty } : {}),
+    slug: slugDoVinculo(row),
   };
 }
 
@@ -286,10 +300,10 @@ export function channelLinkEmbeds(
   alsoInChannel?: string,
 ): { embed: string; filters: [column: string, value: string][] } {
   if (!alsoInChannel) {
-    return { embed: "product_channel_links!inner(channel)", filters: [["product_channel_links.channel", channel]] };
+    return { embed: "product_channel_links!inner(channel, slug)", filters: [["product_channel_links.channel", channel]] };
   }
   return {
-    embed: "ch:product_channel_links!inner(channel), fab:product_channel_links!inner(channel)",
+    embed: "ch:product_channel_links!inner(channel, slug), fab:product_channel_links!inner(channel)",
     filters: [
       ["ch.channel", channel],
       ["fab.channel", alsoInChannel],

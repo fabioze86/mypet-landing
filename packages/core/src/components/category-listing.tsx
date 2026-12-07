@@ -9,6 +9,7 @@ import type { Palette } from "../theme";
 import { getBanners } from "../banners";
 import type { Channel } from "../channels";
 import { breadcrumbJsonLd, jsonLdScript } from "../seo";
+import { productPath, type Features } from "../features";
 
 /** Teto da lista "Conheça também"; hoje a maior categoria tem bem menos que isso. */
 const WITHOUT_PHOTO_LIMIT = 200;
@@ -21,6 +22,7 @@ export async function CategoryListing({
   domain,
   useChannelCategories = false,
   addControl = "default",
+  features = {},
 }: {
   slug: string;
   page?: string;
@@ -30,6 +32,8 @@ export async function CategoryListing({
   useChannelCategories?: boolean;
   /** "stepper": card com − N + e "Ver opções" para produto com variações. */
   addControl?: "default" | "stepper";
+  /** Só productUrl: decide se o link do produto usa o slug. */
+  features?: Pick<Features, "productUrl">;
 }) {
   const page = parsePage(pageRaw);
   const categories = useChannelCategories ? await getChannelCategories(channel) : await getCategories();
@@ -139,7 +143,7 @@ export async function CategoryListing({
       )}
 
       {showMoreList && (
-        <MoreProductsList items={withoutPhoto.items} categoryName={node.name} palette={palette} spaced={catalog.items.length > 0} />
+        <MoreProductsList items={withoutPhoto.items} categoryName={node.name} palette={palette} spaced={catalog.items.length > 0} features={features} />
       )}
 
       {catalog.totalPages > 1 && (
@@ -166,11 +170,13 @@ function MoreProductsList({
   categoryName,
   palette,
   spaced,
+  features,
 }: {
   items: CatalogProduct[];
   categoryName: string;
   palette: Palette;
   spaced: boolean;
+  features: Pick<Features, "productUrl">;
 }) {
   return (
     <section aria-labelledby="conheca-tambem" style={{ marginTop: spaced ? 48 : 0 }}>
@@ -196,7 +202,7 @@ function MoreProductsList({
           return (
             <li key={product.id} style={{ borderTop: i === 0 ? "none" : `1px solid ${palette.gray200}` }}>
               <Link
-                href={`/produtos/${product.id}`}
+                href={productPath(product, features)}
                 style={{
                   display: "flex",
                   alignItems: "center",
