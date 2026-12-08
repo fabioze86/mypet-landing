@@ -3,7 +3,13 @@ import { isValidWebhookToken, parseAsaasCheckoutEvent, type AsaasConfig } from "
 import { statusAfterCheckoutEvent } from "./retail-order-status";
 
 export type WebhookResult = { status: number; body: string };
-type Deps = { supabase: SupabaseClient; asaas: AsaasConfig; onPaid: (orderId: string) => Promise<void> };
+type Deps = {
+  supabase: SupabaseClient;
+  asaas: AsaasConfig;
+  onPaid: (orderId: string) => Promise<void>;
+  /** Canal da loja dona deste webhook. Com ele, eventos de pedidos de outro canal são ignorados (conta Asaas compartilhada). */
+  channel?: string;
+};
 
 const PAYMENT_STATUS: Record<string, string> = {
   CHECKOUT_PAID: "PAID",
@@ -16,6 +22,20 @@ export async function handleAsaasWebhook(deps: Deps, req: { token: string | null
   const event = parseAsaasCheckoutEvent(req.body);
   if (!event || !PAYMENT_STATUS[event.event]) return { status: 200, body: "ignorado" };
   const { supabase } = deps;
+
+  if (deps.channel) {
+    const { data: dono, error: donoError } = await supabase
+      .from("order_payments")
+      .select("orders(channel)")
+      .eq("asaas_checkout_id", event.checkoutId)
+      .maybeSingle();
+    if (donoError) {
+      console.error("[asaas-webhook] consulta do canal falhou:", donoError.message);
+      return { status: 500, body: "erro" };
+    }
+    const canal = (dono as { orders: { channel: string } | null } | null)?.orders?.channel;
+    if (canal && canal !== deps.channel) return { status: 200, body: "outro canal" };
+  }
 
   const { error: dupError } = await supabase
     .from("payment_webhook_events")

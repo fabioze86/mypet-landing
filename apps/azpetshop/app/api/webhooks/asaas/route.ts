@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { getHubServiceClient } from "@mypet/core/supabase";
 import { handleAsaasWebhook } from "@mypet/core/retail-webhook-server";
 import { getRetailOrderById } from "@mypet/core/retail-orders-server";
+import { clientConfig } from "@/client.config";
 import { webhookEnv } from "@/lib/checkout-env";
 import { avisarPedidoPago, pedidoParaEmail, smtpMailer } from "@/lib/pedido-emails";
 
@@ -20,6 +21,7 @@ export async function POST(request: Request) {
     {
       supabase,
       asaas: env.asaas,
+      channel: clientConfig.catalogChannel,
       // Os e-mails saem depois da resposta, para o Asaas não esperar o SMTP.
       onPaid: async (orderId) => {
         after(async () => {

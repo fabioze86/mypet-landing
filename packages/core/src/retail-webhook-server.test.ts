@@ -165,4 +165,33 @@ describe("handleAsaasWebhook", () => {
     onPaid.mockRejectedValueOnce(new Error("smtp"));
     expect((await handleAsaasWebhook(deps, { token: "w", body: paid })).status).toBe(200);
   });
+
+  it("com channel, ignora pedido de outra loja sem gravar o evento", async () => {
+    const { client, calls } = fakeSupabase({
+      order_payments: [{ data: { orders: { channel: "azpetshop" } } }],
+    });
+    const onPaid = vi.fn(async () => {});
+    const r = await handleAsaasWebhook({ supabase: client, asaas, onPaid, channel: "distribuidora" }, { token: "w", body: paid });
+    expect(r).toEqual({ status: 200, body: "outro canal" });
+    expect(calls.some((c) => c.table === "payment_webhook_events")).toBe(false);
+    expect(onPaid).not.toHaveBeenCalled();
+  });
+
+  it("com channel, pedido da própria loja segue o fluxo normal", async () => {
+    const { client } = fakeSupabase({
+      order_payments: [{ data: { orders: { channel: "distribuidora" } } }, { data: { order_id: "o1", orders: { id: "o1", status: "aguardando_pagamento" } } }, {}],
+      payment_webhook_events: [{}],
+      "rpc:mark_order_paid": [{ data: true }],
+    });
+    const onPaid = vi.fn(async () => {});
+    const r = await handleAsaasWebhook({ supabase: client, asaas, onPaid, channel: "distribuidora" }, { token: "w", body: paid });
+    expect(r).toEqual({ status: 200, body: "ok" });
+    expect(onPaid).toHaveBeenCalledWith("o1");
+  });
+
+  it("com channel, falha na consulta do canal devolve 500 para o Asaas reenviar", async () => {
+    const { client } = fakeSupabase({ order_payments: [{ error: { message: "timeout" } }] });
+    const r = await handleAsaasWebhook({ supabase: client, asaas, onPaid: vi.fn(async () => {}), channel: "distribuidora" }, { token: "w", body: paid });
+    expect(r).toEqual({ status: 500, body: "erro" });
+  });
 });
