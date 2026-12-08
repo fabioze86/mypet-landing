@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { formatWhatsapp } from "@mypet/core/br-validation";
 import { getArvoreLoja } from "@/lib/categorias-server";
 import { FAIXA_TOPO, linkWhatsApp } from "@/lib/config-loja";
@@ -29,7 +30,9 @@ export async function Cabecalho() {
       </div>
       <header className="sticky top-0 z-40 bg-white shadow-sm">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 desktop:gap-6">
-          <MenuMobile arvore={arvore} />
+          <Suspense fallback={null}>
+            <MenuMobile arvore={arvore} />
+          </Suspense>
           <Link href="/" aria-label="Distribuidora Pet Shop — página inicial" className="shrink-0">
             <Logo />
           </Link>

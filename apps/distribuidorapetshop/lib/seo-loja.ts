@@ -22,3 +22,9 @@ export function itemListJsonLd(itens: ItemVitrine[], dominio: string) {
 export function robotsDaListagem(f: Filtros): { index: boolean; follow: true } {
   return { index: !temFiltro(f), follow: true };
 }
+
+/** Canonical relativo da listagem: filtros apontam para a base; páginas > 1 são canônicas de si mesmas. */
+export function canonicalDaListagem(caminho: string, f: Filtros): string {
+  if (temFiltro(f) || f.pagina <= 1) return caminho;
+  return `${caminho}?page=${f.pagina}`;
+}

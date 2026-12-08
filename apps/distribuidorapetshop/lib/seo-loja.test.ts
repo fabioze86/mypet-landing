@@ -30,3 +30,15 @@ describe("seo-loja", () => {
     expect(robotsDaListagem({ ...base, oferta: true })).toEqual({ index: false, follow: true });
   });
 });
+
+import { canonicalDaListagem } from "./seo-loja";
+
+describe("canonicalDaListagem", () => {
+  const base = { marcas: [], faixa: null, oferta: false, estoque: false, ordem: "relevancia" as const, pagina: 1 };
+  it("página 1 e ordem não entram; página > 1 entra; filtro aponta para a base", () => {
+    expect(canonicalDaListagem("/peitorais", base)).toBe("/peitorais");
+    expect(canonicalDaListagem("/peitorais", { ...base, ordem: "a-z" })).toBe("/peitorais");
+    expect(canonicalDaListagem("/peitorais", { ...base, pagina: 3 })).toBe("/peitorais?page=3");
+    expect(canonicalDaListagem("/peitorais", { ...base, pagina: 3, oferta: true })).toBe("/peitorais");
+  });
+});

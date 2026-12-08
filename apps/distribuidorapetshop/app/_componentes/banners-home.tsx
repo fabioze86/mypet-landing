@@ -13,8 +13,14 @@ function ImagemBanner({ banner, className, prioridade = false }: { banner: Banne
   return banner.linkUrl ? <Link href={banner.linkUrl} className="block">{img}</Link> : img;
 }
 
-async function carregar(tipo: BannerType) {
-  return getBanners(CANAL, tipo);
+/** Banner é opcional: falha do hub nunca derruba a home. */
+async function carregar(tipo: BannerType): Promise<Banner[]> {
+  try {
+    return await getBanners(CANAL, tipo);
+  } catch (e) {
+    console.error(`[banners] falha ao carregar "${tipo}"`, e);
+    return [];
+  }
 }
 
 export async function BannersVitrine() {
