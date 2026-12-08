@@ -13,16 +13,39 @@ export function CestaConteudo({ checkout }: { checkout: { online: boolean; whats
   const { cart, updateQty, removeItem, clear } = useCart();
   const [nome, setNome] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
-  const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
-  const [enviado, setEnviado] = useState(false);
+  const [envio, setEnvio] = useState<{ url: string; aberto: boolean } | null>(null);
   const { totalValue, totalUnits } = cartTotals(cart.items);
 
-  if (enviado) {
+  if (envio) {
     return (
       <div className="rounded-lg bg-white p-8 text-center">
-        <p className="text-xl font-bold text-marca">Pedido enviado!</p>
-        <p className="mt-2 text-texto-suave">Abrimos o WhatsApp com os itens. Nossa equipe responde por lá.</p>
+        {envio.aberto ? (
+          <>
+            <p className="text-xl font-bold text-marca">Pedido enviado!</p>
+            <p className="mt-2 text-texto-suave">Abrimos o WhatsApp com os itens. Nossa equipe responde por lá.</p>
+          </>
+        ) : (
+          <>
+            <p className="text-xl font-bold text-marca">Falta só abrir o WhatsApp</p>
+            <p className="mt-2 text-texto-suave">Seu navegador bloqueou a abertura automática. Toque no botão abaixo para enviar o pedido.</p>
+          </>
+        )}
+        <a
+          href={envio.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => {
+            if (!envio.aberto) {
+              clear();
+              setEnvio({ ...envio, aberto: true });
+            }
+          }}
+          className="mt-4 inline-block rounded-full bg-green-600 px-6 py-3 font-semibold text-white"
+        >
+          Abrir o WhatsApp
+        </a>
+        <br />
         <Link href="/" className="mt-6 inline-block rounded-full bg-destaque px-6 py-3 font-semibold text-white">Voltar à loja</Link>
       </div>
     );
@@ -37,19 +60,28 @@ export function CestaConteudo({ checkout }: { checkout: { online: boolean; whats
     );
   }
 
-  const enviarWhatsApp = async (e: React.FormEvent) => {
+  const enviarWhatsApp = (e: React.FormEvent) => {
     e.preventDefault();
-    setEnviando(true);
     setErro("");
-    const r = await finalizarNoWhatsApp({ nome, whatsapp });
-    if (!r.ok) {
-      setErro(r.error);
-      setEnviando(false);
+    if (!nome.trim() || !whatsapp.trim()) {
+      setErro("Informe seu nome e seu WhatsApp.");
       return;
     }
-    window.open(buildWhatsAppLink(EMPRESA.whatsapp, buildRetailQuoteMessage(cart.items, { nome, whatsapp })), "_blank");
-    clear();
-    setEnviado(true);
+    if (whatsapp.replace(/\D/g, "").length < 10) {
+      setErro("Informe o WhatsApp com DDD.");
+      return;
+    }
+    const url = buildWhatsAppLink(EMPRESA.whatsapp, buildRetailQuoteMessage(cart.items, { nome, whatsapp }));
+    // Abre dentro do gesto do clique (senão Safari/iOS e bloqueadores de popup barram).
+    const janela = window.open(url, "_blank");
+    // Grava o lead sem bloquear a abertura do WhatsApp.
+    finalizarNoWhatsApp({ nome, whatsapp }).catch((err) => console.error("Falha ao registrar o pedido", err));
+    if (janela) {
+      clear();
+      setEnvio({ url, aberto: true });
+    } else {
+      setEnvio({ url, aberto: false });
+    }
   };
 
   return (
@@ -84,11 +116,11 @@ export function CestaConteudo({ checkout }: { checkout: { online: boolean; whats
         {checkout.whatsapp && (
           <form onSubmit={enviarWhatsApp} className="mt-4 grid gap-2">
             {checkout.online && <p className="text-sm font-semibold text-texto">Prefere fechar pelo WhatsApp?</p>}
-            <input required value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome ou nome da loja" aria-label="Seu nome ou nome da loja" className="h-11 rounded-lg border border-borda px-3 text-sm" />
-            <input required value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="WhatsApp com DDD" aria-label="WhatsApp com DDD" inputMode="tel" className="h-11 rounded-lg border border-borda px-3 text-sm" />
+            <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome ou nome da loja" aria-label="Seu nome ou nome da loja" className="h-11 rounded-lg border border-borda px-3 text-sm" />
+            <input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="WhatsApp com DDD" aria-label="WhatsApp com DDD" inputMode="tel" className="h-11 rounded-lg border border-borda px-3 text-sm" />
             {erro && <p role="alert" className="text-sm text-destaque">{erro}</p>}
-            <button type="submit" disabled={enviando} className="h-12 rounded-full bg-green-600 font-semibold text-white disabled:opacity-50">
-              {enviando ? "Enviando…" : "Enviar pedido pelo WhatsApp"}
+            <button type="submit" className="h-12 rounded-full bg-green-600 font-semibold text-white">
+              Enviar pedido pelo WhatsApp
             </button>
           </form>
         )}

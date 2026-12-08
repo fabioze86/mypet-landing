@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatCep, onlyDigits } from "@mypet/core/br-validation";
 import { formatBRL } from "@mypet/core/catalog-utils";
 import type { ShippingOption } from "@mypet/core/melhor-envio";
@@ -11,6 +11,12 @@ export function CalculoFrete({ id, qtd }: { id: string; qtd: number }) {
   const [opcoes, setOpcoes] = useState<ShippingOption[]>([]);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
+
+  // Variação ou quantidade mudou: a cotação anterior não vale mais.
+  useEffect(() => {
+    setOpcoes([]);
+    setErro("");
+  }, [id, qtd]);
 
   async function calcular(e: React.FormEvent) {
     e.preventDefault();
