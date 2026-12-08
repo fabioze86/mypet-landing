@@ -1,4 +1,4 @@
-import { isValidCpf, normalizeWhatsapp, onlyDigits } from "./br-validation";
+import { isValidCnpj, isValidCpf, normalizeWhatsapp, onlyDigits } from "./br-validation";
 
 export type CheckoutLine = { id: string; qty: number };
 export type CheckoutCustomer = { nome: string; cpf: string; email: string; whatsapp: string };
@@ -49,7 +49,7 @@ export function parseCep(raw: unknown): ParseResult<string> {
   return /^\d{8}$/.test(cep) ? { ok: true, value: cep } : { ok: false, error: "Informe um CEP válido." };
 }
 
-export function parseCheckoutInput(body: unknown): ParseResult<CheckoutInput> {
+export function parseCheckoutInput(body: unknown, opts: { acceptCnpj?: boolean } = {}): ParseResult<CheckoutInput> {
   if (!body || typeof body !== "object") return { ok: false, error: "Pedido inválido." };
   const b = body as Record<string, unknown>;
   const c = (b.customer ?? {}) as Record<string, unknown>;
@@ -61,7 +61,10 @@ export function parseCheckoutInput(body: unknown): ParseResult<CheckoutInput> {
   const nome = text(c.nome);
   if (nome.length < 2 || nome.length > MAX_TEXT) return { ok: false, error: "Informe seu nome completo." };
   const cpf = onlyDigits(text(c.cpf));
-  if (!isValidCpf(cpf)) return { ok: false, error: "Informe um CPF válido." };
+  const documentoOk = isValidCpf(cpf) || (opts.acceptCnpj === true && isValidCnpj(cpf));
+  if (!documentoOk) {
+    return { ok: false, error: opts.acceptCnpj ? "Informe um CPF ou CNPJ válido." : "Informe um CPF válido." };
+  }
   const email = text(c.email).toLowerCase();
   if (!EMAIL_RE.test(email) || email.length > MAX_TEXT) return { ok: false, error: "Informe um e-mail válido." };
   const whatsapp = normalizeWhatsapp(text(c.whatsapp));

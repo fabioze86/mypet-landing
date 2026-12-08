@@ -61,3 +61,31 @@ describe("parseCheckoutInput", () => {
     if (!r.ok) expect(r.error.toLowerCase()).toContain(palavra.toLowerCase());
   });
 });
+
+describe("parseCheckoutInput com acceptCnpj", () => {
+  const base = {
+    items: [{ id: "11111111-1111-4111-8111-111111111111", qty: 1 }],
+    customer: { nome: "Pet Shop Bicho Feliz", cpf: "11.222.333/0001-81", email: "compras@bichofeliz.com.br", whatsapp: "(11) 98888-7777" },
+    address: { cep: "01001-000", logradouro: "Praça da Sé", numero: "1", complemento: "", bairro: "Sé", cidade: "São Paulo", uf: "sp" },
+    shippingServiceId: 1,
+  };
+
+  it("aceita CNPJ válido quando a loja permite", () => {
+    const r = parseCheckoutInput(base, { acceptCnpj: true });
+    expect(r.ok && r.value.customer.cpf).toBe("11222333000181");
+  });
+
+  it("sem a opção, CNPJ continua recusado (comportamento atual)", () => {
+    expect(parseCheckoutInput(base)).toEqual({ ok: false, error: "Informe um CPF válido." });
+  });
+
+  it("com a opção, documento inválido pede CPF ou CNPJ", () => {
+    const r = parseCheckoutInput({ ...base, customer: { ...base.customer, cpf: "123" } }, { acceptCnpj: true });
+    expect(r).toEqual({ ok: false, error: "Informe um CPF ou CNPJ válido." });
+  });
+
+  it("com a opção, CPF válido continua aceito", () => {
+    const r = parseCheckoutInput({ ...base, customer: { ...base.customer, cpf: "529.982.247-25" } }, { acceptCnpj: true });
+    expect(r.ok && r.value.customer.cpf).toBe("52998224725");
+  });
+});
