@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { NoLoja } from "@/lib/categorias";
 import { urlCategoria } from "@/lib/seo-loja";
@@ -28,6 +29,9 @@ function Ramo({ no, fechar }: { no: NoLoja; fechar: () => void }) {
   );
 }
 
+// Mesma condição da variante `desktop` em globals.css.
+const MIDIA_DESKTOP = "(min-width: 64rem) and (hover: hover)";
+
 const FOCAVEIS = 'a[href], button:not([disabled]), summary, input, [tabindex]:not([tabindex="-1"])';
 
 function oculto(el: HTMLElement): boolean {
@@ -49,6 +53,23 @@ export function MenuMobile({ arvore }: { arvore: NoLoja[] }) {
   const botaoFechar = useRef<HTMLButtonElement>(null);
   const gaveta = useRef<HTMLDivElement>(null);
   const fechar = () => setAberto(false);
+  const pathname = usePathname();
+
+  // Fecha ao mudar de rota.
+  useEffect(() => {
+    setAberto(false);
+  }, [pathname]);
+
+  // Fecha quando a navegação desktop passa a ser a ativa (restaura a rolagem do body).
+  useEffect(() => {
+    const mq = window.matchMedia(MIDIA_DESKTOP);
+    const aoMudar = (e: { matches: boolean }) => {
+      if (e.matches) setAberto(false);
+    };
+    if (mq.matches) setAberto(false);
+    mq.addEventListener("change", aoMudar);
+    return () => mq.removeEventListener("change", aoMudar);
+  }, []);
 
   useEffect(() => {
     if (!aberto) return;
@@ -84,7 +105,7 @@ export function MenuMobile({ arvore }: { arvore: NoLoja[] }) {
   }
 
   return (
-    <div className="lg:hidden">
+    <div className="sem-desktop:hidden">
       <button type="button" ref={botaoAbrir} onClick={() => setAberto(true)} aria-label="Abrir menu de departamentos" aria-expanded={aberto} className="flex h-10 w-10 items-center justify-center text-marca">
         <IconeMenu />
       </button>

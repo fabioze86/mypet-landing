@@ -10,7 +10,7 @@ export function MenuDepartamentos({ arvore }: { arvore: NoLoja[] }) {
   // Painel fechado com Esc: some mesmo com foco/hover até o usuário sair do item.
   const [fechado, setFechado] = useState<string | null>(null);
   return (
-    <nav aria-label="Departamentos" className="hidden border-t border-borda bg-white lg:block">
+    <nav aria-label="Departamentos" className="hidden border-t border-borda bg-white desktop:block">
       <ul className="mx-auto flex max-w-6xl items-center gap-8 px-4">
         <li>
           <Link href="/busca?oferta=1" className="block py-2.5 text-sm font-semibold text-destaque">Ofertas</Link>

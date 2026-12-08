@@ -1,7 +1,26 @@
-import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { NoLoja } from "@/lib/categorias";
 import { MenuMobile } from "./menu-mobile";
+
+const nav = vi.hoisted(() => ({ pathname: "/" }));
+vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
+
+let ouvintes: Array<(e: { matches: boolean }) => void> = [];
+beforeEach(() => {
+  nav.pathname = "/";
+  ouvintes = [];
+  window.matchMedia = vi.fn().mockImplementation(() => ({
+    matches: false,
+    addEventListener: (_: string, fn: (e: { matches: boolean }) => void) => ouvintes.push(fn),
+    removeEventListener: (_: string, fn: (e: { matches: boolean }) => void) => {
+      ouvintes = ouvintes.filter((o) => o !== fn);
+    },
+  })) as unknown as typeof window.matchMedia;
+});
+afterEach(() => {
+  document.body.style.overflow = "";
+});
 
 const no = (slug: string, nome: string): NoLoja => ({ id: slug, slug, nome, nivel: 1, paiId: null, qtd: 1, filhos: [] });
 const ARVORE = [no("caes", "Cães"), no("gatos", "Gatos")];
@@ -41,5 +60,30 @@ describe("MenuMobile", () => {
     fireEvent.keyDown(primeiro, { key: "Tab", shiftKey: true });
     expect(ultimo).toHaveFocus();
     expect(dialogo).toContainElement(ultimo);
+  });
+
+  it("fecha e restaura a rolagem quando a mídia desktop passa a casar", () => {
+    abrir();
+    expect(document.body.style.overflow).toBe("hidden");
+    expect(window.matchMedia).toHaveBeenCalledWith("(min-width: 64rem) and (hover: hover)");
+    act(() => ouvintes.forEach((o) => o({ matches: true })));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.body.style.overflow).toBe("");
+  });
+
+  it("remove o listener de mídia ao desmontar", () => {
+    const { unmount } = render(<MenuMobile arvore={ARVORE} />);
+    expect(ouvintes).toHaveLength(1);
+    unmount();
+    expect(ouvintes).toHaveLength(0);
+  });
+
+  it("fecha ao mudar de rota", () => {
+    const { rerender } = render(<MenuMobile arvore={ARVORE} />);
+    fireEvent.click(screen.getByRole("button", { name: "Abrir menu de departamentos" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    nav.pathname = "/caes";
+    rerender(<MenuMobile arvore={ARVORE} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

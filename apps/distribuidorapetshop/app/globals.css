@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Navegação desktop (barra de departamentos + hover) só com tela larga E hover real.
+   Qualquer outro caso (inclusive tablet em paisagem) usa botão + gaveta. */
+@custom-variant desktop (@media (min-width: 64rem) and (hover: hover));
+@custom-variant sem-desktop (@media not ((min-width: 64rem) and (hover: hover)));
+
 @theme {
   --color-marca: #0a5a9c;
   --color-marca-escuro: #07467a;

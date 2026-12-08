@@ -2,7 +2,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { BuscaHeader } from "./busca-header";
 
-afterEach(() => vi.restoreAllMocks());
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  router.push.mockClear();
+});
 
 describe("BuscaHeader", () => {
   it("é um formulário GET para /busca com o campo q", () => {
@@ -56,14 +62,18 @@ describe("BuscaHeader teclado", () => {
 
   it("Enter com opção ativa navega para o href dela", async () => {
     const campo = await abrirLista();
-    const assign = vi.fn();
-    const original = window.location;
-    Object.defineProperty(window, "location", { configurable: true, value: { assign } });
     fireEvent.keyDown(campo, { key: "ArrowDown" });
     fireEvent.keyDown(campo, { key: "ArrowDown" });
     fireEvent.keyDown(campo, { key: "Enter" });
-    expect(assign).toHaveBeenCalledWith("/peitoral-couro/p");
-    Object.defineProperty(window, "location", { configurable: true, value: original });
+    expect(router.push).toHaveBeenCalledWith("/peitoral-couro/p");
+  });
+
+  it("depois de digitar, Enter não navega para a sugestão antiga", async () => {
+    const campo = await abrirLista();
+    fireEvent.keyDown(campo, { key: "ArrowDown" });
+    fireEvent.change(campo, { target: { value: "pei" } });
+    fireEvent.keyDown(campo, { key: "Enter" });
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("Esc fecha a lista", async () => {

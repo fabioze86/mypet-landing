@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { formatBRL } from "@mypet/core/catalog-utils";
 import { IconeBusca } from "./icones";
@@ -12,6 +13,7 @@ export function BuscaHeader() {
   const [sugestoes, setSugestoes] = useState<Sugestao[]>([]);
   const [aberto, setAberto] = useState(false);
   const [ativo, setAtivo] = useState(-1);
+  const router = useRouter();
   const lista = useId();
   const prefixo = useId();
   const blurTimer = useRef<number | undefined>(undefined);
@@ -64,7 +66,7 @@ export function BuscaHeader() {
       setAtivo((i) => (i <= 0 ? n - 1 : i - 1));
     } else if (e.key === "Enter" && visivel && ativo >= 0 && sugestoes[ativo]) {
       e.preventDefault();
-      window.location.assign(sugestoes[ativo].href);
+      router.push(sugestoes[ativo].href);
     }
   }
 
@@ -84,7 +86,10 @@ export function BuscaHeader() {
           autoComplete="off"
           placeholder="O que você procura?"
           value={termo}
-          onChange={(e) => setTermo(e.target.value)}
+          onChange={(e) => {
+            setTermo(e.target.value);
+            setAtivo(-1);
+          }}
           onKeyDown={aoTeclar}
           onBlur={() => {
             window.clearTimeout(blurTimer.current);
