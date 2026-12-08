@@ -5,6 +5,8 @@ import { CartProvider } from "@mypet/core/components/cart-provider";
 import { organizationJsonLd, jsonLdScript } from "@mypet/core/seo";
 import { clientConfig } from "@/client.config";
 import { EMPRESA, cepFormatado, ruaEmLinha } from "@/lib/empresa";
+import { Cabecalho } from "./_componentes/cabecalho";
+import { Rodape } from "./_componentes/rodape";
 import "./globals.css";
 
 const fonte = Hind({ variable: "--font-principal", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
@@ -45,7 +47,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           }}
         />
         <ClientConfigProvider config={clientConfig}>
-          <CartProvider storageKey="distribuidorapetshop_cart">{children}</CartProvider>
+          <CartProvider storageKey="distribuidorapetshop_cart">
+            <Cabecalho />
+            {children}
+            <Rodape />
+          </CartProvider>
         </ClientConfigProvider>
       </body>
     </html>
