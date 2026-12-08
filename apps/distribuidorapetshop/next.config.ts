@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { CONTATO_PENDENTE } from "./lib/empresa";
+import { redirecionamentosMkx } from "./lib/redirects-mkx";
 
 // Trava de publicação: e-mail e WhatsApp da loja ainda não confirmados.
 if (process.env.VERCEL_ENV === "production" && CONTATO_PENDENTE) {
@@ -26,6 +27,10 @@ const nextConfig: NextConfig = {
   },
   // A barra final é tirada no proxy.ts (URLs antigas da MKX terminam em "/").
   skipTrailingSlashRedirect: true,
+  // URLs antigas da MKX → loja nova (301, mapa em lib/redirects-mkx.ts).
+  async redirects() {
+    return redirecionamentosMkx();
+  },
 };
 
 export default nextConfig;
