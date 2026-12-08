@@ -104,6 +104,24 @@ describe("priceCart", () => {
     const r = await priceCart(client, "azpetshop", [{ id: ID_A, qty: 3 }], { checkStock: false });
     expect(r).toMatchObject({ ok: true, subtotal: 75 });
   });
+
+  it("com usePromoPrice, cobra a promoção válida e pede promo_price na consulta", async () => {
+    const { client, calls } = fakeSupabase({
+      products: [{ data: [{ id: ID_A, name: "Peitoral", stock_qty: 5, product_channel_prices: [{ channel: "azpetshop", sale_price: 50, promo_price: 39.9 }] }] }],
+    });
+    const r = await priceCart(client, "azpetshop", [{ id: ID_A, qty: 2 }], { usePromoPrice: true });
+    expect(r).toEqual({ ok: true, lines: [{ id: ID_A, name: "Peitoral", qty: 2, unitPrice: 39.9 }], subtotal: 79.8 });
+    expect(String(calls.find((c) => c.table === "products" && c.method === "select")?.args[0])).toContain("promo_price");
+  });
+
+  it("sem usePromoPrice, ignora a promoção (comportamento atual)", async () => {
+    const { client, calls } = fakeSupabase({
+      products: [{ data: [{ id: ID_A, name: "Peitoral", stock_qty: 5, product_channel_prices: [{ channel: "azpetshop", sale_price: 50, promo_price: 39.9 }] }] }],
+    });
+    const r = await priceCart(client, "azpetshop", [{ id: ID_A, qty: 1 }]);
+    expect(r).toEqual({ ok: true, lines: [{ id: ID_A, name: "Peitoral", qty: 1, unitPrice: 50 }], subtotal: 50 });
+    expect(String(calls.find((c) => c.table === "products" && c.method === "select")?.args[0])).not.toContain("promo_price");
+  });
 });
 
 describe("quoteCheckout", () => {
@@ -111,6 +129,14 @@ describe("quoteCheckout", () => {
     const { client } = fakeSupabase({ products: [{ data: [productRow(ID_A, "Shampoo", 25, 5)] }] });
     const r = await quoteCheckout(deps(client, shippingFetch()), { items: [{ id: ID_A, qty: 2 }], cep: "20040002" });
     expect(r).toEqual({ ok: true, subtotal: 50, options: [{ serviceId: 1, name: "PAC", company: "Correios", price: 20, deliveryDays: 7 }] });
+  });
+
+  it("repassa usePromoPrice das deps para o preço", async () => {
+    const { client } = fakeSupabase({
+      products: [{ data: [{ id: ID_A, name: "Peitoral", stock_qty: 5, product_channel_prices: [{ channel: "azpetshop", sale_price: 50, promo_price: 40 }] }] }],
+    });
+    const r = await quoteCheckout({ ...deps(client, shippingFetch()), usePromoPrice: true }, { items: [{ id: ID_A, qty: 1 }], cep: "20040002" });
+    expect(r.ok && r.subtotal).toBe(40);
   });
 });
 

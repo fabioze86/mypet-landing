@@ -26,6 +26,7 @@
     "./catalog-utils": "./src/catalog-utils.ts",
     "./cart": "./src/cart.ts",
     "./channels": "./src/channels.ts",
+    "./channel-price": "./src/channel-price.ts",
     "./datetime": "./src/datetime.ts",
     "./features": "./src/features.ts",
     "./frete": "./src/frete.ts",

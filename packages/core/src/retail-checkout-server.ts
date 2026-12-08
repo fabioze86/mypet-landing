@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAsaasCheckout, type AsaasConfig } from "./asaas";
 import { channelLinkEmbeds, salePriceFromChannelPrices, type RawChannelPrice } from "./catalog-utils";
+import { effectivePrice } from "./channel-price";
 import { quoteShipping, type MelhorEnvioConfig, type ShippingOption } from "./melhor-envio";
 import { hasSellablePrice, inStockFromQty, installmentPlan, type RetailConfig } from "./retail";
 import type { CheckoutInput, CheckoutLine } from "./retail-checkout";
@@ -17,9 +18,16 @@ export type CheckoutDeps = {
   siteUrl: string;
   fetchFn?: typeof fetch;
   newToken?: () => string;
+  /** Cobra `promo_price` quando válido (menor que o preço de venda). Ausente = só `sale_price`. */
+  usePromoPrice?: boolean;
 };
 
-type RawRow = { id: string; name: string; stock_qty: number | null; product_channel_prices: RawChannelPrice[] | null };
+type RawRow = {
+  id: string;
+  name: string;
+  stock_qty: number | null;
+  product_channel_prices: (RawChannelPrice & { promo_price?: number | string | null })[] | null;
+};
 
 const ERRO_PEDIDO = "Não foi possível registrar seu pedido. Tente novamente em instantes.";
 // Validade da página de pagamento (o Pix gerado vale dentro dela).
@@ -31,13 +39,14 @@ export async function priceCart(
   supabase: SupabaseClient,
   channel: string,
   lines: CheckoutLine[],
-  options: { alsoInChannel?: string; checkStock?: boolean } = {},
+  options: { alsoInChannel?: string; checkStock?: boolean; usePromoPrice?: boolean } = {},
 ): Promise<{ ok: true; lines: PricedLine[]; subtotal: number } | { ok: false; error: string }> {
   const checkStock = options.checkStock !== false;
   const links = channelLinkEmbeds(channel, options.alsoInChannel);
+  const priceColumns = options.usePromoPrice ? "channel, sale_price, sale_updated_at, promo_price" : "channel, sale_price, sale_updated_at";
   let query = supabase
     .from("products")
-    .select(`id, name, stock_qty, product_channel_prices(channel, sale_price, sale_updated_at), ${links.embed}`)
+    .select(`id, name, stock_qty, product_channel_prices(${priceColumns}), ${links.embed}`)
     .in("id", lines.map((l) => l.id))
     .eq("status", "active")
     .eq("product_channel_prices.channel", channel);
@@ -52,7 +61,11 @@ export async function priceCart(
   const priced: PricedLine[] = [];
   for (const line of lines) {
     const row = byId.get(line.id);
-    const price = row ? salePriceFromChannelPrices(row.product_channel_prices) : null;
+    const price = !row
+      ? null
+      : options.usePromoPrice
+        ? (effectivePrice(row.product_channel_prices?.[0] ?? null)?.price ?? null)
+        : salePriceFromChannelPrices(row.product_channel_prices);
     if (!row || !hasSellablePrice(price)) {
       return { ok: false, error: "Algum item do carrinho não está mais à venda. Revise o carrinho." };
     }
@@ -71,7 +84,7 @@ async function priceAndQuote(
   deps: CheckoutDeps,
   input: { items: CheckoutLine[]; cep: string },
 ): Promise<{ ok: true; lines: PricedLine[]; subtotal: number; options: ShippingOption[] } | { ok: false; error: string }> {
-  const cart = await priceCart(deps.supabase, deps.channel, input.items);
+  const cart = await priceCart(deps.supabase, deps.channel, input.items, { usePromoPrice: deps.usePromoPrice });
   if (!cart.ok) return cart;
   const quote = await quoteShipping(
     deps.melhorEnvio,
