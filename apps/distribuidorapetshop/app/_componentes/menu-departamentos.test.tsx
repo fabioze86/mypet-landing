@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { NoLoja } from "@/lib/categorias";
 import { MenuDepartamentos } from "./menu-departamentos";
 
@@ -22,5 +22,17 @@ describe("MenuDepartamentos", () => {
     expect(screen.getByRole("link", { name: "Moda e Conforto" })).toHaveAttribute("href", "/caes-moda-e-conforto");
     expect(screen.getByRole("link", { name: "Roupinhas" })).toHaveAttribute("href", "/caes-moda-e-conforto-roupinhas");
     expect(screen.getByRole("link", { name: "+ Ver todos os produtos de Cães" })).toHaveAttribute("href", "/caes");
+  });
+});
+
+describe("MenuDepartamentos teclado", () => {
+  it("Esc dentro do painel tira o foco do item e fecha o painel", () => {
+    render(<MenuDepartamentos arvore={ARVORE} />);
+    const sub = screen.getByRole("link", { name: "Moda e Conforto" });
+    sub.focus();
+    fireEvent.keyDown(sub, { key: "Escape" });
+    expect(sub).not.toHaveFocus();
+    expect(screen.getByRole("link", { name: "Cães" })).toHaveFocus();
+    expect(sub.closest("div.absolute")).toHaveClass("invisible!");
   });
 });
