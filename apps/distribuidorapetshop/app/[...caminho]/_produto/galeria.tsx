@@ -1,13 +1,35 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
 import { useSelectedVariant } from "@mypet/core/components/variant-selector";
 import { galeria, variantesDaCompra, type ProdutoCompra } from "@/lib/produto";
+
+const CONSULTA_DESKTOP = "(min-width: 768px)";
+const assinarLayout = (cb: () => void) => {
+  const m = window.matchMedia(CONSULTA_DESKTOP);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+
+/** Layout visível agora. No servidor assume mobile (só uma imagem recebe prioridade em cada layout). */
+function useDesktop() {
+  return useSyncExternalStore(assinarLayout, () => window.matchMedia(CONSULTA_DESKTOP).matches, () => false);
+}
+
+// Mesmo `sizes` nos dois layouts: se as duas imagens forem pedidas, a URL é a mesma e o navegador reaproveita.
+const SIZES = "(max-width: 767px) 100vw, 520px";
+/** Só a imagem do layout visível é candidata a LCP: eager + prioridade alta; a outra fica lazy. */
+const atributosLcp = (visivel: boolean) =>
+  visivel ? { loading: "eager" as const, fetchPriority: "high" as const } : { loading: "lazy" as const };
 
 export function Galeria({ produto, nome }: { produto: ProdutoCompra; nome: string }) {
   const imagens = galeria(produto);
   const { selected } = useSelectedVariant(variantesDaCompra(produto));
+  const desktop = useDesktop();
+  const temVarianteNaUrl = Boolean(useSearchParams().get("variante"));
+  const idInicial = useRef(selected.id);
   const [atual, setAtual] = useState(0);
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const trilho = useRef<HTMLDivElement>(null);
@@ -19,7 +41,9 @@ export function Galeria({ produto, nome }: { produto: ProdutoCompra; nome: strin
   };
 
   // Escolher uma variação mostra a foto dela (no desktop e no carrossel do mobile).
+  // Na carga sem ?variante= a foto não muda: só age após uma troca ou com ?variante= na URL.
   useEffect(() => {
+    if (selected.id === idInicial.current && !temVarianteNaUrl) return;
     const idx = imagens.indexOf(selected.img);
     if (idx >= 0) irPara(idx);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -41,7 +65,7 @@ export function Galeria({ produto, nome }: { produto: ProdutoCompra; nome: strin
         >
           {imagens.map((img, i) => (
             <div key={img} className="relative aspect-square w-full shrink-0 snap-center">
-              <Image src={img} alt={i === 0 ? nome : ""} fill priority={i === 0} sizes="100vw" className="object-contain" unoptimized={img.endsWith(".svg")} />
+              <Image src={img} alt={i === 0 ? nome : ""} fill {...(i === 0 ? atributosLcp(!desktop) : { loading: "lazy" as const })} sizes={SIZES} className="object-contain" unoptimized={img.endsWith(".svg")} />
             </div>
           ))}
         </div>
@@ -92,8 +116,8 @@ export function Galeria({ produto, nome }: { produto: ProdutoCompra; nome: strin
             src={src}
             alt={nome}
             fill
-            priority
-            sizes="(max-width: 768px) 100vw, 520px"
+            {...atributosLcp(desktop)}
+            sizes={SIZES}
             className="object-contain transition-transform duration-150"
             style={zoom ? { transform: "scale(2)", transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
             unoptimized={src.endsWith(".svg")}

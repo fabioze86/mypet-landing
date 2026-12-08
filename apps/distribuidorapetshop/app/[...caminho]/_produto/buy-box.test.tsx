@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ClientConfigProvider } from "@mypet/core/theme";
 import { CartProvider } from "@mypet/core/components/cart-provider";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { clientConfig } from "@/client.config";
 import type { ProdutoCompra } from "@/lib/produto";
 import { BuyBox } from "./buy-box";
@@ -76,5 +78,19 @@ describe("BuyBox", () => {
     expect(screen.getAllByText(/R\$\s30,00/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "G" }));
     expect(screen.getAllByText(/R\$\s40,00/).length).toBeGreaterThan(0);
+  });
+
+  it("barra fixa do mobile tem a classe de reserva e área segura; o CSS reserva o espaço no fim do body", () => {
+    const { container } = renderizar(simples());
+    const barra = container.querySelector(".barra-compra-mobile");
+    expect(barra).not.toBeNull();
+    expect(barra?.className).toContain("env(safe-area-inset-bottom)");
+    const css = readFileSync(resolve(process.cwd(), "app/globals.css"), "utf8");
+    expect(css).toMatch(/body:has\(\.barra-compra-mobile\)\s*\{[^}]*padding-bottom:\s*calc\(5rem \+ env\(safe-area-inset-bottom\)\)/);
+  });
+
+  it("sem preço vendável não há barra fixa", () => {
+    const { container } = renderizar(simples({ salePrice: null, priceLabel: null, precoDe: null, descontoPct: null }));
+    expect(container.querySelector(".barra-compra-mobile")).toBeNull();
   });
 });

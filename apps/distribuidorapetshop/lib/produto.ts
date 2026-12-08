@@ -3,6 +3,9 @@ import { PLACEHOLDER_IMAGE, formatPrice, type ProductVariant } from "@mypet/core
 import { hasSellablePrice } from "@mypet/core/retail";
 import { nomeLegivel } from "@mypet/core/seo";
 
+/** Prazo de troca e devolução: usado na BuyBox e no JSON-LD. */
+export const DIAS_PARA_DEVOLUCAO = 7;
+
 export type LinhaPrecoProduto = { product_id: string; sale_price: number | string | null; promo_price: number | string | null };
 export type VarianteLoja = ProductVariant & { precoDe: number | null; descontoPct: number | null };
 

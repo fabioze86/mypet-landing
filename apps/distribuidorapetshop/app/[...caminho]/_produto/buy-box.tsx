@@ -9,7 +9,8 @@ import { VariantSelector, useSelectedVariant } from "@mypet/core/components/vari
 import { hasSellablePrice, inStockFromQty, installmentLabel } from "@mypet/core/retail";
 import { buildProductInterestMessage, buildWhatsAppLink } from "@mypet/core/whatsapp";
 import { EMPRESA, RETAIL } from "@/lib/empresa";
-import { variantesDaCompra, type ProdutoCompra, type VarianteLoja } from "@/lib/produto";
+import { nomeLegivel } from "@mypet/core/seo";
+import { DIAS_PARA_DEVOLUCAO, variantesDaCompra, type ProdutoCompra, type VarianteLoja } from "@/lib/produto";
 
 export function BuyBox({ produto, online }: { produto: ProdutoCompra; online: boolean }) {
   const variantes = variantesDaCompra(produto);
@@ -26,11 +27,12 @@ export function BuyBox({ produto, online }: { produto: ProdutoCompra; online: bo
   const vendavel = temPreco && emEstoque;
   const max = typeof v.stockQty === "number" && v.stockQty > 0 ? v.stockQty : 999;
   const parcela = vendavel ? installmentLabel(preco, RETAIL.installments) : null;
-  const consulta = buildWhatsAppLink(EMPRESA.whatsapp, buildProductInterestMessage(produto.variants.length > 0 ? v.name : produto.nome));
+  const nomeItem = produto.variants.length > 0 ? nomeLegivel(v.name) : produto.nome;
+  const consulta = buildWhatsAppLink(EMPRESA.whatsapp, buildProductInterestMessage(nomeItem));
 
   const linha = () => ({
     id: v.id,
-    name: produto.variants.length > 0 ? v.name : produto.nome,
+    name: nomeItem,
     sku: v.sku,
     brand: produto.marca,
     img: v.img,
@@ -111,11 +113,11 @@ export function BuyBox({ produto, online }: { produto: ProdutoCompra; online: bo
       <ul className="mt-6 grid gap-2 text-sm text-texto-suave">
         <li>🔒 Compra segura: pagamento processado pelo Asaas</li>
         <li>🚚 Entrega para todo o Brasil, frete calculado pelo CEP</li>
-        <li>↩️ Troca e devolução em até 7 dias — <Link href="/politicas/troca-e-devolucao" className="text-marca underline">ver política</Link></li>
+        <li>↩️ Troca e devolução em até {DIAS_PARA_DEVOLUCAO} dias — <Link href="/politicas/troca-e-devolucao" className="text-marca underline">ver política</Link></li>
       </ul>
 
       {vendavel && (
-        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-borda bg-white p-3 md:hidden">
+        <div className="barra-compra-mobile fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-borda bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden">
           <span className="flex-1 text-lg font-bold text-marca">{formatBRL(preco)}</span>
           <button type="button" onClick={adicionar} className="h-11 rounded-full bg-marca px-5 text-sm font-semibold text-white">Adicionar</button>
         </div>

@@ -8,7 +8,7 @@ import { clientConfig } from "@/client.config";
 import { caminhoAte } from "@/lib/categorias";
 import { getArvoreLoja } from "@/lib/categorias-server";
 import { ordenar } from "@/lib/listagem";
-import { nomeDoProduto, precoAPartirDe, type ProdutoCompra } from "@/lib/produto";
+import { DIAS_PARA_DEVOLUCAO, nomeDoProduto, precoAPartirDe, type ProdutoCompra } from "@/lib/produto";
 import { getProdutoLoja, getSlugDoProduto } from "@/lib/produto-server";
 import { urlCategoria, urlProduto } from "@/lib/seo-loja";
 import { getVitrine } from "@/lib/vitrine-server";
@@ -17,11 +17,14 @@ import { Prateleira } from "../../_componentes/prateleira";
 import { BuyBox } from "./buy-box";
 import { Galeria } from "./galeria";
 
-const DIAS_PARA_DEVOLUCAO = 7;
-
 export async function metadataProduto(slug: string): Promise<Metadata> {
   const p = await getProdutoLoja(slug);
   if (!p) notFound();
+  // Slug de variação: o 308 precisa sair aqui, antes do streaming; na página viraria meta refresh com status 200.
+  if (p.productRole === "variant" && p.parentProductId) {
+    const slugPai = await getSlugDoProduto(p.parentProductId);
+    if (slugPai) permanentRedirect(`${urlProduto(slugPai)}?variante=${p.id}`);
+  }
   const nome = nomeDoProduto(p);
   const preco = precoAPartirDe(p);
   const desc = metaDescription(
@@ -72,7 +75,7 @@ export async function PaginaProduto({ slug }: { slug: string }) {
 
   return (
     <>
-      <main className="mx-auto max-w-6xl px-4 pb-24 md:pb-8">
+      <main className="mx-auto max-w-6xl px-4 pb-8">
         <Breadcrumb itens={[...caminho.map((n) => ({ nome: n.nome, href: urlCategoria(n.slug) })), { nome, href: urlProduto(slug) }]} />
         {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(ld) }} />}
         <div className="grid gap-8 rounded-lg bg-white p-4 md:grid-cols-2 md:p-6">

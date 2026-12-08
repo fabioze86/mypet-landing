@@ -31,3 +31,11 @@ html {
 .sem-barra::-webkit-scrollbar {
   display: none;
 }
+
+/* Barra de compra fixa do mobile (PDP): reserva no fim da página, depois do rodapé do layout,
+   a altura da barra (5rem) mais a área segura, para ela não cobrir razão social/CNPJ/endereço. */
+@media (max-width: 767px) {
+  body:has(.barra-compra-mobile) {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+}
