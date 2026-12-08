@@ -74,7 +74,7 @@ export const FEATURE_REGISTRY: FeatureDefinition[] = [
   },
 ];
 
-export type SiteId = "mypet" | "distribuidora" | "madpet" | "azpetshop" | "distribuidoraInstagram";
+export type SiteId = "mypet" | "distribuidora" | "madpet" | "azpetshop" | "distribuidoraInstagram" | "distribuidoraPetshop";
 
 export const SITES: Record<SiteId, { name: string; features: Features }> = {
   mypet: {
@@ -97,5 +97,10 @@ export const SITES: Record<SiteId, { name: string; features: Features }> = {
   distribuidoraInstagram: {
     name: "Distribuidora Pet Shop",
     features: { commerce: "cart", checkout: "whatsapp", productUrl: "id" },
+  },
+  distribuidoraPetshop: {
+    name: "Distribuidora Pet Shop",
+    // "whatsapp" até as credenciais de produção do Asaas e do Melhor Envio; depois "ambos".
+    features: { commerce: "cart", checkout: "whatsapp", productUrl: "slug" },
   },
 };

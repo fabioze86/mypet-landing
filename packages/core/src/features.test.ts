@@ -4,7 +4,7 @@ import { SITES, FEATURE_REGISTRY, showsListPrice, checkoutOptions, productPath, 
 describe("features registry", () => {
   it("declara os 5 sites esperados", () => {
     const ids = Object.keys(SITES).sort();
-    expect(ids).toEqual(["azpetshop", "distribuidora", "distribuidoraInstagram", "madpet", "mypet"]);
+    expect(ids).toEqual(["azpetshop", "distribuidora", "distribuidoraInstagram", "distribuidoraPetshop", "madpet", "mypet"]);
   });
 
   it("cada site preenche todas as chaves de Features", () => {
@@ -82,9 +82,9 @@ describe("productPath", () => {
     expect(productPath({ id: "u1", slug: "x" }, { productUrl: "id" })).toBe("/produtos/u1");
     expect(productPath({ id: "u1", slug: "x" }, {})).toBe("/produtos/u1");
   });
-  it("só a azpetshop usa slug", () => {
+  it("azpetshop e distribuidoraPetshop usam slug", () => {
     for (const id of Object.keys(SITES) as SiteId[]) {
-      expect(SITES[id].features.productUrl).toBe(id === "azpetshop" ? "slug" : "id");
+      expect(SITES[id].features.productUrl).toBe(id === "azpetshop" || id === "distribuidoraPetshop" ? "slug" : "id");
     }
   });
 });
