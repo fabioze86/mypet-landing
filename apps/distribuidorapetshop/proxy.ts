@@ -14,6 +14,7 @@ export default function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Fora do proxy: _next, api, sitemap.xml, robots.txt e favicon (um lookahead genérico por extensão quebrou o 308).
-  matcher: ["/((?!_next|api|sitemap\.xml|robots\.txt|favicon\.ico).*)"],
+  // Fora do proxy: _next/, api/, sitemap.xml, robots.txt e favicon (um lookahead genérico por extensão quebrou o 308).
+  // Com a barra em "_next/" e "api/", um slug como /apiario/ continua passando pelo 308.
+  matcher: ["/((?!_next/|api/|sitemap\\.xml|robots\\.txt|favicon\\.ico).*)"],
 };

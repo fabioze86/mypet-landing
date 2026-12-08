@@ -1,5 +1,5 @@
 import { formatCnpj, formatWhatsapp } from "@mypet/core/br-validation";
-import { EMPRESA, enderecoEmLinha } from "./empresa";
+import { EMPRESA, RETAIL, enderecoEmLinha } from "./empresa";
 
 export type PoliticaSlug = "troca-e-devolucao" | "privacidade" | "entrega" | "pagamento";
 
@@ -119,7 +119,7 @@ export const POLITICAS: Politica[] = [
       {
         titulo: "Parcelamento",
         paragrafos: [
-          "No cartão, o parcelamento é sem juros. O número de parcelas disponível aparece na página de cada produto e no pagamento.",
+          `No cartão, o parcelamento é em até ${RETAIL.installments.max}x sem juros, com parcela mínima de R$ ${RETAIL.installments.minInstallment}. O número de parcelas disponível aparece na página de cada produto e no pagamento.`,
         ],
       },
       {
