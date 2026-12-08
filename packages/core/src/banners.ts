@@ -2,7 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { getHubClient } from "./supabase";
 import type { Channel } from "./channels";
 
-export type BannerType = "principal" | "mini" | "categoria";
+export type BannerType = "principal" | "mini" | "categoria" | "duplo";
 
 export type Banner = {
   id: string;

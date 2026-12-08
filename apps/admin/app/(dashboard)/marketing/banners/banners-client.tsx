@@ -7,7 +7,7 @@ import { createBanner, deleteBanner, toggleBannerActive, type BannerFormState } 
 type CategoryOption = { id: string; label: string };
 type BannerRow = {
   id: string;
-  type: "principal" | "mini" | "categoria";
+  type: "principal" | "mini" | "categoria" | "duplo";
   channel: string;
   category_id: string | null;
   image_url: string;
@@ -24,7 +24,7 @@ export default function BannersPageClient({
   categoryOptions: CategoryOption[];
 }) {
   const [state, formAction, pending] = useActionState<BannerFormState, FormData>(createBanner, undefined);
-  const [type, setType] = useState<"principal" | "mini" | "categoria">("principal");
+  const [type, setType] = useState<"principal" | "mini" | "categoria" | "duplo">("principal");
 
   return (
     <div>
@@ -43,6 +43,7 @@ export default function BannersPageClient({
               <option value="principal">Principal</option>
               <option value="mini">Mini</option>
               <option value="categoria">Categoria</option>
+              <option value="duplo">Duplo (home da Distribuidora Pet Shop)</option>
             </select>
           </div>
           <div>

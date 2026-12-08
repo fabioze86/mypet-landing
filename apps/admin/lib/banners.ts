@@ -1,6 +1,6 @@
 export type ExistingBanner = {
   id: string;
-  type: "principal" | "mini" | "categoria";
+  type: "principal" | "mini" | "categoria" | "duplo";
   channel: string;
   category_id: string | null;
   active: boolean;
@@ -8,7 +8,7 @@ export type ExistingBanner = {
 
 export type CandidateBanner = {
   id?: string;
-  type: "principal" | "mini" | "categoria";
+  type: "principal" | "mini" | "categoria" | "duplo";
   channel: string;
   category_id: string | null;
 };

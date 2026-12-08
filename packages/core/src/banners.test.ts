@@ -35,6 +35,7 @@ vi.mock("./supabase", () => {
 });
 
 import { getBanners } from "./banners";
+import type { BannerType } from "./banners";
 
 beforeEach(() => {
   for (const k of Object.keys(calls)) delete calls[k];
@@ -60,5 +61,17 @@ describe("getBanners", () => {
   it("filtra também por category_id quando type=categoria", async () => {
     await getBanners("distribuidora", "categoria", "cat-9");
     expect(calls["eq"]).toContainEqual(["category_id", "cat-9"]);
+  });
+});
+
+describe("BannerType", () => {
+  it("inclui o banner duplo da home", () => {
+    const tipos: BannerType[] = ["principal", "mini", "categoria", "duplo"];
+    expect(tipos).toContain("duplo");
+  });
+
+  it("filtra por type=duplo sem exigir categoryId", async () => {
+    await getBanners("distribuidora", "duplo");
+    expect(calls["eq"]).toContainEqual(["type", "duplo"]);
   });
 });

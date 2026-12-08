@@ -7,7 +7,7 @@ import { findConflictingCategoryBanner, type ExistingBanner } from "@/lib/banner
 import { uploadImageToCloudflare } from "@/lib/cloudflare-images";
 
 const BannerSchema = z.object({
-  type: z.enum(["principal", "mini", "categoria"]),
+  type: z.enum(["principal", "mini", "categoria", "duplo"]),
   channel: z.enum(["mypetbrasil", "distribuidora"]),
   categoryId: z.string().uuid().nullable(),
   linkUrl: z.string().nullable(),
