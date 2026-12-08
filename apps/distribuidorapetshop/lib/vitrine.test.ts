@@ -58,9 +58,17 @@ describe("montarItens", () => {
     expect(itens).toEqual([]);
   });
 
-  it("estoque zero marca indisponível; estoque nulo conta como disponível", () => {
+  it("estoque zero ou nulo marca indisponível", () => {
     const itens = montarItens([linha({ id: "a", name: "A", stock_qty: 0 }), linha({ id: "b", name: "B", stock_qty: null })], []);
-    expect(itens.map((i) => [i.id, i.emEstoque])).toEqual([["a", false], ["b", true]]);
+    expect(itens.map((i) => [i.id, i.emEstoque])).toEqual([["a", false], ["b", false]]);
+  });
+
+  it("variação com estoque nulo não deixa o produto-pai em estoque", () => {
+    const [item] = montarItens(
+      [linha({ id: "pai", product_role: "parent", product_channel_prices: [] })],
+      [variante("pai", 30, null), variante("pai", 40, 0)],
+    );
+    expect(item.emEstoque).toBe(false);
   });
 
   it("produto-pai usa a variação mais barata e fica disponível se alguma tiver estoque", () => {

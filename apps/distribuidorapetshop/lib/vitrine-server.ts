@@ -12,7 +12,8 @@ const PAGINA = 1000;
 const LOTE_PAIS = 100;
 
 /**
- * Todos os produtos vendáveis da loja, numa consulta só (são centenas, não milhares).
+ * Todos os produtos vendáveis da loja, carregados de uma vez (páginas de 1000 linhas;
+ * hoje são centenas, mas a paginação cobre o crescimento).
  * Erro de banco lança exceção: assim o resultado ruim não fica no cache.
  */
 export async function getVitrine(): Promise<ItemVitrine[]> {
@@ -31,6 +32,7 @@ export async function getVitrine(): Promise<ItemVitrine[]> {
       .eq("product_channel_links.channel", CANAL)
       .eq("product_channel_prices.channel", CANAL)
       .order("name", { ascending: true })
+      .order("id", { ascending: true })
       .range(de, de + PAGINA - 1);
     if (error) throw new Error(`[vitrine] produtos: ${error.message}`);
     const lote = (data ?? []) as unknown as LinhaProduto[];
@@ -41,16 +43,23 @@ export async function getVitrine(): Promise<ItemVitrine[]> {
   const pais = linhas.filter((l) => l.product_role === "parent").map((l) => l.id);
   const variantes: LinhaVariante[] = [];
   for (let i = 0; i < pais.length; i += LOTE_PAIS) {
-    const { data, error } = await supabase
-      .from("products")
-      .select(SELECT_VARIANTES)
-      .eq("status", "active")
-      .eq("product_role", "variant")
-      .in("parent_product_id", pais.slice(i, i + LOTE_PAIS))
-      .eq("product_channel_links.channel", CANAL)
-      .eq("product_channel_prices.channel", CANAL);
-    if (error) throw new Error(`[vitrine] variações: ${error.message}`);
-    variantes.push(...((data ?? []) as unknown as LinhaVariante[]));
+    const idsPais = pais.slice(i, i + LOTE_PAIS);
+    for (let de = 0; ; de += PAGINA) {
+      const { data, error } = await supabase
+        .from("products")
+        .select(SELECT_VARIANTES)
+        .eq("status", "active")
+        .eq("product_role", "variant")
+        .in("parent_product_id", idsPais)
+        .eq("product_channel_links.channel", CANAL)
+        .eq("product_channel_prices.channel", CANAL)
+        .order("id", { ascending: true })
+        .range(de, de + PAGINA - 1);
+      if (error) throw new Error(`[vitrine] variações: ${error.message}`);
+      const lote = (data ?? []) as unknown as LinhaVariante[];
+      variantes.push(...lote);
+      if (lote.length < PAGINA) break;
+    }
   }
 
   return montarItens(linhas, variantes);

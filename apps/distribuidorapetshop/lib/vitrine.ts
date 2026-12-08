@@ -45,8 +45,8 @@ export type ItemVitrine = {
 type Resumo = { preco: number; precoDe: number | null; emEstoque: boolean };
 
 const vinculo = (v: LinhaProduto["product_channel_links"]): Vinculo | null => (Array.isArray(v) ? (v[0] ?? null) : v);
-// Estoque nulo (não controlado) conta como disponível; só 0 ou negativo é indisponível.
-const disponivel = (qty: number | null) => qty === null || inStockFromQty(qty) === true;
+// Mesma regra do core e do checkout: estoque nulo, zero ou negativo é indisponível.
+const disponivel = (qty: number | null) => inStockFromQty(qty) !== false;
 
 /** Por produto-pai: a variação mais barata com preço (e o "de" dela) e se alguma tem estoque. */
 export function resumirVariantes(variantes: LinhaVariante[]): Map<string, Resumo> {
