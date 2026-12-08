@@ -6,7 +6,7 @@ import { canonicalUrl, faqPageJsonLd, jsonLdScript } from "@mypet/core/seo";
 import { clientConfig } from "@/client.config";
 import { caminhoAte, idsDaSubarvore, noPorSlug } from "@/lib/categorias";
 import { getArvoreLoja } from "@/lib/categorias-server";
-import type { Filtros } from "@/lib/listagem";
+import { aplicarFiltros, ordenar, paginar, type Filtros } from "@/lib/listagem";
 import { canonicalDaListagem, robotsDaListagem, urlCategoria } from "@/lib/seo-loja";
 import { TEXTOS_CATEGORIAS } from "@/lib/textos-categorias";
 import { getVitrine } from "@/lib/vitrine-server";
@@ -27,12 +27,17 @@ async function bannerDaCategoria(categoriaId: string) {
 }
 
 export async function metadataCategoria(slug: string, f: Filtros): Promise<Metadata> {
-  const no = noPorSlug(await getArvoreLoja(), slug);
-  if (!no) return { title: "Página não encontrada" };
+  const [itens, arvore] = await Promise.all([getVitrine(), getArvoreLoja()]);
+  const no = noPorSlug(arvore, slug);
+  if (!no) notFound();
+  const ids = new Set(idsDaSubarvore(no));
+  const base = itens.filter((i) => i.categoriaId !== null && ids.has(i.categoriaId));
+  // Página fora do intervalo: o canonical aponta para a última página real.
+  const { pagina } = paginar(ordenar(aplicarFiltros(base, f), f.ordem), f.pagina);
   return {
     title: `${no.nome} para revenda`,
     description: intro(no.nome, no.qtd),
-    alternates: { canonical: canonicalUrl(clientConfig.domain, canonicalDaListagem(urlCategoria(slug), f)) },
+    alternates: { canonical: canonicalUrl(clientConfig.domain, canonicalDaListagem(urlCategoria(slug), { ...f, pagina })) },
     robots: robotsDaListagem(f),
   };
 }

@@ -10,7 +10,7 @@ type Props = { params: Promise<{ caminho: string[] }>; searchParams: Promise<Par
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const rota = resolverCaminho((await params).caminho);
   if (rota.tipo === "categoria") return metadataCategoria(rota.slug, lerFiltros(await searchParams));
-  return { title: "Página não encontrada" };
+  notFound();
 }
 
 export default function Pagina(props: Props) {

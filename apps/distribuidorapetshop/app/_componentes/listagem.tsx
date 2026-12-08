@@ -9,6 +9,7 @@ import { Breadcrumb } from "./breadcrumb";
 import { CardProduto } from "./card-produto";
 import { Filtros } from "./filtros";
 import { Gaveta } from "./gaveta";
+import { Ordenar } from "./ordenar";
 
 export type ListagemProps = {
   titulo: string;
@@ -61,10 +62,7 @@ export function Listagem({ titulo, intro, base, extra, itensBase, filtros: f, ca
             <p className="text-sm text-texto-suave">{pag.total} {pag.total === 1 ? "produto" : "produtos"}</p>
             <div className="ml-auto flex w-full gap-2 sm:w-auto">
               <Gaveta rotulo="Filtrar">{filtrosUi}</Gaveta>
-              <details className="relative flex-1 sm:flex-none">
-                <summary className="flex h-10 cursor-pointer list-none items-center justify-center rounded-full border border-marca px-4 text-sm font-semibold text-marca">
-                  Ordenar: {ordemAtual.rotulo}
-                </summary>
+              <Ordenar rotulo={`Ordenar: ${ordemAtual.rotulo}`}>
                 <ul className="absolute right-0 z-30 mt-1 w-52 rounded-lg bg-white py-1 shadow-lg">
                   {ORDENS.map((o) => (
                     <li key={o.id}>
@@ -72,7 +70,7 @@ export function Listagem({ titulo, intro, base, extra, itensBase, filtros: f, ca
                     </li>
                   ))}
                 </ul>
-              </details>
+              </Ordenar>
             </div>
           </div>
 

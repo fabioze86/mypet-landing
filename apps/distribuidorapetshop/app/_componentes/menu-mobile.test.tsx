@@ -87,3 +87,10 @@ describe("MenuMobile", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+describe("MenuMobile no shell estático", () => {
+  it("renderiza o botão de abrir sem depender de Suspense externo", () => {
+    render(<MenuMobile arvore={ARVORE} />);
+    expect(screen.getByRole("button", { name: "Abrir menu de departamentos" })).toBeInTheDocument();
+  });
+});
