@@ -290,3 +290,29 @@ describe("faqPageJsonLd", () => {
     });
   });
 });
+
+describe("opts.path", () => {
+  const simples = {
+    id: "p1", name: "Peitoral Seda", brand: "Distribuidora", description: null, img: "https://img.test/p1.jpg",
+    productRole: "simple" as const, variants: [], sku: "PS1", salePrice: 29.9, stockQty: 3, slug: "peitoral-seda",
+  };
+
+  it("productJsonLd usa o caminho informado", () => {
+    const ld = productJsonLd(simples, "www.distribuidorapetshop.com.br", { offers: true, path: "/peitoral-seda/p" });
+    expect(ld?.url).toBe("https://www.distribuidorapetshop.com.br/peitoral-seda/p");
+  });
+
+  it("productGroupJsonLd usa o caminho nas variações", () => {
+    const pai = {
+      ...simples, productRole: "parent" as const,
+      variants: [{ id: "v1", name: "Peitoral Seda P", sku: "PS1P", barcode: null, img: "https://img.test/v1.jpg", axis: [{ eixo: "Tamanho", valor: "P" }], salePrice: 29.9, priceLabel: "R$ 29,90", stockQty: 2 }],
+    };
+    const ld = productGroupJsonLd(pai, "www.distribuidorapetshop.com.br", { path: "/peitoral-seda/p" });
+    expect(ld?.url).toBe("https://www.distribuidorapetshop.com.br/peitoral-seda/p");
+    expect(ld?.hasVariant[0].url).toBe("https://www.distribuidorapetshop.com.br/peitoral-seda/p?variante=v1");
+  });
+
+  it("sem path, mantém /produtos/<slug>", () => {
+    expect(productJsonLd(simples, "www.azpetshop.com.br")?.url).toBe("https://www.azpetshop.com.br/produtos/peitoral-seda");
+  });
+});

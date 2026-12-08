@@ -29,7 +29,12 @@ function absoluteImageUrl(domain: string, img: string): string {
 /** Política de devolução da loja, publicada em cada oferta (Google Merchant pede). */
 export type ReturnPolicy = { days: number };
 
-export type ProductJsonLdOpts = { offers?: boolean; returnPolicy?: ReturnPolicy };
+export type ProductJsonLdOpts = {
+  offers?: boolean;
+  returnPolicy?: ReturnPolicy;
+  /** Caminho da página do produto (ex.: "/peitoral-seda/p"). Ausente = /produtos/<slug ou id>. */
+  path?: string;
+};
 
 function returnPolicyLd(policy: ReturnPolicy | undefined) {
   if (!policy) return {};
@@ -90,7 +95,7 @@ export function productGroupJsonLd(
   if (product.productRole !== "parent" || product.variants.length === 0) return null;
 
   const variesBy = [...new Set(product.variants.flatMap((v) => v.axis.map((a) => a.eixo)))];
-  const productUrl = canonicalUrl(domain, `/produtos/${product.slug || product.id}`);
+  const productUrl = canonicalUrl(domain, opts?.path ?? `/produtos/${product.slug || product.id}`);
 
   return {
     "@context": "https://schema.org",
@@ -120,7 +125,7 @@ export function productJsonLd(
   opts?: ProductJsonLdOpts,
 ) {
   if (product.productRole === "parent") return null;
-  const url = canonicalUrl(domain, `/produtos/${product.slug || product.id}`);
+  const url = canonicalUrl(domain, opts?.path ?? `/produtos/${product.slug || product.id}`);
   const price = hasSellablePrice(product.salePrice) ? product.salePrice : null;
   const offers = opts?.offers && price !== null
     ? offerLd(price, product.stockQty, url, opts.returnPolicy)
