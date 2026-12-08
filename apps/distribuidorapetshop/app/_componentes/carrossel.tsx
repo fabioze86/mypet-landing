@@ -21,6 +21,11 @@ export function Carrossel({
   const trilho = useRef<HTMLDivElement>(null);
   const [pagina, setPagina] = useState(0);
   const [paginas, setPaginas] = useState(1);
+  const [mouseSobre, setMouseSobre] = useState(false);
+  const [focoDentro, setFocoDentro] = useState(false);
+  const pausado = mouseSobre || focoDentro;
+  const paginaRef = useRef(0);
+  paginaRef.current = pagina;
 
   const medir = useCallback(() => {
     const el = trilho.current;
@@ -53,13 +58,24 @@ export function Carrossel({
 
   useEffect(() => {
     if (!autoplayMs || paginas < 2) return;
+    if (pausado) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const t = window.setInterval(() => ir(pagina + 1), autoplayMs);
+    const t = window.setInterval(() => ir(paginaRef.current + 1), autoplayMs);
     return () => window.clearInterval(t);
-  }, [autoplayMs, paginas, pagina, ir]);
+  }, [autoplayMs, paginas, pausado, ir]);
 
   return (
-    <section aria-roledescription="carrossel" aria-label={rotulo} className="relative">
+    <section
+      aria-roledescription="carrossel"
+      aria-label={rotulo}
+      className="relative"
+      onMouseEnter={() => setMouseSobre(true)}
+      onMouseLeave={() => setMouseSobre(false)}
+      onFocus={() => setFocoDentro(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocoDentro(false);
+      }}
+    >
       <div ref={trilho} className="sem-barra flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth">
         {Children.map(children, (filho) => (
           <div className={`shrink-0 snap-start ${itemClassName}`}>{filho}</div>
