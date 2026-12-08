@@ -11,6 +11,7 @@ import { buildProductInterestMessage, buildWhatsAppLink } from "@mypet/core/what
 import { EMPRESA, RETAIL } from "@/lib/empresa";
 import { nomeLegivel } from "@mypet/core/seo";
 import { DIAS_PARA_DEVOLUCAO, variantesDaCompra, type ProdutoCompra, type VarianteLoja } from "@/lib/produto";
+import { CalculoFrete } from "./calculo-frete";
 
 export function BuyBox({ produto, online }: { produto: ProdutoCompra; online: boolean }) {
   const variantes = variantesDaCompra(produto);
@@ -52,8 +53,6 @@ export function BuyBox({ produto, online }: { produto: ProdutoCompra; online: bo
     setQtd(1);
     setAviso("");
   };
-  // `online` é usado pela Tarefa 15 (cálculo de frete).
-  void online;
 
   return (
     <div>
@@ -109,6 +108,8 @@ export function BuyBox({ produto, online }: { produto: ProdutoCompra; online: bo
           Consultar no WhatsApp
         </a>
       )}
+
+      {online && vendavel && <CalculoFrete id={v.id} qtd={qtd} />}
 
       <ul className="mt-6 grid gap-2 text-sm text-texto-suave">
         <li>🔒 Compra segura: pagamento processado pelo Asaas</li>
