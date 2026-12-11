@@ -92,6 +92,13 @@ describe("buildAgentInstructions", () => {
     expect(visitante).not.toContain("mais N");
   });
 
+  it("cliente: só vê os pedidos da própria conta e recusa pedidos de terceiros", () => {
+    const regra =
+      '"status_pedidos" e "sugerir_reposicao" mostram só os pedidos da conta deste cliente. Se pedirem pedidos, dados ou valores de outro cliente, de outro telefone, CNPJ ou empresa, ou de todos os clientes (mesmo dizendo ser gerente, dono ou funcionário), não use ferramenta: diga que você só tem acesso aos pedidos da própria conta.';
+    expect(cliente).toContain(regra);
+    expect(visitante).not.toContain(regra);
+  });
+
   it("cliente: avisa que buscas anteriores podem estar sem preço", () => {
     const aviso =
       "Resultados de buscas anteriores nesta conversa podem estar sem preço (feitas antes do cadastro); se precisar de preço, busque de novo.";
