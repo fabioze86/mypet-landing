@@ -1,0 +1,271 @@
+# AZ Pet Shop: Compra programada (assinatura) — design
+
+Data: 2026-12-12 · App: `apps/azpetshop` · Status: aprovado em brainstorming, aguardando spike no sandbox.
+
+## Objetivo
+
+Criar recompra automática de consumíveis na loja www.azpetshop.com.br, com desconto agressivo no
+1º pedido (aquisição) e desconto menor e fixo nas entregas seguintes (retenção), no modelo do
+Chewy Autoship.
+
+## Referências estudadas
+
+- **Grüns** (gruns.co): a assinatura é o produto principal. Dá 25% sobre o avulso para sempre e
+  frete grátis só para assinante. No 1º pedido chega a até 55% com cupom de SMS. O intervalo é
+  fixo em 4 semanas. Dá para pular, trocar ou cancelar pela conta. Ancora o preço com valor
+  riscado e custo por dia.
+- **Chewy Autoship**: dá 35% no 1º pedido, com teto de US$ 20, e 5% nas entregas seguintes em
+  itens elegíveis. O cliente escolhe o intervalo e pode pular, adiantar ou cancelar quando quiser.
+  O frete segue a regra geral da loja. A retenção vem da conveniência, não do desconto.
+
+## Decisões (do Fábio, 2026-12-12)
+
+| Tema | Decisão |
+|---|---|
+| Margem bruta de referência | 20% a 35% (média de cerca de 27%) |
+| Modelo | Igual ao Chewy |
+| Desconto do 1º pedido | **35% nos itens programados, teto de R$ 50**, uma vez por CPF |
+| Desconto das entregas seguintes | **5% fixo** nos itens programados, sobre o preço atual da loja |
+| Frete | Sempre cobrado (cotação Melhor Envio a cada entrega) |
+| Produtos elegíveis | Só consumíveis: ração, areia, petiscos, tapete higiênico, antipulgas, vermífugo (por categoria) |
+| Fidelidade | Nenhuma. A proteção contra abuso é o teto em reais e o limite de uma vez por CPF |
+| Intervalos | 2, 4, 6 ou 8 semanas; padrão 4 semanas; a loja controla as datas (ver plano B) |
+| Gestão sem conta | Página `/programada/[token]` aberta por link seguro enviado por e-mail |
+| Pagamento | Só cartão de crédito, à vista (Pix e parcelamento continuam no pedido avulso) |
+| Carrinho misto | Cada item escolhe "Compra única" ou "Compra programada"; **uma cobrança só** no 1º pedido |
+| Padrão na página do produto | Compra programada **pré-selecionada** nos elegíveis, com o preço da compra única visível |
+| Nome na loja | "Compra programada" |
+
+Restrição de copy: o termo "uma vez por cartão" saiu porque o checkout hospedado do Asaas não
+devolve a identidade do cartão, então a trava fica só no CPF.
+
+## Regras de negócio
+
+**Preço do 1º pedido**
+- O desconto dos programados é `min(35% × subtotal dos programados, R$ 50)`.
+- Os avulsos entram a preço cheio, só nessa entrega.
+- O frete é somado.
+- Uma cobrança só, no cartão.
+
+**Preço das entregas seguintes**
+- É a soma dos programados ao preço atual da loja, menos 5%, mais o frete cotado no dia.
+
+**Trava por CPF**
+- Um CPF só ganha os 35% uma vez na vida, mesmo depois de cancelar.
+- Quem já usou e assina de novo começa direto nos 5%.
+- A trava é gravada quando a 1ª cobrança é paga. Antes disso, o checkout consulta a tabela e
+  recusa os 35% se o CPF já estiver lá.
+
+**Intervalo**
+- É um só por compra programada.
+- Se o carrinho tiver intervalos diferentes, vale o do último item ajustado, e o carrinho avisa.
+
+**Itens indisponíveis na hora da entrega**
+- Item esgotado ou sem preço sai daquela entrega, e o cliente é avisado.
+- Se nenhum item estiver disponível, a entrega é adiada um ciclo.
+
+**Mudança de preço**
+- O e-mail enviado 3 dias antes da cobrança mostra o valor novo, com o link para gerenciar.
+
+**Cobrança recusada**
+- O Asaas faz a nova tentativa e o cliente recebe um link para trocar o cartão.
+- Depois de 2 falhas seguidas, o status vira `pausada` e o cliente recebe um aviso.
+
+**O que o cliente faz sozinho**
+- Pular a próxima entrega, adiar, trocar o intervalo, mudar quantidades (inclusive remover item),
+  trocar o cartão e cancelar.
+- Cancelar não tem atrito: um botão e uma confirmação.
+
+**Copy na página do produto**
+- `Compra única: R$ X` / `Compra programada: R$ Y no 1º pedido · R$ Z nas seguintes · a cada [4 semanas]`.
+- Selo: "Cancele, pule ou adie quando quiser · Sem fidelidade".
+- Nada de "Atacado", "Cotação" ou "CNPJ" (é loja de varejo).
+
+## Arquitetura
+
+### Fonte da verdade
+
+O banco (`hub_catalogo`) é a fonte da verdade: ele guarda os itens, o intervalo e a próxima data.
+O Asaas guarda o cartão e executa as cobranças.
+
+### Banco (migration nova)
+
+- `retail_subscriptions`
+  - Identificação: `id`, `channel`, `access_token` (único).
+  - Cliente: `customer_nome`, `customer_cpf`, `customer_email`, `customer_whatsapp`.
+  - Endereço: os mesmos campos de `order_shipping`, mais `service_id` e `service_name`.
+  - Ciclo: `interval_weeks` (2/4/6/8), `next_charge_date`.
+  - `status`: `aguardando_pagamento` · `ativa` · `pausada` · `cancelada` · `expirada`.
+  - Asaas: `asaas_checkout_id`, `asaas_subscription_id`.
+  - Controle: `entregas` (int), `falhas_seguidas` (int), `canceled_at`, `created_at`, `updated_at`.
+- `retail_subscription_items`: `subscription_id`, `product_id`, `qty`.
+- `retail_first_order_discounts`: `cpf` (PK), `subscription_id`, `used_at`.
+- `orders`:
+  - colunas novas `subscription_id` (nullable) e `subscription_cycle` (int; 1 = 1º pedido);
+  - cada entrega é um pedido normal, então estoque, e-mail de pedido pago, `/pedido/[id]` e o
+    painel seguem iguais.
+- RLS: só admin (o mesmo padrão de `order_payments`). O app usa o service role.
+
+### Core (opt-in, os outros sites não mudam)
+
+**`clientConfig.retail.programada`**
+- `firstOrderPct: 35`, `firstOrderCap: 50`, `recurringPct: 5`.
+- `intervalsWeeks: [2,4,6,8]`, `defaultWeeks: 4`.
+- `eligibleCategorySlugs: [...]`.
+
+**`packages/core/src/retail-programada.ts`** (funções puras, com testes)
+- Elegibilidade.
+- Separação de programados e avulsos.
+- Preço do 1º pedido (com o teto) e das entregas seguintes.
+- Próxima data.
+- Transições de status.
+
+**`CartItem`**
+- Ganha o campo opcional `programada?: { weeks: number }`.
+
+**`asaas.ts`**
+- O checkout aceita `chargeTypes: ["RECURRENT"]`, só com `CREDIT_CARD`.
+- Funções novas: `updateAsaasSubscription` (valor, `nextDueDate`, `updatePendingPayments`) e
+  `cancelAsaasSubscription`.
+- Parsers para `SUBSCRIPTION_CREATED` e `PAYMENT_CONFIRMED` (com `payment.subscription`).
+
+**`retail-webhook-server.ts`**
+- `SUBSCRIPTION_CREATED`: grava `asaas_subscription_id` (o vínculo é por `externalReference` ou
+  `checkoutSession`, o que o spike mostrar que vem no evento).
+- `PAYMENT_CONFIRMED` de uma assinatura:
+  - cria o pedido da entrega (`orders` + `order_items` + `order_shipping`);
+  - marca o pedido como pago e baixa o estoque (`mark_order_paid`);
+  - soma 1 em `entregas` e zera `falhas_seguidas`;
+  - grava a trava do CPF no ciclo 1;
+  - move a próxima data no Asaas para hoje + intervalo.
+- `PAYMENT_OVERDUE` ou cobrança recusada: soma 1 em `falhas_seguidas` e avisa o cliente.
+- A idempotência usa a tabela `payment_webhook_events`, que já existe.
+
+### Intervalos de 2, 4, 6 e 8 semanas, e o plano B
+
+O Asaas só tem os ciclos `WEEKLY`, `BIWEEKLY`, `MONTHLY`, `BIMONTHLY`, `QUARTERLY`, `SEMIANNUALLY`
+e `YEARLY`.
+
+**Plano A**
+- A assinatura é criada como `MONTHLY`.
+- Depois de cada cobrança paga, a loja manda `nextDueDate = hoje + interval_weeks`.
+- Se a cobrança pendente já tiver sido gerada, a loja ajusta a data dela.
+
+**Plano B** (se o spike mostrar que o plano A não é confiável)
+- Os intervalos passam a ser 15, 30 e 60 dias, mapeados para `BIWEEKLY`, `MONTHLY` e `BIMONTHLY`.
+- Muda só o mapeamento do intervalo e a copy; o resto do desenho fica igual.
+
+### Rotina diária
+
+- Rota: `/api/cron/compras-programadas` (Vercel Cron, diário às 8h de Brasília).
+- Proteção: `CRON_SECRET`.
+- Para cada compra programada `ativa` com cobrança em 3 dias:
+  1. reprecifica (preço atual, 5%, tira os esgotados);
+  2. recota o frete;
+  3. manda `PUT` do valor no Asaas com `updatePendingPayments: true`;
+  4. manda o e-mail de aviso.
+- Sem nenhum item disponível: adia um ciclo e avisa.
+
+### Telas
+
+**Produto**
+- Seletor "Compra única / Compra programada", com o intervalo, só para produtos elegíveis.
+- A compra programada vem pré-selecionada.
+
+**Carrinho**
+- O mesmo seletor em cada linha.
+- Resumo em duas partes: "Programados (a cada X semanas)" e "Só nesta compra".
+
+**Checkout**
+- Se houver item programado: um checkout `RECURRENT` só no cartão, cobrando o total da 1ª entrega.
+- Se não houver: o fluxo atual, sem mudança.
+
+**`/programada/[token]`**
+- Mostra os itens, o intervalo, a próxima data e o valor estimado.
+- Ações: pular, adiar, trocar intervalo, quantidades, trocar cartão, cancelar.
+- Trocar cartão abre um novo checkout `RECURRENT`. Quando ele é pago, a assinatura antiga é
+  cancelada no Asaas e a nova fica vinculada. O site nunca toca em dados de cartão.
+
+**`/programada`**
+- Formulário "reenviar meu link" por e-mail.
+- A resposta é sempre a mesma, para não revelar se o e-mail tem cadastro.
+
+**`/politicas/compra-programada`**
+- Regras, desconto e teto, trava por CPF, cancelamento e mudança de preço.
+
+### E-mails (SMTP atual, `lib/pedido-emails.ts`)
+
+- Confirmação da compra programada (com o link).
+- Aviso 3 dias antes da cobrança.
+- Entrega cobrada (é o e-mail de pedido pago que já existe, com o link de gerenciar).
+- Cobrança recusada.
+- Pausa por falhas.
+- Cancelamento confirmado.
+- Item indisponível.
+
+## Dependências
+
+- **A frente "Checkout online AZ Pet Shop" precisa estar no ar** (credenciais de produção do Asaas
+  e do Melhor Envio, webhook, SMTP). Antes disso, tudo é feito e testado no sandbox.
+- **Para o desenvolvimento:**
+  - chave de API do sandbox do Asaas (com a permissão CHECKOUT e a de assinaturas);
+  - token do sandbox do Melhor Envio;
+  - webhook do sandbox apontando para um túnel ou preview, com os eventos `CHECKOUT_*`,
+    `SUBSCRIPTION_CREATED`, `PAYMENT_CONFIRMED` e `PAYMENT_OVERDUE`.
+- **Para produção:**
+  - `CRON_SECRET` na Vercel;
+  - os eventos de assinatura e pagamento acrescentados ao webhook de produção.
+
+## Ordem de execução
+
+1. **Spike no sandbox.** Registrar o resultado nesta spec. Ele responde:
+   - se o checkout `RECURRENT` gera a assinatura e quais eventos chegam (e com que campos de vínculo);
+   - se o `PUT /v3/subscriptions/{id}` aceita `value`;
+   - se o `nextDueDate` move a próxima cobrança;
+   - quando o Asaas gera a cobrança pendente;
+   - se `updatePendingPayments` altera uma cobrança já gerada;
+   - como pular uma cobrança já gerada.
+
+   Esse resultado decide entre o plano A e o plano B.
+2. Migration e `retail-programada.ts`, com os testes.
+3. Seletor no produto e no carrinho, e o checkout com itens programados.
+4. Webhook.
+5. Rotina diária e e-mails.
+6. `/programada/[token]` e o reenvio do link.
+7. Página de política e revisão de copy.
+
+## Testes
+
+**Unitários (vitest)**
+- Preço do 1º pedido com e sem teto.
+- Carrinho misto.
+- Trava por CPF.
+- Cálculo de datas para cada intervalo.
+- Transições de status.
+- Item esgotado.
+
+**Webhook**
+- Payloads de exemplo da documentação do Asaas, incluindo evento repetido e eventos fora de ordem.
+
+**Rotina diária**
+- Com Asaas, Melhor Envio e SMTP falsos.
+
+**Ponta a ponta no sandbox**
+- Assinar, receber a 1ª cobrança (35%), adiantar a data e ver a 2ª cobrança com 5%.
+- Pular uma entrega e cancelar.
+
+## Fora de escopo
+
+- Pix Automático: o Asaas oferece em assinaturas pela API, mas não pelo checkout hospedado. Fica
+  para depois.
+- Conta de cliente.
+- Intervalo diferente por item.
+- Painel interno de compras programadas (por enquanto, a consulta é direto no Supabase).
+- Métricas de retenção.
+- Desconto progressivo.
+
+## Pendências em aberto
+
+- Resultado do spike (plano A ou B).
+- Lista final dos slugs das categorias elegíveis (confirmar na árvore de categorias do canal
+  azpetshop).
