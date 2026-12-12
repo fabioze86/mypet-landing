@@ -14,10 +14,6 @@ export const metadata = pageMetadata(page);
 
 const SECTION_TITLE = "text-2xl font-bold text-ink md:text-3xl";
 const TEXT = "mt-4 max-w-3xl text-lg leading-relaxed text-ink-soft";
-const LINK = "font-medium text-accent underline underline-offset-2";
-
-// Link oficial confirmado na documentação de desenvolvedores da Amazon (URLs do Vendor Central).
-const VENDOR_CENTRAL_URL = "https://vendorcentral.amazon.com.br";
 
 const COMPARISON: [string, string, string][] = [
   ["Quem vende ao consumidor", "A Amazon", "A sua empresa"],
@@ -100,8 +96,13 @@ export default function VendorCentralPage() {
       <p className="mt-6 text-sm font-semibold uppercase tracking-wide text-accent">Amazon · Vendor (1P)</p>
       <h1 className="mt-2 max-w-4xl text-4xl font-extrabold leading-tight text-ink md:text-5xl">{page.h1}</h1>
       <p className="mt-6 max-w-3xl text-lg leading-relaxed text-ink-soft">
-        Amazon Vendor Central no Brasil é o painel de quem vende <strong>para</strong> a Amazon como fornecedor (1P): a
-        Amazon compra o seu produto por pedido de compra e revende ao consumidor. Nós operamos uma marca própria como
+        Pouca gente no Brasil sabe, mas a Amazon, diferentemente do Mercado Livre, tem um programa de fornecedores
+        para compra direta de mercadorias. Funciona como com qualquer fornecedor tradicional: pedido de compra,
+        faturamento, agendamento de entrega e pagamento faturado. Geralmente com prazos extensos, como todo grande
+        varejista costuma negociar.
+      </p>
+      <p className="mt-4 max-w-3xl text-lg leading-relaxed text-ink-soft">
+        Nós operamos uma marca própria como
         Vendor e ajudamos indústrias e marcas a decidir se esse modelo compensa — e a tocar o dia a dia dele sem perder
         margem.
       </p>
@@ -110,8 +111,16 @@ export default function VendorCentralPage() {
       <section className="mt-16">
         <h2 className={SECTION_TITLE}>Vendor Central ou Seller Central: a diferença que importa</h2>
         <p className={TEXT}>
-          Vendor vende <em>para</em> a Amazon; Seller vende <em>na</em> Amazon. Vendor troca controle de preço por volume
-          e simplicidade de varejo. Seller troca mais trabalho operacional por controle e margem por unidade.
+          Esse programa é o Vendor Central, e a grande diferença para o modelo que a maioria conhece, o Seller, está em
+          quem define o preço. Como Seller, a empresa cria o anúncio, define e monitora seus preços e é responsável pela
+          escolha da modalidade de entrega e até pelo acompanhamento do pedido. Como Vendor, o fornecedor fatura para a
+          Amazon, que vai definir o preço pelo qual o produto será vendido ao consumidor final na plataforma.
+        </p>
+        <p className={TEXT}>
+          Embora o fornecedor não tenha tanto controle sobre o preço que a Amazon vai oferecer ao consumidor final, e as
+          negociações e os descontos possam ser agressivos para atender à política da Amazon, ele pode ganhar em volume e
+          em uma relação comercial mais simples: atende um ou poucos pedidos maiores, em vez de dezenas ou até milhares
+          de pedidos individuais, como acontece no Seller.
         </p>
         <div className="mt-6 overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
@@ -138,12 +147,8 @@ export default function VendorCentralPage() {
       <section className="mt-16">
         <h2 className={SECTION_TITLE}>Como ser fornecedor da Amazon</h2>
         <p className={TEXT}>
-          O acesso ao Vendor Central é por convite da equipe de compras da Amazon; não há cadastro aberto como no Seller
-          Central. Quem já tem conta entra pelo{" "}
-          <a href={VENDOR_CENTRAL_URL} className={LINK} rel="noopener" target="_blank">
-            Vendor Central oficial
-          </a>
-          . <MarkedText text="[CONFERIR: regra atual de convite para fornecedores no Brasil]" />
+          Para ter acesso ao Vendor Central, não existe um formulário aberto ao público. É preciso ser convidado pela
+          equipe de compras da Amazon.
         </p>
         <p className={TEXT}>
           <MarkedText text="Na prática, o que pesa para o convite é ter marca, catálogo organizado e produto com demanda comprovada — muitas vezes construída antes como Seller. [PREENCHER: como a My Pet chegou ao Vendor]" />
