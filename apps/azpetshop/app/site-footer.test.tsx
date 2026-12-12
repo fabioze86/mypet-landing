@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { formatCnpj, formatWhatsapp } from "@mypet/core/br-validation";
 import { EMPRESA } from "@/lib/empresa";
 import { POLITICAS } from "@/lib/politicas";
+import { checkoutOptions } from "@mypet/core/features";
+import { clientConfig } from "@/client.config";
 import { SiteFooter } from "./site-footer";
 
 describe("SiteFooter", () => {
@@ -28,10 +30,15 @@ describe("SiteFooter", () => {
     }
   });
 
-  it("mostra as formas de pagamento", () => {
+  // Pix e cartão só aparecem com o checkout online ligado (o Merchant Center confere a promessa).
+  it("mostra as formas de pagamento conforme o checkout do site", () => {
     render(<SiteFooter />);
-    expect(screen.getByText(/Pix/)).toBeInTheDocument();
-    expect(screen.getByText(/cartão de crédito/i)).toBeInTheDocument();
+    if (checkoutOptions(clientConfig.features).online) {
+      expect(screen.getByText(/Pix e cartão de crédito/)).toBeInTheDocument();
+    } else {
+      expect(screen.queryByText(/Pix/)).not.toBeInTheDocument();
+      expect(screen.getByText(/combinadas pelo WhatsApp/)).toBeInTheDocument();
+    }
   });
 
   it("linka o blog", () => {

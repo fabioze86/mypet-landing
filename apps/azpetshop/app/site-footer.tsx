@@ -4,6 +4,7 @@ import { clientConfig } from "@/client.config";
 import { EMPRESA, enderecoEmLinha } from "@/lib/empresa";
 import { POLITICAS } from "@/lib/politicas";
 import { BLOG_HREF } from "@/lib/blog-origin";
+import { checkoutOptions } from "@mypet/core/features";
 
 const { palette: PALETTE } = clientConfig;
 const muted = "rgba(255,255,255,0.72)";
@@ -72,7 +73,9 @@ export function SiteFooter() {
         <div>
           <b style={{ fontSize: 14 }}>Pagamento</b>
           <p style={{ color: muted, fontSize: 13, lineHeight: 1.6, marginTop: 8 }}>
-            Pix e cartão de crédito em até {clientConfig.retail?.installments.max ?? 1}x sem juros, em ambiente seguro.
+            {checkoutOptions(clientConfig.features).online
+              ? `Pix e cartão de crédito em até ${clientConfig.retail?.installments.max ?? 1}x sem juros, em ambiente seguro.`
+              : "Formas de pagamento combinadas pelo WhatsApp ao fechar o pedido."}
           </p>
         </div>
       </div>

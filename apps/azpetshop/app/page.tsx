@@ -9,10 +9,13 @@ import { getMenuCategorias } from "@/lib/arvore-server";
 import { RepetirPedido } from "./repetir-pedido";
 import { clientConfig } from "@/client.config";
 import { canonicalUrl } from "@mypet/core/seo";
+import { checkoutOptions } from "@mypet/core/features";
 
 const { palette: PALETTE } = clientConfig;
 // Acento pontual (selos/etiquetas) fora do token set do core — uso local, só na home.
 const LIME = "#C6F135";
+// Frases de pagamento no site só valem com o checkout online ligado (o Merchant Center confere).
+const PAGA_NO_SITE = checkoutOptions(clientConfig.features).online;
 
 export async function generateMetadata() {
   return {
@@ -78,7 +81,7 @@ function Hero() {
           <Link href="/categoria/areia-para-gato" className="blob-card bc2"><span className="blob-emoji">🐱</span><b>Areia para gato</b><span>mandioca, sílica e mais</span></Link>
           <Link href="/categoria/passeio" className="blob-card bc3"><span className="blob-emoji">🦮</span><b>Coleiras e peitorais</b><span>e guias para o passeio</span></Link>
           <Link href="/categoria/camas" className="blob-card bc4"><span className="blob-emoji">🛏️</span><b>Camas</b><span>caminhas e mantas</span></Link>
-          <div className="sticker">bipou, chegou! 🚀</div>
+          <div className="sticker">entrega em todo o Brasil 🚚</div>
         </div>
       </div>
     </section>
@@ -106,8 +109,12 @@ function QuoteCta() {
 
 function TrustRow() {
   const items = [
-    ["🚚", "Entrega para todo o Brasil", "Frete e prazo calculados pelo CEP antes de pagar."],
-    ["💳", "Pagamento seguro", "Pix ou cartão de crédito parcelado sem juros."],
+    PAGA_NO_SITE
+      ? ["🚚", "Entrega para todo o Brasil", "Frete e prazo calculados pelo CEP antes de pagar."]
+      : ["🚚", "Entrega para todo o Brasil", "Frete e prazo informados pelo WhatsApp antes de fechar o pedido."],
+    PAGA_NO_SITE
+      ? ["💳", "Pagamento seguro", "Pix ou cartão de crédito parcelado sem juros."]
+      : ["🧾", "Pedido sem criar conta", "Monte o carrinho e envie a lista pelo WhatsApp."],
     ["💬", "Atendimento humano", "Tire dúvidas pelo WhatsApp com o nosso time."],
     ["🛡️", "7 dias para desistir", "Troca e devolução conforme o Código de Defesa do Consumidor."],
   ];

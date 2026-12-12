@@ -262,6 +262,19 @@ Fase 1 entregue e enviada para a `main` (`f4c7d99..853bc57`). Itens abaixo ficam
 - [ ] **Versão do Listmonk:** o envio usa `subscriber_mode: "external"` (Listmonk ≥ 5); versões antigas exigem o cliente cadastrado.
 - [ ] Remover a função `decrement_order_stock` (sem uso) numa migration futura.
 
+### Fase 3 — feed (registrado em 2026-12-12)
+- [x] Feed `GET /feeds/google.xml` (`apps/azpetshop/app/feeds/google.xml/route.ts`, lógica em
+  `apps/azpetshop/lib/feed-google.ts`, consulta em `lib/feed-google-server.ts`). Cache de horas com a tag `catalog`.
+  Conferido com dados reais: 353 itens; preço e disponibilidade batem com o JSON-LD da página.
+- [x] De-para fixo categoria do hub (+ nome) → taxonomia Google (IDs conferidos na lista oficial pt-BR).
+- [x] GTIN só sai com dígito verificador válido; marca genérica não sai; sem os dois, `identifier_exists=no`.
+- [x] Frases de pagamento online (home, rodapé, descrição da PDP) só aparecem com `checkout` online ligado;
+  selo "bipou, chegou!" trocado por "entrega em todo o Brasil".
+- [ ] **Decisão do dono:** categorias `veterinaria-*` (antiparasitários, vermífugos, medicamentos; 22 itens) estão
+  fora do feed (`FORA_DO_FEED`) por risco na política de medicamentos do Merchant Center. Colar elizabetano entra.
+- [ ] Eventos GA4 de e-commerce e conversão no Google Ads (só importam para anúncios pagos).
+- [ ] Passos manuais do Merchant Center (checklist acima), depois do checkout online ligado.
+
 ### Menores (quando conveniente)
 - [ ] Ano do copyright fixo (`ANO_COPYRIGHT = 2026` em `app/site-footer.tsx`): atualizar a cada ano.
 - [ ] Rodapé não fica preso ao fim da tela em páginas curtas.

@@ -11,6 +11,7 @@ import { SiteNav } from "@mypet/core/components/site-nav";
 import { BLOG_HREF } from "@/lib/blog-origin";
 import { SearchBar } from "@mypet/core/components/search-bar";
 import { inStockFromQty } from "@mypet/core/retail";
+import { checkoutOptions } from "@mypet/core/features";
 import { ProductVariantPanel } from "@mypet/core/components/product-variant-panel";
 import {
   canonicalUrl,
@@ -54,7 +55,9 @@ export async function generateMetadata({
   const preco = product.salePrice ? ` por ${formatBRL(product.salePrice)}` : "";
   const desc = metaDescription(
     product.channelMetaDescription ?? product.channelDescription ?? product.description,
-    `Compre ${nome} na ${clientConfig.name}${preco}. Pague com Pix ou cartão em até 6x sem juros.`,
+    checkoutOptions(clientConfig.features).online
+      ? `Compre ${nome} na ${clientConfig.name}${preco}. Pague com Pix ou cartão em até 6x sem juros.`
+      : `Compre ${nome} na ${clientConfig.name}${preco}. Entrega para todo o Brasil.`,
   );
   return {
     title: `${nome} — ${clientConfig.name}`,

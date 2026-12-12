@@ -53,12 +53,17 @@ function returnPolicyLd(policy: ReturnPolicy | undefined) {
 // Valores do cadastro que não são marca: publicar como Brand confunde Google e IA.
 const MARCAS_GENERICAS = new Set(["marca propria", "sem marca", "generico", "generica", "diversos", "outros"]);
 
-function brandLd(brand: string | null) {
+/** A marca do cadastro, ou null quando vazia ou gen\u00e9rica ("Marca pr\u00f3pria", "Diversos"...). Mesma regra no JSON-LD e no feed. */
+export function marcaPublicavel(brand: string | null | undefined): string | null {
   const nome = brand?.trim();
-  if (!nome) return {};
+  if (!nome) return null;
   const chave = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  if (MARCAS_GENERICAS.has(chave)) return {};
-  return { brand: { "@type": "Brand", name: nome } };
+  return MARCAS_GENERICAS.has(chave) ? null : nome;
+}
+
+function brandLd(brand: string | null) {
+  const nome = marcaPublicavel(brand);
+  return nome ? { brand: { "@type": "Brand", name: nome } } : {};
 }
 
 function offerLd(
