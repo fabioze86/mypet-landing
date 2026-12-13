@@ -25,7 +25,7 @@ export type PdpProduct = {
   stockQty?: number | null;
 };
 
-export function ProductVariantPanel({ product }: { product: PdpProduct }) {
+export function ProductVariantPanel({ product, programavel }: { product: PdpProduct; programavel?: boolean }) {
   const variants = product.variants.length > 0 ? product.variants : [toSelfVariant(product)];
 
   return (
@@ -38,9 +38,9 @@ export function ProductVariantPanel({ product }: { product: PdpProduct }) {
         }
       `}</style>
       <Suspense
-        fallback={<PurchaseGrid product={product} selected={variants[0]} onSelect={() => {}} />}
+        fallback={<PurchaseGrid product={product} selected={variants[0]} onSelect={() => {}} programavel={programavel} />}
       >
-        <ProductVariantPanelInner product={product} variants={variants} />
+        <ProductVariantPanelInner product={product} variants={variants} programavel={programavel} />
       </Suspense>
     </>
   );
@@ -49,12 +49,14 @@ export function ProductVariantPanel({ product }: { product: PdpProduct }) {
 function ProductVariantPanelInner({
   product,
   variants,
+  programavel,
 }: {
   product: PdpProduct;
   variants: ProductVariant[];
+  programavel?: boolean;
 }) {
   const { selected, select } = useSelectedVariant(variants);
-  return <PurchaseGrid product={product} selected={selected} onSelect={select} />;
+  return <PurchaseGrid product={product} selected={selected} onSelect={select} programavel={programavel} />;
 }
 
 function toSelfVariant(product: PdpProduct): ProductVariant {
@@ -74,10 +76,12 @@ function PurchaseGrid({
   product,
   selected,
   onSelect,
+  programavel,
 }: {
   product: PdpProduct;
   selected: ProductVariant;
   onSelect: (id: string) => void;
+  programavel?: boolean;
 }) {
   const { palette: PALETTE, features, priceEyebrow, retail } = useClientConfig();
   const hasVariants = product.variants.length > 0;
@@ -167,6 +171,7 @@ function PurchaseGrid({
                   salePrice={unitPrice ?? null}
                   priceLabel={priceLabel ?? null}
                   inStock={inStockFromQty(stockQty)}
+                  programavel={programavel}
                 />
               ) : (
                 <>

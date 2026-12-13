@@ -60,4 +60,5 @@ export function enderecoEmLinha(e: Empresa["endereco"]): string {
 export const RETAIL: RetailConfig = {
   installments: { max: 6, minInstallment: 30 },
   consultWhatsApp: EMPRESA.whatsapp,
+  programada: { firstOrderPct: 0.35, firstOrderCap: 50, recurringPct: 0.05, intervalsWeeks: [2, 4, 6, 8], defaultWeeks: 4 },
 };

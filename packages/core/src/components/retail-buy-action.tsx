@@ -3,7 +3,9 @@
 import { useClientConfig } from "../theme";
 import { hasSellablePrice, installmentLabel, type RetailConfig } from "../retail";
 import { buildProductInterestMessage, buildWhatsAppLink } from "../whatsapp";
+import { checkoutOptions } from "../features";
 import { AddToCartControl } from "./add-to-cart-control";
+import { ProgramadaSelector } from "./programada-selector";
 import type { CartItem } from "../cart";
 
 /** Preço + parcelamento + ação do modo varejo: "Comprar" ou consulta no WhatsApp (sem preço / esgotado). */
@@ -14,6 +16,7 @@ export function RetailBuyAction({
   priceLabel,
   inStock,
   size,
+  programavel,
 }: {
   retail: RetailConfig;
   product: Omit<CartItem, "qty">;
@@ -22,8 +25,10 @@ export function RetailBuyAction({
   /** `undefined` = estoque não informado; tratado como disponível. */
   inStock?: boolean;
   size: "card" | "pdp";
+  /** Produto elegível à compra programada (só vale na página do produto, com checkout online). */
+  programavel?: boolean;
 }) {
-  const { palette } = useClientConfig();
+  const { palette, features } = useClientConfig();
   const pdp = size === "pdp";
   const soldOut = inStock === false;
   const hasPrice = hasSellablePrice(salePrice);
@@ -48,9 +53,13 @@ export function RetailBuyAction({
         </div>
       )}
       {hasPrice && !soldOut ? (
-        <div style={{ marginTop: pdp ? 16 : 8 }}>
-          <AddToCartControl product={product} compact={!pdp} label="Comprar" />
-        </div>
+        pdp && programavel && retail.programada && checkoutOptions(features).online ? (
+          <ProgramadaSelector product={product} unitPrice={salePrice} cfg={retail.programada} />
+        ) : (
+          <div style={{ marginTop: pdp ? 16 : 8 }}>
+            <AddToCartControl product={product} compact={!pdp} label="Comprar" />
+          </div>
+        )
       ) : (
         <a
           href={consultHref}

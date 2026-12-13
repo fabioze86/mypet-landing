@@ -13,6 +13,7 @@ import { SearchBar } from "@mypet/core/components/search-bar";
 import { inStockFromQty } from "@mypet/core/retail";
 import { checkoutOptions } from "@mypet/core/features";
 import { ProductVariantPanel } from "@mypet/core/components/product-variant-panel";
+import { ehProgramavel } from "@/lib/programada";
 import {
   canonicalUrl,
   metaDescription,
@@ -166,7 +167,7 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
       </div>
       )}
 
-      <ProductVariantPanel product={product} />
+      <ProductVariantPanel product={product} programavel={ehProgramavel(product)} />
 
       {no?.unidade && <TamanhoDoPacote nome={product.name} preco={product.salePrice} unidade={no.unidade} />}
 
