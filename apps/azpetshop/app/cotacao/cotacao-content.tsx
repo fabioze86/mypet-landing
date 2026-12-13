@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useCart } from "@mypet/core/components/cart-provider";
+import { programadaWeeks } from "@mypet/core/cart";
+import { intervalLabel, type ProgramadaConfig } from "@mypet/core/retail-programada";
 import { buildRetailQuoteMessage, buildWhatsAppLink } from "@mypet/core/whatsapp";
 import type { Palette } from "@mypet/core/theme";
 import { finalizeQuote } from "./actions";
@@ -11,8 +13,10 @@ import { RepetirPedido } from "../repetir-pedido";
 
 const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "";
 
-export function CotacaoContent({ palette: PALETTE, checkout }: { palette: Palette; checkout: { online: boolean; whatsapp: boolean } }) {
-  const { cart, removeItem, updateQty, clear } = useCart();
+export function CotacaoContent({ palette: PALETTE, checkout, programada: programadaProp }: { palette: Palette; checkout: { online: boolean; whatsapp: boolean }; programada: ProgramadaConfig | null }) {
+  // Compra programada só existe com pagamento online.
+  const programada = checkout.online ? programadaProp : null;
+  const { cart, removeItem, updateQty, setProgramada, clear } = useCart();
   const [nome, setNome] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -44,6 +48,9 @@ export function CotacaoContent({ palette: PALETTE, checkout }: { palette: Palett
       </div>
     );
   }
+
+  const weeks = programada ? programadaWeeks(cart) : null;
+  const temProgramada = weeks !== null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,6 +86,19 @@ export function CotacaoContent({ palette: PALETTE, checkout }: { palette: Palett
             <div style={{ flex: 1, minWidth: 0 }}>
               <p style={{ fontSize: 14, fontWeight: 700, color: PALETTE.navy, lineHeight: 1.3 }}>{item.name}</p>
               {item.sku && <p style={{ fontSize: 11, color: PALETTE.gray400 }}>SKU: {item.sku}</p>}
+              {programada && item.programavel && !item.campaignId && (
+                <select
+                  aria-label={`Entrega de ${item.name}`}
+                  value={item.programada ? String(item.programada.weeks) : "unica"}
+                  onChange={(e) => setProgramada(item.id, e.target.value === "unica" ? null : Number(e.target.value))}
+                  style={{ marginTop: 6, padding: "4px 8px", borderRadius: 8, border: `1px solid ${PALETTE.gray200}`, fontSize: 12 }}
+                >
+                  <option value="unica">Compra única</option>
+                  {programada.intervalsWeeks.map((w) => (
+                    <option key={w} value={String(w)}>{`Programada: ${intervalLabel(w)}`}</option>
+                  ))}
+                </select>
+              )}
             </div>
             <div style={{ display: "flex", alignItems: "center", border: `1.5px solid ${PALETTE.gray200}`, borderRadius: 8 }}>
               <button type="button" onClick={() => updateQty(item.id, item.qty - 1)} aria-label="Diminuir quantidade" style={{ width: 28, height: 28, border: "none", background: "transparent", cursor: "pointer", fontSize: 16, color: PALETTE.gray600 }}>−</button>
@@ -90,16 +110,34 @@ export function CotacaoContent({ palette: PALETTE, checkout }: { palette: Palett
         ))}
       </div>
 
+      {temProgramada && programada && (
+        <div style={{ background: PALETTE.pinkLight, border: `1px solid ${PALETTE.pink}`, borderRadius: 16, padding: 16, marginBottom: 24, fontSize: 14, color: PALETTE.navy }}>
+          <b>Compra programada {intervalLabel(weeks)}</b>
+          <p style={{ marginTop: 4 }}>
+            {Math.round(programada.firstOrderPct * 100)}% de desconto no 1º pedido (até R$ {programada.firstOrderCap}) e{" "}
+            {Math.round(programada.recurringPct * 100)}% nas entregas seguintes, nos itens programados. Itens de compra única vão só nesta entrega.
+          </p>
+          <p style={{ marginTop: 4 }}>Pagamento no cartão de crédito. Cancele, pule ou adie quando quiser.</p>
+        </div>
+      )}
+
       {checkout.online && (
         <div style={{ background: PALETTE.white, border: `1px solid ${PALETTE.gray200}`, borderRadius: 16, padding: 20, marginBottom: 24, display: "grid", gap: 8 }}>
           <Link href="/checkout" className="cta-primary" style={{ textDecoration: "none", textAlign: "center", padding: "14px 22px", fontSize: 16 }}>
             Pagar agora
           </Link>
-          <p style={{ fontSize: 13, color: PALETTE.gray600, textAlign: "center" }}>Pix ou cartão, com frete calculado pelo CEP.</p>
+          <p style={{ fontSize: 13, color: PALETTE.gray600, textAlign: "center" }}>
+            {temProgramada ? "Cartão de crédito, com frete calculado pelo CEP." : "Pix ou cartão, com frete calculado pelo CEP."}
+          </p>
         </div>
       )}
 
-      {checkout.whatsapp && (
+      {checkout.whatsapp && temProgramada && (
+        <p style={{ fontSize: 13, color: PALETTE.gray600, textAlign: "center" }}>
+          A compra programada é só no pagamento online. Para finalizar pelo WhatsApp, troque os itens para compra única.
+        </p>
+      )}
+      {checkout.whatsapp && !temProgramada && (
         <>
       {checkout.online && <p style={{ fontSize: 14, fontWeight: 800, color: PALETTE.navy, marginBottom: 8 }}>Prefere finalizar pelo WhatsApp?</p>}
       <form onSubmit={handleSubmit} style={{ background: PALETTE.white, border: `1px solid ${PALETTE.gray200}`, borderRadius: 16, padding: 24 }}>
