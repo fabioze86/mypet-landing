@@ -1,7 +1,7 @@
 import { formatCnpj, formatWhatsapp } from "@mypet/core/br-validation";
 import { EMPRESA, enderecoEmLinha } from "./empresa";
 
-export type PoliticaSlug = "troca-e-devolucao" | "privacidade" | "entrega" | "pagamento";
+export type PoliticaSlug = "troca-e-devolucao" | "privacidade" | "entrega" | "pagamento" | "compra-programada";
 
 export type Politica = {
   slug: PoliticaSlug;
@@ -132,6 +132,52 @@ export const POLITICAS: Politica[] = [
         titulo: "Finalizar pelo WhatsApp",
         paragrafos: [
           "Se preferir, você pode finalizar o pedido pelo WhatsApp: nossa equipe confirma os itens, o frete e o prazo e envia o link de pagamento.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "compra-programada",
+    titulo: "Compra programada",
+    resumo: "Como funcionam as entregas automáticas, os descontos e o cancelamento.",
+    secoes: [
+      {
+        titulo: "Como funciona",
+        paragrafos: [
+          "Na compra programada você escolhe os produtos e de quanto em quanto tempo quer recebê-los: a cada 2, 4, 6 ou 8 semanas. Cada entrega é cobrada automaticamente no cartão de crédito informado, que é o único meio de pagamento aceito, e o pedido é enviado em seguida.",
+          "Só produtos de consumo recorrente podem ser programados. A opção aparece na página de cada produto elegível.",
+        ],
+      },
+      {
+        titulo: "Descontos",
+        paragrafos: [
+          "No primeiro pedido da compra programada, os itens programados têm 35% de desconto, limitado a R$ 50. Esse desconto vale uma vez por CPF, mesmo que você cancele e programe de novo mais tarde.",
+          "Nas entregas seguintes, os itens programados têm 5% de desconto sobre o preço da loja no dia da cobrança. O frete é cobrado em todas as entregas.",
+        ],
+      },
+      {
+        titulo: "Aviso antes de cada cobrança",
+        paragrafos: [
+          "Três dias antes de cada cobrança enviamos um e-mail com os itens, o valor e o link para gerenciar. Se um preço mudar, o valor novo aparece nesse e-mail. Item sem estoque fica de fora daquela entrega.",
+        ],
+      },
+      {
+        titulo: "Pular, alterar ou cancelar",
+        paragrafos: [
+          "Não há fidelidade. Pelo link enviado por e-mail, sem precisar de conta, você pode pular ou adiar uma entrega, mudar a frequência, trocar o cartão e cancelar a qualquer momento, sem custo. Pular, adiar, mudar a frequência e cancelar valem até 1 dia antes da cobrança; as quantidades podem ser mudadas até 3 dias antes.",
+          `Perdeu o link? Fale com a gente ${contato}.`,
+        ],
+      },
+      {
+        titulo: "Cobrança recusada",
+        paragrafos: [
+          "Se o cartão recusar a cobrança, avisamos por e-mail. Depois de duas recusas seguidas, a compra programada é pausada até você informar um cartão novo.",
+        ],
+      },
+      {
+        titulo: "Trocas e arrependimento",
+        paragrafos: [
+          "Cada entrega é um pedido comum e segue a política de Trocas e devoluções, inclusive o direito de arrependimento de 7 dias.",
         ],
       },
     ],

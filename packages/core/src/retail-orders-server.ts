@@ -10,6 +10,7 @@ export type RetailOrderView = {
   customerEmail: string;
   customerWhatsapp: string;
   subtotal: number;
+  discount: number;
   shippingPrice: number;
   total: number;
   items: { name: string; qty: number; unitPrice: number }[];
@@ -22,7 +23,7 @@ export type RetailOrderView = {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SELECT =
-  "id, number, status, created_at, access_token, customer_name, customer_email, customer_whatsapp, subtotal, shipping_price, total, " +
+  "id, number, status, created_at, access_token, customer_name, customer_email, customer_whatsapp, subtotal, discount, shipping_price, total, " +
   "order_items(product_name_snapshot, qty, unit_price), " +
   "order_shipping(cep, logradouro, numero, complemento, bairro, cidade, uf, service_name, delivery_days, tracking_code), " +
   "order_payments(checkout_url)";
@@ -58,6 +59,7 @@ export async function getRetailOrderById(
     customerEmail: (r.customer_email as string) ?? "",
     customerWhatsapp: (r.customer_whatsapp as string) ?? "",
     subtotal: num(r.subtotal),
+    discount: num(r.discount),
     shippingPrice: num(r.shipping_price),
     total: num(r.total),
     items: ((r.order_items as { product_name_snapshot: string; qty: number; unit_price: unknown }[]) ?? []).map((i) => ({

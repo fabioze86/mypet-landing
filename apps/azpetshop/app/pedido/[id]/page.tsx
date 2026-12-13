@@ -56,6 +56,9 @@ async function PedidoConteudo({ params, searchParams }: PedidoProps) {
               <span>{i.qty}x {i.name}</span><span>{formatBRL(i.unitPrice * i.qty)}</span>
             </div>
           ))}
+          {order.discount > 0 && (
+            <div style={{ display: "flex", justifyContent: "space-between" }}><span>Desconto compra programada</span><span>− {formatBRL(order.discount)}</span></div>
+          )}
           <div style={{ display: "flex", justifyContent: "space-between" }}><span>Frete</span><span>{formatBRL(order.shippingPrice)}</span></div>
           <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 900 }}><span>Total</span><span>{formatBRL(order.total)}</span></div>
         </section>

@@ -57,6 +57,7 @@ export function emailPedidoPagoEquipe(p: PedidoParaEmail) {
       `Pedido ${p.number} com pagamento confirmado.`,
       "",
       itensEmTexto(p),
+      ...(p.discount ? [`Desconto compra programada: − ${formatBRL(p.discount)}`] : []),
       `Frete (${p.serviceName}): ${formatBRL(p.shippingPrice)}`,
       `Total: ${formatBRL(p.total)}`,
       "",
@@ -77,6 +78,7 @@ export function emailPedidoPagoCliente(p: PedidoParaEmail) {
       `Confirmamos o pagamento do seu pedido ${p.number} na ${EMPRESA.nomeFantasia}.`,
       "",
       itensEmTexto(p),
+      ...(p.discount ? [`Desconto compra programada: − ${formatBRL(p.discount)}`] : []),
       `Frete (${p.serviceName}): ${formatBRL(p.shippingPrice)}`,
       `Total: ${formatBRL(p.total)}`,
       "",
@@ -114,6 +116,7 @@ export function pedidoParaEmail(order: RetailOrderView, siteUrl: string, token: 
     customerWhatsapp: order.customerWhatsapp,
     total: order.total,
     shippingPrice: order.shippingPrice,
+    discount: order.discount,
     items: order.items,
     address: order.shipping
       ? { cep: order.shipping.cep, logradouro: order.shipping.logradouro, numero: order.shipping.numero, complemento: order.shipping.complemento, bairro: order.shipping.bairro, cidade: order.shipping.cidade, uf: order.shipping.uf }

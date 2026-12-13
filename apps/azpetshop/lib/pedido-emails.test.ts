@@ -31,6 +31,13 @@ describe("e-mails de pedido", () => {
     expect(text).toContain(pedido.orderUrl);
   });
 
+  it("mostra o desconto da compra programada quando houver", () => {
+    const m = emailPedidoPagoCliente({ ...pedido, discount: 35 });
+    expect(m.text).toMatch(/Desconto compra programada: − R\$\s*35,00/);
+    expect(emailPedidoPagoEquipe({ ...pedido, discount: 35 }).text).toContain("Desconto compra programada");
+    expect(emailPedidoPagoCliente(pedido).text).not.toContain("Desconto compra programada");
+  });
+
   it("avisarPedidoPago manda para equipe e cliente e não lança se um falhar", async () => {
     const erro = vi.spyOn(console, "error").mockImplementation(() => {});
     const mailer = vi.fn().mockRejectedValueOnce(new Error("smtp")).mockResolvedValueOnce(undefined);
@@ -49,7 +56,7 @@ describe("pedidoParaEmail", () => {
   const order: RetailOrderView = {
     id: "o1", number: 1042, status: "pago", createdAt: "2026-11-01T12:00:00Z",
     customerName: "Maria Souza", customerEmail: "maria@exemplo.com", customerWhatsapp: "5511988887777",
-    subtotal: 50, shippingPrice: 20, total: 70,
+    subtotal: 50, discount: 0, shippingPrice: 20, total: 70,
     items: [{ name: "Shampoo", qty: 2, unitPrice: 25 }],
     shipping: { cep: "20040002", logradouro: "Rua A", numero: "10", complemento: null, bairro: "Centro", cidade: "Rio", uf: "RJ", serviceName: "Correios PAC", deliveryDays: 7, trackingCode: null },
     paymentUrl: null,

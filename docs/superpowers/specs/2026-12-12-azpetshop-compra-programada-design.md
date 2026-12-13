@@ -269,3 +269,37 @@ e `YEARLY`.
 - Resultado do spike (plano A ou B).
 - Lista final dos slugs das categorias elegíveis (confirmar na árvore de categorias do canal
   azpetshop).
+
+## Implementação
+
+Entregue em 2026-12-13, direto na `main`, construída sobre o plano A (2/4/6/8 semanas, a loja move o `nextDueDate`).
+
+Commits (`git log --oneline 68c6ab5..HEAD`, mais o deste registro):
+
+```
+c21a3c4 fix(azpetshop): token fora do GA, cancelamento seguro, janela de quantidade, troca de cartão única e limite de reenvio
+280a460 feat(azpetshop): página para gerenciar a compra programada e reenvio do link
+3314316 fix(azpetshop): rotina da compra programada com janela de retry, aviso que falha libera a entrega e auth antes do env
+cef46d0 feat(azpetshop): rotina diária reprecifica e avisa 3 dias antes da cobrança programada
+b9209f9 fix(core): troca de cartão em assinatura cancelada, trava do 1º pedido no reenvio e aviso de cobrança sem entrega
+6eba885 fix(core): webhook da compra programada retoma entrega parcial e protege falhas e cancelamentos
+c77c6c5 feat(azpetshop): webhook da compra programada cria o pedido de cada entrega
+894b986 feat(azpetshop): checkout da compra programada com checkout recorrente do Asaas
+35eaae0 feat(azpetshop): compra programada por linha no carrinho
+14e7f33 feat(azpetshop): seletor de compra programada na página dos consumíveis
+baa58b7 feat(core): linha programável e intervalo único da compra programada no carrinho
+8e18548 feat(core): checkout recorrente, assinatura e parser de eventos do Asaas
+f23990a feat(db): tabelas da compra programada e colunas de assinatura em orders
+a201992 feat(core): regras puras da compra programada (desconto, teto, intervalos, datas)
+(este commit) feat(azpetshop): política e desconto da compra programada no pedido; registro da entrega
+```
+
+Pendente antes de ir para produção:
+
+- **Spike e teste no sandbox.** A Task 1 (spike do Asaas, que decide entre o plano A e o plano B de 15/30/60 dias) e o teste ponta a ponta da Task 12 seguem pendentes. Precisam da chave do sandbox do Asaas e do token do sandbox do Melhor Envio.
+- **Migration.** Aplicar `supabase/migrations/20261212120000_retail_programada.sql` no `hub_catalogo` antes do deploy. O código lê colunas acrescentadas nas revisões: `last_failed_payment_id`, `replacement_started_at` e `link_sent_at`.
+- **`CRON_SECRET`** configurado na Vercel.
+- **Eventos do webhook do Asaas em produção:** SUBSCRIPTION_CREATED, PAYMENT_CONFIRMED, PAYMENT_OVERDUE, PAYMENT_CREDIT_CARD_CAPTURE_REFUSED, PAYMENT_REPROVED_BY_RISK_ANALYSIS, CHECKOUT_EXPIRED e CHECKOUT_CANCELED (o CHECKOUT_PAID já é tratado).
+- **Checkout em "ambos"**, que depende da frente "Checkout online AZ Pet Shop".
+
+Risco aceito: o mesmo CPF abrindo vários checkouts em paralelo antes de pagar pode receber os 35% mais de uma vez. O webhook registra um aviso (warning) quando isso acontece.

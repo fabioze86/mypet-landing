@@ -4,8 +4,8 @@ import { EMPRESA } from "./empresa";
 import { POLITICAS, getPolitica } from "./politicas";
 
 describe("POLITICAS", () => {
-  it("tem as 4 políticas exigidas, nesta ordem", () => {
-    expect(POLITICAS.map((p) => p.slug)).toEqual(["troca-e-devolucao", "privacidade", "entrega", "pagamento"]);
+  it("tem as 5 políticas exigidas, nesta ordem", () => {
+    expect(POLITICAS.map((p) => p.slug)).toEqual(["troca-e-devolucao", "privacidade", "entrega", "pagamento", "compra-programada"]);
   });
 
   it("toda política tem título, resumo e seções com texto", () => {
@@ -35,5 +35,14 @@ describe("POLITICAS", () => {
 
   it("getPolitica devolve undefined para slug desconhecido", () => {
     expect(getPolitica("nao-existe")).toBeUndefined();
+  });
+
+  it("tem a política da compra programada com teto, CPF e cancelamento", () => {
+    const p = getPolitica("compra-programada")!;
+    const texto = p.secoes.flatMap((s) => s.paragrafos).join(" ");
+    expect(texto).toContain("R$ 50");
+    expect(texto).toContain("uma vez por CPF");
+    expect(texto).toMatch(/cancelar a qualquer momento/i);
+    expect(texto).not.toMatch(/atacado|cotação|cnpj/i);
   });
 });
