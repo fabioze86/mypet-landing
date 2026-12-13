@@ -119,17 +119,26 @@ export function emailLinks(nome: string, links: { url: string; nextChargeDate: s
   };
 }
 
-/** Falha de envio é registrada e nunca derruba quem chamou. LGPD: o log leva só o rótulo. */
-export async function enviarProgramada(mailer: Mailer, to: string, msg: Msg, rotulo: string): Promise<void> {
+/**
+ * Falha de envio é registrada e nunca derruba quem chamou. LGPD: o log leva só o rótulo e o id da assinatura,
+ * nunca a mensagem do SMTP (que pode citar o e-mail do cliente).
+ */
+export async function enviarProgramada(mailer: Mailer, to: string, msg: Msg, rotulo: string, subscriptionId?: string): Promise<void> {
   try {
     await mailer({ to, subject: msg.subject, text: msg.text });
-  } catch (err) {
-    console.error(`[programada-emails] falha ao enviar (${rotulo}):`, (err as Error).message);
+  } catch {
+    console.error(`[programada-emails] falha ao enviar (${rotulo})${subscriptionId ? `: assinatura ${subscriptionId}` : ""}`);
   }
 }
 
-/** Aviso interno: cobrança paga sem pedido (nenhum item disponível). Só ids, nunca dados pessoais. */
-export function emailCobrancaSemEntrega(subscriptionId: string, paymentId: string): Msg {
+/** Aviso interno: cobrança paga sem pedido (nenhum item disponível, ou sem assinatura achada). Só ids, nunca dados pessoais. */
+export function emailCobrancaSemEntrega(subscriptionId: string, paymentId: string, motivo?: "sem_assinatura"): Msg {
+  if (motivo === "sem_assinatura") {
+    return {
+      subject: "Compra programada: pagamento sem assinatura encontrada",
+      text: `Chegou um pagamento da compra programada que não casou com nenhuma assinatura da loja. O webhook respondeu erro para o Asaas reenviar; se este aviso se repetir, conferir no painel do Asaas.\n\nReferência: ${subscriptionId}\nPagamento Asaas: ${paymentId}\n\nTratar manualmente (vincular, entregar ou estornar).`,
+    };
+  }
   return {
     subject: "Compra programada: cobrança paga sem entrega a criar",
     text: `Uma cobrança da compra programada foi paga, mas nenhum item da assinatura está disponível, então nenhum pedido foi criado.\n\nAssinatura: ${subscriptionId}\nPagamento Asaas: ${paymentId}\n\nTratar manualmente (entregar, trocar itens ou estornar).`,

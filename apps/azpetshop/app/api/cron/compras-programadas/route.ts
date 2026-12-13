@@ -50,7 +50,8 @@ export async function GET(request: Request) {
       try {
         await mailer({ to: n.sub.customer_email, subject: msg.subject, text: msg.text });
       } catch (err) {
-        console.error(`[programada-cron] falha ao enviar (${n.kind}):`, (err as Error).message);
+        // Sem a mensagem do erro: o texto do SMTP pode citar o e-mail do cliente (LGPD).
+        console.error(`[programada-cron] falha ao enviar (${n.kind}): assinatura ${n.sub.id}`);
         throw err;
       }
     },

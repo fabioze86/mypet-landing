@@ -39,22 +39,23 @@ export async function POST(request: Request) {
                   env.equipeEmail,
                 );
               }
-              if (cycle === 1) await enviarProgramada(mailer, sub.customer_email, emailProgramadaConfirmada(programadaParaEmail(sub, env.siteUrl)), "confirmacao");
-            } catch (err) {
-              console.error("[asaas-webhook] avisos da compra programada falharam:", (err as Error).message);
+              if (cycle === 1) await enviarProgramada(mailer, sub.customer_email, emailProgramadaConfirmada(programadaParaEmail(sub, env.siteUrl)), "confirmacao", sub.id);
+            } catch {
+              // Sem a mensagem do erro: o texto do SMTP pode citar o e-mail do cliente (LGPD).
+              console.error(`[asaas-webhook] avisos da compra programada falharam: assinatura ${sub.id}`);
             }
           });
         },
-        onUnfulfilledCharge: async ({ subscriptionId, paymentId }) => {
-          const m = emailCobrancaSemEntrega(subscriptionId, paymentId);
+        onUnfulfilledCharge: async ({ subscriptionId, paymentId, motivo }) => {
+          const m = emailCobrancaSemEntrega(subscriptionId, paymentId, motivo);
           await enviarProgramada(smtpMailer(), env.equipeEmail, m, "sem-entrega");
         },
         onPaymentFailed: async ({ sub, paused }) => {
           after(async () => {
             try {
-              await enviarProgramada(smtpMailer(), sub.customer_email, emailCobrancaRecusada(programadaParaEmail(sub, env.siteUrl), paused), "falha");
-            } catch (err) {
-              console.error("[asaas-webhook] aviso de falha da compra programada:", (err as Error).message);
+              await enviarProgramada(smtpMailer(), sub.customer_email, emailCobrancaRecusada(programadaParaEmail(sub, env.siteUrl), paused), "falha", sub.id);
+            } catch {
+              console.error(`[asaas-webhook] aviso de falha da compra programada: assinatura ${sub.id}`);
             }
           });
         },

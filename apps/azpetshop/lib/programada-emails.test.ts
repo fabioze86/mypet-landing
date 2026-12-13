@@ -48,6 +48,22 @@ describe("e-mails da compra programada", () => {
     expect(spy.mock.calls.flat().join(" ")).not.toContain("m@x.com");
     spy.mockRestore();
   });
+  it("I7: falha do SMTP loga só o rótulo e o id da assinatura, nunca a mensagem do erro", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await enviarProgramada(async () => { throw new Error("550 mailbox m@x.com unavailable"); }, "m@x.com", { subject: "s", text: "t" }, "aviso", "sub-1");
+    const log = spy.mock.calls.flat().join(" ");
+    expect(log).toContain("aviso");
+    expect(log).toContain("sub-1");
+    expect(log).not.toContain("m@x.com");
+    expect(log).not.toContain("550");
+    spy.mockRestore();
+  });
+  it("aviso interno de pagamento sem assinatura leva só os ids", () => {
+    const m = emailCobrancaSemEntrega("sub-1", "pay_1", "sem_assinatura");
+    expect(m.subject).toContain("sem assinatura");
+    expect(m.text).toContain("sub-1");
+    expect(m.text).toContain("pay_1");
+  });
   it("aviso interno de cobrança sem entrega leva só os ids", () => {
     const m = emailCobrancaSemEntrega("sub-1", "pay_1");
     expect(m.text).toContain("sub-1");

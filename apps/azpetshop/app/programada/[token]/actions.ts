@@ -32,9 +32,9 @@ export async function acaoProgramada(token: string, acao: Acao): Promise<{ ok: t
   if (!r.ok) return r;
   if (acao.tipo === "cancelar") {
     try {
-      await enviarProgramada(smtpMailer(), r.sub.customer_email, emailProgramadaCancelada(programadaParaEmail(r.sub, d.siteUrl)), "cancelamento");
-    } catch (err) {
-      console.error("[programada] aviso de cancelamento:", r.sub.id, (err as Error).message);
+      await enviarProgramada(smtpMailer(), r.sub.customer_email, emailProgramadaCancelada(programadaParaEmail(r.sub, d.siteUrl)), "cancelamento", r.sub.id);
+    } catch {
+      console.error("[programada] aviso de cancelamento não enviado:", r.sub.id);
     }
   }
   revalidatePath(`/programada/${token}`);
