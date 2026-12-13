@@ -301,9 +301,38 @@ Atenção: com `RETAIL.programada` ligado, o webhook do azpetshop consulta `reta
 Pendente antes de ir para produção:
 
 - **Spike e teste no sandbox.** A Task 1 (spike do Asaas, que decide entre o plano A e o plano B de 15/30/60 dias) e o teste ponta a ponta da Task 12 seguem pendentes. Precisam da chave do sandbox do Asaas e do token do sandbox do Melhor Envio.
-- **Migration.** Aplicar `supabase/migrations/20261212120000_retail_programada.sql` no `hub_catalogo` antes do deploy. O código lê colunas acrescentadas nas revisões: `last_failed_payment_id`, `replacement_started_at` e `link_sent_at`.
+- **Migration.** Aplicar `supabase/migrations/20261212120000_retail_programada.sql` no `hub_catalogo` antes do deploy. O código lê colunas acrescentadas nas revisões: `last_failed_payment_id`, `replacement_started_at`, `link_sent_at`, `replacement_delivery` e `asaas_sync_pending` (ver "Revisão final" abaixo).
 - **`CRON_SECRET`** configurado na Vercel.
 - **Eventos do webhook do Asaas em produção:** SUBSCRIPTION_CREATED, PAYMENT_CONFIRMED, PAYMENT_OVERDUE, PAYMENT_CREDIT_CARD_CAPTURE_REFUSED, PAYMENT_REPROVED_BY_RISK_ANALYSIS, CHECKOUT_EXPIRED e CHECKOUT_CANCELED (o CHECKOUT_PAID já é tratado).
 - **Checkout em "ambos"**, que depende da frente "Checkout online AZ Pet Shop".
 
 Risco aceito: o mesmo CPF abrindo vários checkouts em paralelo antes de pagar pode receber os 35% mais de uma vez. O webhook registra um aviso (warning) quando isso acontece.
+
+### Revisão final (2026-12-13)
+
+Correções da revisão do conjunto, antes do spike:
+
+- **Ações só depois do 1º pagamento.** Pular, adiar, intervalo, quantidade e troca de cartão exigem `entregas >= 1` (o CHECKOUT_PAID ativa a assinatura antes de o PAYMENT_CONFIRMED criar o pedido do ciclo 1). Cancelar continua como estava.
+- **Webhook pelo `externalReference`.** `prog:<id>` e `prog:<id>:troca` são lidos de assinatura e pagamento. Pagamento de assinatura desconhecida sem referência consulta `GET /v3/subscriptions/{id}` para ver se é nosso. Pagamento da compra programada que não casa com nada responde 500 (o Asaas reenvia) e avisa a equipe só com ids; eventos que não são da compra programada seguem para o fluxo avulso sem mudança.
+- **Troca de cartão em coluna própria** (`replacement_delivery`): não divide mais `pending_delivery` com a rotina diária; uma troca abandonada não trava a rotina. Quantidade fica bloqueada com troca aberta (menos de 2 h).
+- **Rotina diária** grava a entrega só se `next_charge_date` e `pending_delivery` não mudaram desde a leitura, e o PUT de valor não leva mais `nextDueDate`. Antes de tudo, reenvia a data das assinaturas com `asaas_sync_pending`.
+
+**(a) Conta Asaas compartilhada com a distribuidorapetshop.** O webhook da azpetshop recebe os eventos da conta inteira. Sem a migration, todo evento que passa pela compra programada responde 500, e o Asaas pode pausar a fila do webhook (o que trava também os eventos da distribuidorapetshop nessa URL). Por isso: **aplicar a migration antes de cadastrar ou ligar o webhook da azpetshop no Asaas.**
+
+**(b) Checklist do spike (cada item: passa / falha).**
+
+- [ ] O pagamento de uma assinatura traz `checkoutSession`? Traz `externalReference` (o da assinatura)?
+- [ ] `PUT /v3/subscriptions/{id}` com `nextDueDate` e `updatePendingPayments: true` move uma cobrança que o Asaas já gerou?
+- [ ] O Asaas tenta de novo, sozinho, uma cobrança de cartão recusada? Em quantos dias?
+- [ ] O `value` da assinatura muda por `PUT` (e vale para a cobrança pendente com `updatePendingPayments`)?
+
+**(c) Item em aberto I4 (depende do spike).** Uma cobrança recusada deixa a assinatura com `next_charge_date` no passado e `pending_delivery` velha. A rotina diária e as ações do cliente não mexem mais nela, e a próxima cobrança segue o calendário mensal do próprio Asaas. Corrigir depois que o spike confirmar como o Asaas retenta a cobrança recusada.
+
+**(d) Impacto do plano B.** São cerca de 10 a 12 pontos que usam `addWeeks(interval_weeks)`, mais copy e testes: perto de um dia de trabalho. Os dois planos dependem de o `PUT nextDueDate` mover uma cobrança pendente.
+
+**(e) Colunas novas na migration** (`supabase/migrations/20261212120000_retail_programada.sql`, ainda não aplicada, editada no lugar):
+
+- `retail_subscriptions.replacement_delivery jsonb`: entrega cobrada pelo checkout de troca de cartão.
+- `retail_subscriptions.asaas_sync_pending boolean not null default false`: o ajuste da próxima data no Asaas falhou depois de um pagamento; a rotina diária reenvia.
+- Índice único `orders (subscription_id, subscription_cycle) where subscription_id is not null` (substitui o índice simples por `subscription_id`).
+- Índice de e-mail simples em `customer_email` (antes `lower(customer_email)`); o e-mail já é gravado em minúsculas.
