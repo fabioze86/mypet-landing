@@ -152,20 +152,20 @@ export const POLITICAS: Politica[] = [
         titulo: "Descontos",
         paragrafos: [
           "No primeiro pedido da compra programada, os itens programados têm 35% de desconto, limitado a R$ 50. Esse desconto vale uma vez por CPF, mesmo que você cancele e programe de novo mais tarde.",
-          "Nas entregas seguintes, os itens programados têm 5% de desconto sobre o preço da loja no dia da cobrança. O frete é cobrado em todas as entregas.",
+          "Nas entregas seguintes, os itens programados têm 5% de desconto sobre o preço da loja na data do aviso. O frete é cobrado em todas as entregas.",
         ],
       },
       {
         titulo: "Aviso antes de cada cobrança",
         paragrafos: [
-          "Três dias antes de cada cobrança enviamos um e-mail com os itens, o valor e o link para gerenciar. Se um preço mudar, o valor novo aparece nesse e-mail. Item sem estoque fica de fora daquela entrega.",
+          "Três dias antes de cada cobrança enviamos um e-mail com os itens, o valor e o link para gerenciar. Se um preço mudar, o valor novo aparece nesse e-mail. Item sem estoque fica de fora daquela entrega. Se nenhum item estiver disponível, a entrega é adiada para o próximo intervalo e nada é cobrado.",
         ],
       },
       {
         titulo: "Pular, alterar ou cancelar",
         paragrafos: [
-          "Não há fidelidade. Pelo link enviado por e-mail, sem precisar de conta, você pode pular ou adiar uma entrega, mudar a frequência, trocar o cartão e cancelar a qualquer momento, sem custo. Pular, adiar, mudar a frequência e cancelar valem até 1 dia antes da cobrança; as quantidades podem ser mudadas até 3 dias antes.",
-          `Perdeu o link? Fale com a gente ${contato}.`,
+          "Não há fidelidade. Pelo link enviado por e-mail, sem precisar de conta, você pode pular ou adiar uma entrega, mudar a frequência, trocar o cartão e cancelar a qualquer momento, sem custo. Pular, adiar e mudar a frequência valem até 2 dias antes da cobrança; as quantidades podem ser mudadas até 4 dias antes.",
+          `Perdeu o link? Peça um novo em /programada, informando o e-mail da compra, ou fale com a gente ${contato}.`,
         ],
       },
       {

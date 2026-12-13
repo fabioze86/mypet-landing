@@ -294,6 +294,8 @@ a201992 feat(core): regras puras da compra programada (desconto, teto, intervalo
 (este commit) feat(azpetshop): política e desconto da compra programada no pedido; registro da entrega
 ```
 
+Ordem do deploy: aplicar a migration no `hub_catalogo` ANTES de dar push ou deploy deste código. O fallback em `retail-orders-server.ts` (retenta sem `discount` se a coluna não existir) protege só as páginas e e-mails de pedido; a compra programada em si precisa da migration.
+
 Pendente antes de ir para produção:
 
 - **Spike e teste no sandbox.** A Task 1 (spike do Asaas, que decide entre o plano A e o plano B de 15/30/60 dias) e o teste ponta a ponta da Task 12 seguem pendentes. Precisam da chave do sandbox do Asaas e do token do sandbox do Melhor Envio.

@@ -28,6 +28,9 @@ const SELECT =
   "order_shipping(cep, logradouro, numero, complemento, bairro, cidade, uf, service_name, delivery_days, tracking_code), " +
   "order_payments(checkout_url)";
 
+// Sem `discount` (migration da compra programada ainda não aplicada): usado só como retentativa.
+const SELECT_SEM_DISCOUNT = SELECT.replace(" discount,", "");
+
 const num = (v: unknown) => (v === null || v === undefined || v === "" ? 0 : Number(v));
 const one = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? v[0] ?? null : v ?? null);
 
@@ -43,7 +46,10 @@ export async function getRetailOrderById(
   id: string,
 ): Promise<(RetailOrderView & { accessToken: string | null }) | null> {
   if (!UUID_RE.test(id)) return null;
-  const { data, error } = await supabase.from("orders").select(SELECT).eq("id", id).maybeSingle();
+  let { data, error } = await supabase.from("orders").select(SELECT).eq("id", id).maybeSingle();
+  if (error && (error.code === "42703" || /discount/i.test(error.message ?? ""))) {
+    ({ data, error } = await supabase.from("orders").select(SELECT_SEM_DISCOUNT).eq("id", id).maybeSingle());
+  }
   if (error || !data) return null;
   const r = data as unknown as Record<string, unknown> & { access_token: string | null };
 

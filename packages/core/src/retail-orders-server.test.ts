@@ -13,6 +13,16 @@ const row = {
 };
 
 describe("getRetailOrder", () => {
+  it("sem a coluna discount (erro 42703), tenta de novo sem ela e usa desconto 0", async () => {
+    const { client, calls } = fakeSupabase({ orders: [{ error: { message: 'column "discount" does not exist', code: "42703" } }, { data: { ...row, discount: undefined } }] });
+    const order = await getRetailOrderById(client, ID);
+    expect(order).toMatchObject({ id: ID, total: 70, discount: 0 });
+    const selects = calls.filter((c) => c.method === "select").map((c) => String(c.args[0]));
+    expect(selects).toHaveLength(2);
+    expect(selects[0]).toContain("discount");
+    expect(selects[1]).not.toContain("discount");
+  });
+
   it("converte números e monta a visão do pedido quando o token bate", async () => {
     const { client } = fakeSupabase({ orders: [{ data: row }] });
     const order = await getRetailOrder(client, ID, "tok");
