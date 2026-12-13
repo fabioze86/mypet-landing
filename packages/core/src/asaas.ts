@@ -18,6 +18,31 @@ const ITEM_IMAGE =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 const ERRO_PAGAMENTO = "Não foi possível iniciar o pagamento. Tente novamente.";
 
+async function postCheckout(
+  cfg: AsaasConfig,
+  body: unknown,
+  fetchFn: typeof fetch,
+): Promise<{ ok: true; checkoutId: string; link: string } | { ok: false; error: string }> {
+  try {
+    const res = await fetchFn(`${cfg.baseUrl}/v3/checkouts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json", access_token: cfg.apiKey },
+      body: JSON.stringify(body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    const data = (await res.json().catch(() => ({}))) as { id?: string; link?: string };
+    if (!res.ok || !data.id || !data.link) {
+      console.error("[asaas] checkout não criado:", res.status, JSON.stringify(data).slice(0, 500));
+      return { ok: false, error: ERRO_PAGAMENTO };
+    }
+    return { ok: true, checkoutId: data.id, link: data.link };
+  } catch (err) {
+    console.error("[asaas] falha:", (err as Error).message);
+    return { ok: false, error: ERRO_PAGAMENTO };
+  }
+}
+
 export async function createAsaasCheckout(
   cfg: AsaasConfig,
   input: CreateCheckoutInput,
@@ -40,24 +65,7 @@ export async function createAsaasCheckout(
     },
   };
 
-  try {
-    const res = await fetchFn(`${cfg.baseUrl}/v3/checkouts`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json", access_token: cfg.apiKey },
-      body: JSON.stringify(body),
-      cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
-    });
-    const data = (await res.json().catch(() => ({}))) as { id?: string; link?: string };
-    if (!res.ok || !data.id || !data.link) {
-      console.error("[asaas] checkout não criado:", res.status, JSON.stringify(data).slice(0, 500));
-      return { ok: false, error: ERRO_PAGAMENTO };
-    }
-    return { ok: true, checkoutId: data.id, link: data.link };
-  } catch (err) {
-    console.error("[asaas] falha:", (err as Error).message);
-    return { ok: false, error: ERRO_PAGAMENTO };
-  }
+  return postCheckout(cfg, body, fetchFn);
 }
 
 export function isValidWebhookToken(cfg: AsaasConfig, header: string | null): boolean {
@@ -72,4 +80,128 @@ export function parseAsaasCheckoutEvent(body: unknown): AsaasCheckoutEvent | nul
   const b = body as { id?: unknown; event?: unknown; checkout?: { id?: unknown } };
   if (typeof b.id !== "string" || typeof b.event !== "string" || typeof b.checkout?.id !== "string") return null;
   return { id: b.id, event: b.event, checkoutId: b.checkout.id };
+}
+
+export type CreateRecurringCheckoutInput = {
+  reference: string;
+  firstValue: number;
+  cycle: "MONTHLY" | "BIWEEKLY" | "BIMONTHLY";
+  nextDueDate: string;
+  customer: { nome: string; cpf: string; email: string; whatsapp: string };
+  successUrl: string;
+  cancelUrl: string;
+  expiredUrl: string;
+  minutesToExpire: number;
+};
+
+/** Checkout hospedado que cria uma assinatura no cartão: cobra `firstValue` agora e passa a cobrar no ciclo. */
+export async function createAsaasRecurringCheckout(
+  cfg: AsaasConfig,
+  input: CreateRecurringCheckoutInput,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ ok: true; checkoutId: string; link: string } | { ok: false; error: string }> {
+  return postCheckout(
+    cfg,
+    {
+      billingTypes: ["CREDIT_CARD"],
+      chargeTypes: ["RECURRENT"],
+      subscription: { cycle: input.cycle, nextDueDate: input.nextDueDate },
+      minutesToExpire: input.minutesToExpire,
+      externalReference: input.reference,
+      callback: { successUrl: input.successUrl, cancelUrl: input.cancelUrl, expiredUrl: input.expiredUrl },
+      items: [{ name: "Compra programada", quantity: 1, value: input.firstValue, imageBase64: ITEM_IMAGE }],
+      customerData: {
+        name: input.customer.nome,
+        cpfCnpj: input.customer.cpf,
+        email: input.customer.email,
+        phone: input.customer.whatsapp.replace(/^55/, ""),
+      },
+    },
+    fetchFn,
+  );
+}
+
+export type SubscriptionPatch = {
+  value?: number;
+  nextDueDate?: string;
+  status?: "ACTIVE" | "INACTIVE";
+  updatePendingPayments?: boolean;
+};
+
+async function subscriptionRequest(
+  cfg: AsaasConfig,
+  method: "PUT" | "DELETE",
+  id: string,
+  body: unknown,
+  fetchFn: typeof fetch,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const res = await fetchFn(`${cfg.baseUrl}/v3/subscriptions/${encodeURIComponent(id)}`, {
+      method,
+      headers: { "Content-Type": "application/json", Accept: "application/json", access_token: cfg.apiKey },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) {
+      const data = await res.text().catch(() => "");
+      console.error(`[asaas] ${method} assinatura ${id} falhou:`, res.status, data.slice(0, 500));
+      return { ok: false, error: "Não foi possível atualizar a assinatura no Asaas." };
+    }
+    return { ok: true };
+  } catch (err) {
+    console.error(`[asaas] ${method} assinatura ${id} falhou:`, (err as Error).message);
+    return { ok: false, error: "Não foi possível atualizar a assinatura no Asaas." };
+  }
+}
+
+export function updateAsaasSubscription(
+  cfg: AsaasConfig,
+  id: string,
+  patch: SubscriptionPatch,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const body = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+  return subscriptionRequest(cfg, "PUT", id, body, fetchFn);
+}
+
+export function cancelAsaasSubscription(
+  cfg: AsaasConfig,
+  id: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  return subscriptionRequest(cfg, "DELETE", id, undefined, fetchFn);
+}
+
+export type AsaasEvent =
+  | { kind: "checkout"; id: string; event: string; checkoutId: string }
+  | { kind: "subscription"; id: string; event: string; subscriptionId: string; checkoutSession: string | null }
+  | { kind: "payment"; id: string; event: string; paymentId: string; subscriptionId: string | null; checkoutSession: string | null; value: number };
+
+const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
+
+export function parseAsaasEvent(body: unknown): AsaasEvent | null {
+  if (!body || typeof body !== "object") return null;
+  const b = body as { id?: unknown; event?: unknown; checkout?: { id?: unknown }; subscription?: Record<string, unknown>; payment?: Record<string, unknown> };
+  const id = str(b.id);
+  const event = str(b.event);
+  if (!id || !event) return null;
+  const checkoutId = str(b.checkout?.id);
+  if (checkoutId) return { kind: "checkout", id, event, checkoutId };
+  const subscriptionId = str(b.subscription?.id);
+  if (subscriptionId) return { kind: "subscription", id, event, subscriptionId, checkoutSession: str(b.subscription?.checkoutSession) };
+  const paymentId = str(b.payment?.id);
+  if (paymentId) {
+    const value = Number(b.payment?.value);
+    return {
+      kind: "payment",
+      id,
+      event,
+      paymentId,
+      subscriptionId: str(b.payment?.subscription),
+      checkoutSession: str(b.payment?.checkoutSession),
+      value: Number.isFinite(value) ? value : 0,
+    };
+  }
+  return null;
 }

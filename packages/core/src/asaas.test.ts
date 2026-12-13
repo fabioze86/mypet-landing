@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { createAsaasCheckout, isValidWebhookToken, parseAsaasCheckoutEvent } from "./asaas";
+import {
+  cancelAsaasSubscription,
+  createAsaasCheckout,
+  createAsaasRecurringCheckout,
+  isValidWebhookToken,
+  parseAsaasCheckoutEvent,
+  parseAsaasEvent,
+  updateAsaasSubscription,
+} from "./asaas";
 
 const cfg = { baseUrl: "https://api-sandbox.asaas.com", apiKey: "key", webhookToken: "segredo-do-webhook" };
 const input = {
@@ -81,5 +89,94 @@ describe("parseAsaasCheckoutEvent", () => {
   it("devolve null para payload sem checkout", () => {
     expect(parseAsaasCheckoutEvent({ id: "evt_1", event: "PAYMENT_RECEIVED", payment: {} })).toBeNull();
     expect(parseAsaasCheckoutEvent(null)).toBeNull();
+  });
+});
+
+type FetchMock = { mock: { calls: [string, RequestInit][] } };
+const ok = (body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { status: 200 })) as unknown as typeof fetch;
+
+describe("createAsaasRecurringCheckout", () => {
+  const rec = {
+    reference: "prog:abc",
+    firstValue: 125,
+    cycle: "MONTHLY" as const,
+    nextDueDate: "2027-01-09",
+    customer: { nome: "Maria Souza", cpf: "52998224725", email: "maria@exemplo.com", whatsapp: "5511988887777" },
+    successUrl: "https://www.azpetshop.com.br/programada/tok",
+    cancelUrl: "https://www.azpetshop.com.br/checkout",
+    expiredUrl: "https://www.azpetshop.com.br/checkout",
+    minutesToExpire: 60,
+  };
+
+  it("só cartão, RECURRENT, com assinatura e sem parcelamento", async () => {
+    const fetchFn = ok({ id: "chk_9", link: "https://asaas.com/c/chk_9" });
+    const r = await createAsaasRecurringCheckout(cfg, rec, fetchFn);
+    expect(r).toEqual({ ok: true, checkoutId: "chk_9", link: "https://asaas.com/c/chk_9" });
+    const body = JSON.parse((fetchFn as unknown as FetchMock).mock.calls[0][1].body as string);
+    expect(body.billingTypes).toEqual(["CREDIT_CARD"]);
+    expect(body.chargeTypes).toEqual(["RECURRENT"]);
+    expect(body.subscription).toEqual({ cycle: "MONTHLY", nextDueDate: "2027-01-09" });
+    expect(body.installment).toBeUndefined();
+    expect(body.externalReference).toBe("prog:abc");
+    expect(body.items[0]).toMatchObject({ name: "Compra programada", quantity: 1, value: 125 });
+  });
+
+  it("devolve erro amigável quando o Asaas recusa", async () => {
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ errors: [{ code: "x" }] }), { status: 400 })) as unknown as typeof fetch;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await createAsaasRecurringCheckout(cfg, rec, fetchFn)).toEqual({ ok: false, error: "Não foi possível iniciar o pagamento. Tente novamente." });
+  });
+});
+
+describe("updateAsaasSubscription / cancelAsaasSubscription", () => {
+  it("PUT com só os campos informados", async () => {
+    const fetchFn = ok({ id: "sub_1" });
+    expect(await updateAsaasSubscription(cfg, "sub_1", { value: 61.75, updatePendingPayments: true }, fetchFn)).toEqual({ ok: true });
+    const [url, init] = (fetchFn as unknown as FetchMock).mock.calls[0];
+    expect(url).toBe("https://api-sandbox.asaas.com/v3/subscriptions/sub_1");
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(init.body as string)).toEqual({ value: 61.75, updatePendingPayments: true });
+  });
+
+  it("DELETE para cancelar", async () => {
+    const fetchFn = ok({ deleted: true, id: "sub_1" });
+    expect(await cancelAsaasSubscription(cfg, "sub_1", fetchFn)).toEqual({ ok: true });
+    const [url, init] = (fetchFn as unknown as FetchMock).mock.calls[0];
+    expect(url).toBe("https://api-sandbox.asaas.com/v3/subscriptions/sub_1");
+    expect(init.method).toBe("DELETE");
+  });
+
+  it("erro HTTP vira ok:false", async () => {
+    const fetchFn = vi.fn(async () => new Response("{}", { status: 404 })) as unknown as typeof fetch;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await updateAsaasSubscription(cfg, "sub_x", { nextDueDate: "2027-01-01" }, fetchFn)).ok).toBe(false);
+  });
+});
+
+describe("parseAsaasEvent", () => {
+  it("checkout", () => {
+    expect(parseAsaasEvent({ id: "evt_1", event: "CHECKOUT_PAID", checkout: { id: "chk_1" } })).toEqual({
+      kind: "checkout", id: "evt_1", event: "CHECKOUT_PAID", checkoutId: "chk_1",
+    });
+  });
+  it("assinatura", () => {
+    expect(parseAsaasEvent({ id: "evt_2", event: "SUBSCRIPTION_CREATED", subscription: { id: "sub_1", checkoutSession: "chk_1" } })).toEqual({
+      kind: "subscription", id: "evt_2", event: "SUBSCRIPTION_CREATED", subscriptionId: "sub_1", checkoutSession: "chk_1",
+    });
+  });
+  it("pagamento de assinatura", () => {
+    expect(
+      parseAsaasEvent({ id: "evt_3", event: "PAYMENT_CONFIRMED", payment: { id: "pay_1", subscription: "sub_1", checkoutSession: "chk_1", value: 125 } }),
+    ).toEqual({ kind: "payment", id: "evt_3", event: "PAYMENT_CONFIRMED", paymentId: "pay_1", subscriptionId: "sub_1", checkoutSession: "chk_1", value: 125 });
+  });
+  it("pagamento sem assinatura e sem checkout", () => {
+    expect(parseAsaasEvent({ id: "evt_4", event: "PAYMENT_CONFIRMED", payment: { id: "pay_2", value: "10.5" } })).toEqual({
+      kind: "payment", id: "evt_4", event: "PAYMENT_CONFIRMED", paymentId: "pay_2", subscriptionId: null, checkoutSession: null, value: 10.5,
+    });
+  });
+  it("lixo devolve null", () => {
+    expect(parseAsaasEvent(null)).toBeNull();
+    expect(parseAsaasEvent({ id: "x" })).toBeNull();
+    expect(parseAsaasEvent({ id: "x", event: "PAYMENT_CONFIRMED", payment: {} })).toBeNull();
   });
 });
