@@ -180,6 +180,18 @@ describe("handleProgramadaWebhook", () => {
     expect(subUpdates(calls)[0]).toMatchObject({ status: "expirada" });
   });
 
+  it.each(["CHECKOUT_EXPIRED", "CHECKOUT_CANCELED"])("%s da troca de cartão limpa replacement_checkout_id e pending_delivery na mesma gravação", async (event) => {
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: null }, { data: sub({ replacement_checkout_id: "chk_2" }) }, { data: null }],
+      payment_webhook_events: [{ data: null }],
+    });
+    const r = await handleProgramadaWebhook(deps(client, okFetch()).d, { token: "w", body: { id: "e9", event, checkout: { id: "chk_2" } } });
+    expect(r).toEqual({ status: 200, body: "ok" });
+    const ups = subUpdates(calls);
+    expect(ups).toHaveLength(1);
+    expect(ups[0]).toMatchObject({ replacement_checkout_id: null, pending_delivery: null });
+  });
+
   it("C1: pedido já existe sem itens (falha anterior): o reenvio completa e avança a assinatura uma vez", async () => {
     const { client, calls } = fakeSupabase({
       retail_subscriptions: [{ data: sub({ asaas_subscription_id: "sub_as_1" }) }],

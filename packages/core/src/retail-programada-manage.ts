@@ -1,0 +1,194 @@
+// packages/core/src/retail-programada-manage.ts
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { cancelAsaasSubscription, createAsaasRecurringCheckout, updateAsaasSubscription, type AsaasConfig } from "./asaas";
+import { quoteShipping, type MelhorEnvioConfig } from "./melhor-envio";
+import { addDays, addWeeks, buildDelivery, cycleFor, isValidInterval, todayInSaoPaulo, type ProgramadaConfig } from "./retail-programada";
+import { findSubscription, recurringDelivery, SUB_SELECT, subscriptionItems, type SubRow } from "./retail-programada-db";
+import { shippingPackageFor } from "./shipping-package";
+
+export type ProgramadaView = {
+  status: string; intervalWeeks: number; nextChargeDate: string; customerName: string; entregas: number;
+  items: { productId: string; name: string; qty: number }[]; canChange: boolean; canResume: boolean;
+};
+export type Acao =
+  | { tipo: "pular" }
+  | { tipo: "adiar"; semanas: 1 | 2 }
+  | { tipo: "intervalo"; weeks: number }
+  | { tipo: "quantidade"; productId: string; qty: number }
+  | { tipo: "cancelar" };
+export type ManageDeps = {
+  supabase: SupabaseClient; asaas: AsaasConfig; melhorEnvio: MelhorEnvioConfig; channel: string; programada: ProgramadaConfig; siteUrl: string;
+  today?: string; fetchFn?: typeof fetch;
+};
+
+const ERRO = "Não foi possível salvar agora. Tente novamente em instantes.";
+const data = (iso: string) => iso.split("-").reverse().join("/");
+
+function podeMudar(sub: SubRow, today: string): boolean {
+  return sub.status === "ativa" && sub.next_charge_date > addDays(today, 1);
+}
+
+async function porToken(supabase: SupabaseClient, token: string): Promise<SubRow | null> {
+  // Token de alta entropia (192 bits) e busca por igualdade exata no banco; o tamanho limitado evita consultas com lixo.
+  if (!token || token.length > 200) return null;
+  const r = await findSubscription(supabase, "access_token", token);
+  return r.ok ? r.sub : null;
+}
+
+export async function getProgramadaView(supabase: SupabaseClient, token: string, today = todayInSaoPaulo()): Promise<{ view: ProgramadaView; sub: SubRow } | null> {
+  const sub = await porToken(supabase, token);
+  if (!sub) return null;
+  const items = (await subscriptionItems(supabase, sub.id)) ?? [];
+  const nomes = new Map<string, string>();
+  if (items.length > 0) {
+    const { data: rows } = await supabase.from("products").select("id, name").in("id", items.map((i) => i.product_id));
+    for (const r of (rows as { id: string; name: string }[] | null) ?? []) nomes.set(r.id, r.name);
+  }
+  return {
+    sub,
+    view: {
+      status: sub.status,
+      intervalWeeks: sub.interval_weeks,
+      nextChargeDate: sub.next_charge_date,
+      customerName: sub.customer_name,
+      entregas: sub.entregas,
+      items: items.map((i) => ({ productId: i.product_id, name: nomes.get(i.product_id) ?? "Produto", qty: i.qty })),
+      canChange: podeMudar(sub, today),
+      canResume: sub.status === "pausada",
+    },
+  };
+}
+
+async function moverData(deps: ManageDeps, sub: SubRow, novaData: string): Promise<{ ok: true; sub: SubRow } | { ok: false; error: string }> {
+  if (sub.asaas_subscription_id) {
+    const r = await updateAsaasSubscription(deps.asaas, sub.asaas_subscription_id, { nextDueDate: novaData, updatePendingPayments: true }, deps.fetchFn);
+    if (!r.ok) return { ok: false, error: ERRO };
+  }
+  const { error } = await deps.supabase
+    .from("retail_subscriptions")
+    .update({ next_charge_date: novaData, pending_delivery: null, updated_at: new Date().toISOString() })
+    .eq("id", sub.id);
+  if (error) {
+    console.error("[programada] data não gravada:", sub.id, error.message);
+    return { ok: false, error: ERRO };
+  }
+  return { ok: true, sub: { ...sub, next_charge_date: novaData, pending_delivery: null } };
+}
+
+export async function aplicarAcao(deps: ManageDeps, token: string, acao: Acao): Promise<{ ok: true; sub: SubRow } | { ok: false; error: string }> {
+  const sub = await porToken(deps.supabase, token);
+  if (!sub) return { ok: false, error: "Link inválido ou expirado. Peça um novo link." };
+  const today = deps.today ?? todayInSaoPaulo();
+  const now = new Date().toISOString();
+
+  if (acao.tipo === "cancelar") {
+    if (sub.status === "cancelada") return { ok: true, sub };
+    if (sub.asaas_subscription_id) {
+      const r = await cancelAsaasSubscription(deps.asaas, sub.asaas_subscription_id, deps.fetchFn);
+      if (!r.ok) return { ok: false, error: ERRO };
+    }
+    const { error } = await deps.supabase.from("retail_subscriptions").update({ status: "cancelada", canceled_at: now, updated_at: now }).eq("id", sub.id);
+    if (error) {
+      console.error("[programada] cancelamento não gravado:", sub.id, error.message);
+      return { ok: false, error: ERRO };
+    }
+    return { ok: true, sub: { ...sub, status: "cancelada" } };
+  }
+
+  if (!podeMudar(sub, today)) {
+    if (sub.status !== "ativa") return { ok: false, error: "Esta compra programada não está ativa." };
+    return { ok: false, error: `A entrega de ${data(sub.next_charge_date)} já está sendo preparada. Você pode mudar a partir da próxima.` };
+  }
+
+  if (acao.tipo === "pular") return moverData(deps, sub, addWeeks(sub.next_charge_date, sub.interval_weeks));
+  if (acao.tipo === "adiar") {
+    if (acao.semanas !== 1 && acao.semanas !== 2) return { ok: false, error: "Escolha adiar 1 ou 2 semanas." };
+    return moverData(deps, sub, addWeeks(sub.next_charge_date, acao.semanas));
+  }
+  if (acao.tipo === "intervalo") {
+    if (!isValidInterval(deps.programada, acao.weeks)) return { ok: false, error: "Escolha um dos intervalos oferecidos." };
+    const { error } = await deps.supabase.from("retail_subscriptions").update({ interval_weeks: acao.weeks, updated_at: now }).eq("id", sub.id);
+    if (error) {
+      console.error("[programada] intervalo não gravado:", sub.id, error.message);
+      return { ok: false, error: ERRO };
+    }
+    return { ok: true, sub: { ...sub, interval_weeks: acao.weeks } };
+  }
+
+  // quantidade
+  if (!Number.isInteger(acao.qty) || acao.qty < 0 || acao.qty > 999) return { ok: false, error: "Quantidade inválida." };
+  const items = await subscriptionItems(deps.supabase, sub.id);
+  if (!items) return { ok: false, error: ERRO };
+  if (!items.some((i) => i.product_id === acao.productId)) return { ok: false, error: "Item não encontrado." };
+  if (acao.qty === 0 && items.length === 1) return { ok: false, error: "Para parar as entregas, cancele a compra programada." };
+  const q = deps.supabase.from("retail_subscription_items");
+  const { error } =
+    acao.qty === 0
+      ? await q.delete().eq("subscription_id", sub.id).eq("product_id", acao.productId)
+      : await q.update({ qty: acao.qty }).eq("subscription_id", sub.id).eq("product_id", acao.productId);
+  if (error) {
+    console.error("[programada] quantidade não gravada:", sub.id, error.message);
+    return { ok: false, error: ERRO };
+  }
+  const { error: limpaError } = await deps.supabase.from("retail_subscriptions").update({ pending_delivery: null, updated_at: now }).eq("id", sub.id);
+  if (limpaError) {
+    console.error("[programada] entrega gravada não limpa:", sub.id, limpaError.message);
+    return { ok: false, error: ERRO };
+  }
+  return { ok: true, sub: { ...sub, pending_delivery: null } };
+}
+
+/** Troca de cartão (ou retomada de pausada): a próxima entrega é cobrada agora no cartão novo e a assinatura nova substitui a antiga. */
+export async function trocarCartao(deps: ManageDeps, token: string): Promise<{ ok: true; paymentUrl: string } | { ok: false; error: string }> {
+  const sub = await porToken(deps.supabase, token);
+  if (!sub || (sub.status !== "ativa" && sub.status !== "pausada")) return { ok: false, error: "Esta compra programada não pode receber um cartão novo." };
+  const semFrete = await recurringDelivery(deps.supabase, deps.channel, deps.programada, sub.id, 0);
+  if (!semFrete) return { ok: false, error: ERRO };
+  if (semFrete.delivery.lines.length === 0) return { ok: false, error: "Os itens da sua compra programada estão sem estoque agora. Tente mais tarde." };
+  const quote = await quoteShipping(
+    deps.melhorEnvio,
+    { toCep: sub.cep, pkg: shippingPackageFor(semFrete.delivery.lines), insuranceValue: semFrete.delivery.subtotal },
+    deps.fetchFn,
+  );
+  if (!quote.ok || quote.options.length === 0) return { ok: false, error: ERRO };
+  const frete = quote.options.find((o) => o.serviceId === sub.service_id) ?? [...quote.options].sort((a, b) => a.price - b.price)[0];
+  const delivery = buildDelivery(semFrete.delivery.lines, deps.programada, false, frete.price);
+  const today = deps.today ?? todayInSaoPaulo();
+
+  const checkout = await createAsaasRecurringCheckout(
+    deps.asaas,
+    {
+      reference: `prog:${sub.id}:troca`,
+      firstValue: delivery.total,
+      cycle: cycleFor(sub.interval_weeks),
+      nextDueDate: addWeeks(today, sub.interval_weeks),
+      customer: { nome: sub.customer_name, cpf: sub.customer_cpf, email: sub.customer_email, whatsapp: sub.customer_whatsapp },
+      successUrl: `${deps.siteUrl}/programada/${sub.access_token}?cartao=1`,
+      cancelUrl: `${deps.siteUrl}/programada/${sub.access_token}`,
+      expiredUrl: `${deps.siteUrl}/programada/${sub.access_token}`,
+      minutesToExpire: 60,
+    },
+    deps.fetchFn,
+  );
+  if (!checkout.ok) return { ok: false, error: ERRO };
+  const { error } = await deps.supabase
+    .from("retail_subscriptions")
+    .update({ replacement_checkout_id: checkout.checkoutId, pending_delivery: delivery, updated_at: new Date().toISOString() })
+    .eq("id", sub.id);
+  if (error) {
+    console.error("[programada] troca de cartão não gravada:", sub.id, error.message);
+    return { ok: false, error: ERRO };
+  }
+  return { ok: true, paymentUrl: checkout.link };
+}
+
+export async function linksPorEmail(supabase: SupabaseClient, email: string): Promise<SubRow[]> {
+  const e = email.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return [];
+  const { data, error } = await supabase.from("retail_subscriptions").select(SUB_SELECT).eq("customer_email", e).in("status", ["ativa", "pausada"]);
+  if (error) {
+    console.error("[programada] links não consultados:", error.message);
+    return [];
+  }
+  return (data as unknown as SubRow[] | null) ?? [];
+}

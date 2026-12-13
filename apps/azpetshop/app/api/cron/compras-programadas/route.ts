@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { connection } from "next/server";
 import { getHubServiceClient } from "@mypet/core/supabase";
 import { prepararCobrancas } from "@mypet/core/retail-programada-cron";
 import { clientConfig } from "@/client.config";
@@ -16,6 +17,8 @@ function autorizado(header: string | null, secret: string): boolean {
 }
 
 export async function GET(request: Request) {
+  // Sempre responde a cada chamada: fora do pré-render do build (que rodava o handler e logava "CRON_SECRET ausente").
+  await connection();
   // Autentica antes de montar o restante do ambiente; sem CRON_SECRET falha fechado (500).
   const secret = process.env.CRON_SECRET;
   if (!secret) {

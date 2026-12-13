@@ -82,7 +82,7 @@ export async function handleProgramadaWebhook(
         if (error) return fail("assinatura não expirada:", error.message);
       }
       if ((ev.event === "CHECKOUT_EXPIRED" || ev.event === "CHECKOUT_CANCELED") && replacement) {
-        const { error } = await supabase.from("retail_subscriptions").update({ replacement_checkout_id: null, updated_at: now }).eq("id", sub.id);
+        const { error } = await supabase.from("retail_subscriptions").update({ replacement_checkout_id: null, pending_delivery: null, updated_at: now }).eq("id", sub.id);
         if (error) return fail("troca de cartão não limpa:", error.message);
       }
       return { status: 200, body: "ok" };

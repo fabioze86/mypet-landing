@@ -51,6 +51,7 @@
     "./retail-checkout-server": "./src/retail-checkout-server.ts",
     "./retail-programada-cron": "./src/retail-programada-cron.ts",
     "./retail-programada-db": "./src/retail-programada-db.ts",
+    "./retail-programada-manage": "./src/retail-programada-manage.ts",
     "./retail-programada-server": "./src/retail-programada-server.ts",
     "./retail-programada-webhook": "./src/retail-programada-webhook.ts",
     "./retail-order-status": "./src/retail-order-status.ts",
