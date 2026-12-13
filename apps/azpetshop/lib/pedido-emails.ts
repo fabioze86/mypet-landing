@@ -17,6 +17,8 @@ export type PedidoParaEmail = {
   serviceName: string;
   trackingCode?: string | null;
   orderUrl: string;
+  discount?: number;
+  gerenciarUrl?: string;
 };
 export type Mailer = (msg: { to: string; subject: string; text: string }) => Promise<void>;
 
@@ -80,6 +82,7 @@ export function emailPedidoPagoCliente(p: PedidoParaEmail) {
       "",
       `Entrega em: ${enderecoEmTexto(p)}`,
       `Acompanhe seu pedido: ${p.orderUrl}`,
+      ...(p.gerenciarUrl ? [`Gerencie sua compra programada: ${p.gerenciarUrl}`] : []),
       "",
       `Dúvidas? Responda este e-mail ou fale pelo WhatsApp ${formatWhatsapp(EMPRESA.whatsapp)}.`,
     ].join("\n"),

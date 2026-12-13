@@ -1,9 +1,12 @@
 import { after } from "next/server";
 import { getHubServiceClient } from "@mypet/core/supabase";
 import { handleAsaasWebhook } from "@mypet/core/retail-webhook-server";
+import { handleProgramadaWebhook } from "@mypet/core/retail-programada-webhook";
 import { getRetailOrderById } from "@mypet/core/retail-orders-server";
 import { clientConfig } from "@/client.config";
 import { webhookEnv } from "@/lib/checkout-env";
+import { RETAIL } from "@/lib/empresa";
+import { emailCobrancaRecusada, emailProgramadaConfirmada, enviarProgramada, programadaParaEmail } from "@/lib/programada-emails";
 import { avisarPedidoPago, pedidoParaEmail, smtpMailer } from "@/lib/pedido-emails";
 
 export async function POST(request: Request) {
@@ -16,6 +19,46 @@ export async function POST(request: Request) {
   }
   const supabase = getHubServiceClient();
   const body = await request.json().catch(() => null);
+
+  if (RETAIL.programada) {
+    const prog = await handleProgramadaWebhook(
+      {
+        supabase,
+        asaas: env.asaas,
+        channel: clientConfig.catalogChannel,
+        programada: RETAIL.programada,
+        onDeliveryPaid: async ({ orderId, sub, cycle }) => {
+          after(async () => {
+            try {
+              const order = await getRetailOrderById(supabase, orderId);
+              const mailer = smtpMailer();
+              if (order?.accessToken) {
+                await avisarPedidoPago(
+                  { ...pedidoParaEmail(order, env.siteUrl, order.accessToken), gerenciarUrl: `${env.siteUrl}/programada/${sub.access_token}` },
+                  mailer,
+                  env.equipeEmail,
+                );
+              }
+              if (cycle === 1) await enviarProgramada(mailer, sub.customer_email, emailProgramadaConfirmada(programadaParaEmail(sub, env.siteUrl)), "confirmacao");
+            } catch (err) {
+              console.error("[asaas-webhook] avisos da compra programada falharam:", (err as Error).message);
+            }
+          });
+        },
+        onPaymentFailed: async ({ sub, paused }) => {
+          after(async () => {
+            try {
+              await enviarProgramada(smtpMailer(), sub.customer_email, emailCobrancaRecusada(programadaParaEmail(sub, env.siteUrl), paused), "falha");
+            } catch (err) {
+              console.error("[asaas-webhook] aviso de falha da compra programada:", (err as Error).message);
+            }
+          });
+        },
+      },
+      { token: request.headers.get("asaas-access-token"), body },
+    );
+    if (prog) return new Response(prog.body, { status: prog.status });
+  }
 
   const result = await handleAsaasWebhook(
     {
