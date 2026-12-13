@@ -127,3 +127,11 @@ export async function enviarProgramada(mailer: Mailer, to: string, msg: Msg, rot
     console.error(`[programada-emails] falha ao enviar (${rotulo}):`, (err as Error).message);
   }
 }
+
+/** Aviso interno: cobrança paga sem pedido (nenhum item disponível). Só ids, nunca dados pessoais. */
+export function emailCobrancaSemEntrega(subscriptionId: string, paymentId: string): Msg {
+  return {
+    subject: "Compra programada: cobrança paga sem entrega a criar",
+    text: `Uma cobrança da compra programada foi paga, mas nenhum item da assinatura está disponível, então nenhum pedido foi criado.\n\nAssinatura: ${subscriptionId}\nPagamento Asaas: ${paymentId}\n\nTratar manualmente (entregar, trocar itens ou estornar).`,
+  };
+}

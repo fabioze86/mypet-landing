@@ -6,7 +6,7 @@ import { getRetailOrderById } from "@mypet/core/retail-orders-server";
 import { clientConfig } from "@/client.config";
 import { webhookEnv } from "@/lib/checkout-env";
 import { RETAIL } from "@/lib/empresa";
-import { emailCobrancaRecusada, emailProgramadaConfirmada, enviarProgramada, programadaParaEmail } from "@/lib/programada-emails";
+import { emailCobrancaRecusada, emailCobrancaSemEntrega, emailProgramadaConfirmada, enviarProgramada, programadaParaEmail } from "@/lib/programada-emails";
 import { avisarPedidoPago, pedidoParaEmail, smtpMailer } from "@/lib/pedido-emails";
 
 export async function POST(request: Request) {
@@ -44,6 +44,10 @@ export async function POST(request: Request) {
               console.error("[asaas-webhook] avisos da compra programada falharam:", (err as Error).message);
             }
           });
+        },
+        onUnfulfilledCharge: async ({ subscriptionId, paymentId }) => {
+          const m = emailCobrancaSemEntrega(subscriptionId, paymentId);
+          await enviarProgramada(smtpMailer(), env.equipeEmail, m, "sem-entrega");
         },
         onPaymentFailed: async ({ sub, paused }) => {
           after(async () => {

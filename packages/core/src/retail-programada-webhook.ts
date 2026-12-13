@@ -16,6 +16,8 @@ export type ProgramadaWebhookDeps = {
   newToken?: () => string;
   onDeliveryPaid: (info: { orderId: string; sub: SubRow; cycle: number }) => Promise<void>;
   onPaymentFailed: (info: { sub: SubRow; paused: boolean }) => Promise<void>;
+  /** Cobrança paga sem entrega a criar (nenhum item disponível): avisa a equipe. Só ids, nunca dados pessoais. */
+  onUnfulfilledCharge?: (info: { subscriptionId: string; paymentId: string }) => Promise<void>;
 };
 
 const FALHAS_PARA_PAUSAR = 2;
@@ -125,7 +127,14 @@ export async function handleProgramadaWebhook(
 
     // Troca de cartão: a assinatura nova (do checkout de troca) substitui a antiga.
     let current = sub;
-    if (replacement) {
+    if (replacement && !activate) {
+      // Assinatura cancelada/expirada: a cobrança já aconteceu (o pedido pago sai abaixo), mas a assinatura nova
+      // do Asaas não pode continuar cobrando. Cancela e NÃO adota o id novo; 404 (já cancelada) conta como ok.
+      if (ev.subscriptionId) {
+        const c = await cancelAsaasSubscription(deps.asaas, ev.subscriptionId, deps.fetchFn);
+        if (!c.ok) return fail("assinatura nova da troca não cancelada:", sub.id);
+      }
+    } else if (replacement) {
       if (sub.asaas_subscription_id && sub.asaas_subscription_id !== ev.subscriptionId) {
         // Cancela antes de gravar a troca; no reenvio, 404 (já cancelada) conta como sucesso.
         const c = await cancelAsaasSubscription(deps.asaas, sub.asaas_subscription_id, deps.fetchFn);
@@ -156,8 +165,13 @@ export async function handleProgramadaWebhook(
       return { ...d, shipping, total: round2(d.subtotal - d.discount + shipping) };
     };
     // Sem nenhum item disponível não há pedido a criar. O evento fica gravado (sem reenvio infinito) e a loja trata à mão.
-    const semItens = (): WebhookResult => {
+    const semItens = async (): Promise<WebhookResult> => {
       console.error("[programada-webhook] cobrança paga sem itens disponíveis; tratar manualmente. assinatura", current.id, "pagamento", ev.paymentId);
+      try {
+        await deps.onUnfulfilledCharge?.({ subscriptionId: current.id, paymentId: ev.paymentId });
+      } catch (err) {
+        console.error("[programada-webhook] aviso à equipe falhou:", (err as Error).message);
+      }
       return { status: 200, body: "ignorado" };
     };
 
@@ -168,6 +182,19 @@ export async function handleProgramadaWebhook(
     let frete: number;
     let retomada = false;
 
+    // Trava do desconto do 1º pedido: idempotente (23505 = já gravada), então também roda nas saídas "duplicado",
+    // para o caso de a assinatura ter avançado e a execução ter caído antes de gravar a trava.
+    const travarPrimeiroPedido = async (ciclo: number, desconto: number, silencioso: boolean) => {
+      if (ciclo !== 1 || !(desconto > 0)) return;
+      const { error } = await supabase.from("retail_first_order_discounts").insert({ cpf: current.customer_cpf, subscription_id: current.id });
+      if (error?.code === "23505") {
+        // Risco aceito: o mesmo CPF abriu checkouts em paralelo. Só o id da assinatura vai ao log (LGPD).
+        if (!silencioso) console.warn(`[programada-webhook] desconto do 1º pedido reaproveitado (assinatura ${current.id})`);
+      } else if (error) {
+        console.error("[programada-webhook] trava do 1º pedido não gravada:", error.message);
+      }
+    };
+
     type Existente = { id: string; subscription_cycle: number | null; discount: number | null; shipping_price: number | null };
     const buscarExistente = () =>
       supabase.from("orders").select("id, subscription_cycle, discount, shipping_price").eq("asaas_payment_id", ev.paymentId).maybeSingle();
@@ -175,11 +202,14 @@ export async function handleProgramadaWebhook(
       // Sem entrega gravada pode ser um reenvio de pagamento já concluído (a entrega foi consumida): evita reprecificar à toa.
       const { data: pre } = await buscarExistente();
       const p = pre as Existente | null;
-      if (p && current.entregas >= (p.subscription_cycle ?? current.entregas + 1)) return { status: 200, body: "duplicado" };
+      if (p && current.entregas >= (p.subscription_cycle ?? current.entregas + 1)) {
+        await travarPrimeiroPedido(p.subscription_cycle ?? 0, Number(p.discount ?? 0), true);
+        return { status: 200, body: "duplicado" };
+      }
     }
 
     const first = await resolveDelivery();
-    if (first === "vazia") return semItens();
+    if (first === "vazia") return await semItens();
     if (!first) return fail("entrega não reprecificada:", current.id);
     delivery = first;
     if (ev.value > 0 && Math.abs(ev.value - delivery.total) > 0.01) {
@@ -218,7 +248,10 @@ export async function handleProgramadaWebhook(
       descontoDoPedido = Number(e.discount ?? 0);
       frete = Number(e.shipping_price ?? 0);
       // Assinatura já avançada para este ciclo: itens, frete e pagamento (etapas anteriores) estão feitos.
-      if (current.entregas >= cycle) return { status: 200, body: "duplicado" };
+      if (current.entregas >= cycle) {
+        await travarPrimeiroPedido(cycle, descontoDoPedido, true);
+        return { status: 200, body: "duplicado" };
+      }
       retomada = true;
     } else {
       orderId = (order as { id: string }).id;
@@ -268,15 +301,7 @@ export async function handleProgramadaWebhook(
       .lt("entregas", cycle);
     if (subError) return fail("assinatura não avançada:", subError.message);
 
-    if (cycle === 1 && descontoDoPedido > 0) {
-      const { error } = await supabase.from("retail_first_order_discounts").insert({ cpf: current.customer_cpf, subscription_id: current.id });
-      if (error?.code === "23505") {
-        // Risco aceito: o mesmo CPF abriu checkouts em paralelo. Só o id da assinatura vai ao log (LGPD).
-        console.warn(`[programada-webhook] desconto do 1º pedido reaproveitado (assinatura ${current.id})`);
-      } else if (error) {
-        console.error("[programada-webhook] trava do 1º pedido não gravada:", error.message);
-      }
-    }
+    await travarPrimeiroPedido(cycle, descontoDoPedido, false);
 
     // Estimativa da próxima cobrança. Pode falhar só no log: o pedido desta entrega já existe e a rotina diária
     // reajusta valor e data no Asaas 3 dias antes da cobrança, então um erro aqui se corrige sozinho.

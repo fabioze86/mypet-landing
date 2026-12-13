@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   emailAvisoCobranca,
   emailCobrancaRecusada,
+  emailCobrancaSemEntrega,
   emailEntregaAdiada,
   emailLinks,
   emailProgramadaCancelada,
@@ -46,5 +47,10 @@ describe("e-mails da compra programada", () => {
     await enviarProgramada(async () => { throw new Error("smtp"); }, "m@x.com", { subject: "s", text: "t" }, "aviso");
     expect(spy.mock.calls.flat().join(" ")).not.toContain("m@x.com");
     spy.mockRestore();
+  });
+  it("aviso interno de cobrança sem entrega leva só os ids", () => {
+    const m = emailCobrancaSemEntrega("sub-1", "pay_1");
+    expect(m.text).toContain("sub-1");
+    expect(m.text).toContain("pay_1");
   });
 });
