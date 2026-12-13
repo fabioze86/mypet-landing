@@ -5,6 +5,7 @@ import {
   addItem as addItemPure,
   removeItem as removeItemPure,
   setLine as setLinePure,
+  setProgramada as setProgramadaPure,
   totalItems as totalItemsPure,
   updateQty as updateQtyPure,
   type Cart,
@@ -69,6 +70,8 @@ type CartContextValue = {
   updateQty: (id: string, qty: number, campaignId?: string) => void;
   /** Define a linha sem campanha (dados + quantidade final); ver `setLine` em ../cart. */
   setLine: (product: Omit<CartItem, "qty" | "campaignId" | "campaignSlug">, qty: number) => void;
+  /** Liga (weeks) ou desliga (null) a compra programada; ver `setProgramada` em ../cart. */
+  setProgramada: (id: string, weeks: number | null) => void;
   totalItems: number;
   clear: () => void;
 };
@@ -101,6 +104,10 @@ export function CartProvider({ children, storageKey = DEFAULT_KEY }: { children:
     store.write(setLinePure(store.read(), product, qty));
   }, [store]);
 
+  const setProgramadaFn = useCallback((id: string, weeks: number | null) => {
+    store.write(setProgramadaPure(store.read(), id, weeks));
+  }, [store]);
+
   const clearFn = useCallback(() => {
     store.write(EMPTY_CART);
   }, [store]);
@@ -113,6 +120,7 @@ export function CartProvider({ children, storageKey = DEFAULT_KEY }: { children:
         removeItem: removeItemFn,
         updateQty: updateQtyFn,
         setLine: setLineFn,
+        setProgramada: setProgramadaFn,
         totalItems: totalItemsPure(cart),
         clear: clearFn,
       }}

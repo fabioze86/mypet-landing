@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { addItem, removeItem, updateQty, setLine, totalItems, cartTotals, type Cart } from "./cart";
+import { addItem, removeItem, updateQty, setLine, totalItems, cartTotals, setProgramada, programadaWeeks, type Cart, type CartItem } from "./cart";
 
 const emptyCart: Cart = { items: [] };
 const product = { id: "p1", name: "RAÇÃO X", sku: "100", brand: "NAPI", img: "/img.jpg" };
@@ -264,5 +264,36 @@ describe("setLine", () => {
     const cart: Cart = { items: [{ ...product, qty: 2 }] };
     setLine(cart, fresh, 9);
     expect(cart.items).toEqual([{ ...product, qty: 2 }]);
+  });
+});
+
+describe("setProgramada", () => {
+  const base = (over: Partial<CartItem> = {}): CartItem => ({ id: "a", name: "Areia", sku: "1", brand: null, img: "", qty: 1, programavel: true, ...over });
+
+  it("liga a compra programada numa linha programável", () => {
+    const cart = { items: [base()] };
+    expect(setProgramada(cart, "a", 4).items[0].programada).toEqual({ weeks: 4 });
+  });
+
+  it("desliga com null", () => {
+    const cart = { items: [base({ programada: { weeks: 4 } })] };
+    expect(setProgramada(cart, "a", null).items[0].programada).toBeUndefined();
+  });
+
+  it("ignora linha não programável e linha de campanha", () => {
+    const cart = { items: [base({ programavel: false }), base({ id: "b", campaignId: "c1" })] };
+    const out = setProgramada(setProgramada(cart, "a", 4), "b", 4);
+    expect(out.items.every((i) => i.programada === undefined)).toBe(true);
+  });
+
+  it("um intervalo só: mudar uma linha muda todas as programadas", () => {
+    const cart = { items: [base({ programada: { weeks: 2 } }), base({ id: "b", programada: { weeks: 2 } }), base({ id: "c" })] };
+    const out = setProgramada(cart, "b", 6);
+    expect(out.items.map((i) => i.programada?.weeks)).toEqual([6, 6, undefined]);
+  });
+
+  it("programadaWeeks devolve o intervalo ou null", () => {
+    expect(programadaWeeks({ items: [base()] })).toBeNull();
+    expect(programadaWeeks({ items: [base({ programada: { weeks: 8 } })] })).toBe(8);
   });
 });

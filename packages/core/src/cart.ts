@@ -9,6 +9,10 @@ export type CartItem = {
   campaignSlug?: string;
   unitPrice?: number;
   listPrice?: number;
+  /** A linha pode virar compra programada (decidido no servidor, na página do produto). */
+  programavel?: boolean;
+  /** Compra programada: intervalo em semanas. Ausente = compra única. */
+  programada?: { weeks: number };
 };
 
 export type Cart = { items: CartItem[] };
@@ -40,6 +44,7 @@ export function addItem(cart: Cart, product: Omit<CartItem, "qty">, qty: number)
           ? {
               ...item,
               qty: item.qty + qty,
+              ...(product.programavel !== undefined ? { programavel: product.programavel } : {}),
               ...(refreshPrice
                 ? { unitPrice: product.unitPrice, ...(product.listPrice !== undefined ? { listPrice: product.listPrice } : {}) }
                 : {}),
@@ -89,6 +94,31 @@ export function setLine(
   if (qty <= 0) return { items: cart.items.filter((item) => !isTarget(item)) };
   if (!cart.items.some(isTarget)) return { items: [...cart.items, { ...plain, qty }] };
   return { items: cart.items.map((item) => (isTarget(item) ? { ...plain, qty } : item)) };
+}
+
+// Compra programada: só linhas sem campanha e marcadas como programáveis. Há um
+// intervalo só por compra programada, então ligar ou trocar o intervalo de uma
+// linha alinha todas as outras linhas programadas.
+export function setProgramada(cart: Cart, id: string, weeks: number | null): Cart {
+  const alvo = cart.items.find((i) => i.id === id && i.campaignId === undefined && i.programavel === true);
+  if (!alvo) return cart;
+  return {
+    items: cart.items.map((item) => {
+      if (item === alvo) {
+        if (weeks === null) {
+          const { programada: _p, ...rest } = item;
+          return rest;
+        }
+        return { ...item, programada: { weeks } };
+      }
+      if (weeks !== null && item.programada) return { ...item, programada: { weeks } };
+      return item;
+    }),
+  };
+}
+
+export function programadaWeeks(cart: Cart): number | null {
+  return cart.items.find((i) => i.programada)?.programada?.weeks ?? null;
 }
 
 export function totalItems(cart: Cart): number {
