@@ -80,7 +80,7 @@ export async function priceCart(
   return { ok: true, lines: priced, subtotal: round2(priced.reduce((t, l) => t + l.unitPrice * l.qty, 0)) };
 }
 
-async function priceAndQuote(
+export async function priceAndQuote(
   deps: CheckoutDeps,
   input: { items: CheckoutLine[]; cep: string },
 ): Promise<{ ok: true; lines: PricedLine[]; subtotal: number; options: ShippingOption[] } | { ok: false; error: string }> {
