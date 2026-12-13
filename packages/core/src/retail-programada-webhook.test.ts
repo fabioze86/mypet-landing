@@ -79,7 +79,8 @@ describe("handleProgramadaWebhook", () => {
 
     const updates = calls.filter((c) => c.table === "retail_subscriptions" && c.method === "update").map((c) => c.args[0]);
     expect(updates[0]).toMatchObject({ asaas_subscription_id: "sub_as_1" });
-    expect(updates[1]).toMatchObject({ entregas: 1, falhas_seguidas: 0, status: "ativa", next_charge_date: "2027-01-09", pending_delivery: null });
+    expect(updates[1]).toMatchObject({ falhas_seguidas: 0, status: "ativa", next_charge_date: "2027-01-09", pending_delivery: null });
+    expect(updates[2]).toMatchObject({ entregas: 1 });
 
     const put = (fetchFn as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[0];
     expect(put[0]).toBe("https://asaas.test/v3/subscriptions/sub_as_1");
@@ -159,7 +160,8 @@ describe("handleProgramadaWebhook", () => {
     expect(ups[0]).toMatchObject({ asaas_subscription_id: "sub_nova", asaas_checkout_id: "chk_2", replacement_checkout_id: null });
     // I3: o pedido sai da entrega da troca e a conclusão limpa replacement_delivery
     expect(calls.find((c) => c.table === "orders" && c.method === "insert")!.args[0]).toMatchObject({ subtotal: 100, discount: 35, total: 85 });
-    expect(ups[1]).toMatchObject({ entregas: 4, status: "ativa", replacement_delivery: null, pending_delivery: null });
+    expect(ups[1]).toMatchObject({ status: "ativa", pending_delivery: null });
+    expect(ups[2]).toMatchObject({ entregas: 4, replacement_delivery: null });
     // I6: a troca não ressuscita uma assinatura cancelada no meio
     expect(calls.some((c) => c.table === "retail_subscriptions" && c.method === "neq" && c.args[0] === "status" && c.args[1] === "cancelada")).toBe(true);
   });
@@ -246,8 +248,9 @@ describe("handleProgramadaWebhook", () => {
     expect(calls.some((c) => c.table === "order_shipping" && c.method === "insert")).toBe(false);
     expect(calls.some((c) => c.table === "rpc:mark_order_paid")).toBe(true);
     const ups = subUpdates(calls);
-    expect(ups).toHaveLength(1);
-    expect(ups[0]).toMatchObject({ entregas: 1, status: "ativa", pending_delivery: null });
+    expect(ups).toHaveLength(2);
+    expect(ups[0]).toMatchObject({ status: "ativa", pending_delivery: null });
+    expect(ups[1]).toMatchObject({ entregas: 1 });
     expect(calls.some((c) => c.table === "retail_first_order_discounts" && c.method === "insert")).toBe(true);
     expect(onDeliveryPaid).toHaveBeenCalledWith(expect.objectContaining({ orderId: "ord-1", cycle: 1 }));
   });
@@ -285,7 +288,7 @@ describe("handleProgramadaWebhook", () => {
     expect(r).toEqual({ status: 200, body: "duplicado" });
     expect(second.calls.some((c) => c.table === "orders" && c.method === "insert")).toBe(false);
     expect(subUpdates(second.calls)).toHaveLength(0);
-    expect(subUpdates(first.calls)).toHaveLength(1);
+    expect(subUpdates(first.calls)).toHaveLength(2);
   });
 
   it("mesmo pagamento em paralelo (assinatura ainda desatualizada): retoma sem duplicar e o avanço é condicional", async () => {
@@ -416,7 +419,8 @@ describe("handleProgramadaWebhook", () => {
     };
     const pausada = await run("pausada");
     expect(pausada[0]).toMatchObject({ status: "ativa" });
-    expect(pausada[1]).toMatchObject({ status: "ativa", entregas: 4 });
+    expect(pausada[1]).toMatchObject({ status: "ativa" });
+    expect(pausada[2]).toMatchObject({ entregas: 4 });
     const cancelada = await run("cancelada");
     // cancelada: a assinatura nova é cancelada no Asaas e nada é adotado; só o ciclo avança
     expect(cancelada).toHaveLength(1);
@@ -631,7 +635,8 @@ describe("handleProgramadaWebhook", () => {
     const r = await handleProgramadaWebhook(deps(client, okFetch()).d, { token: "w", body: paid({ id: "pay_9", subscription: "sub_nova", checkoutSession: "chk_2" }) });
     expect(r?.status).toBe(200);
     expect(calls.find((c) => c.table === "orders" && c.method === "insert")!.args[0]).toMatchObject({ subtotal: 100, discount: 35, subscription_cycle: 4 });
-    expect(subUpdates(calls)[0]).toMatchObject({ entregas: 4, replacement_delivery: null, pending_delivery: null });
+    expect(subUpdates(calls)[0]).toMatchObject({ status: "ativa", pending_delivery: null });
+    expect(subUpdates(calls)[1]).toMatchObject({ entregas: 4, replacement_delivery: null });
   });
 
   it("I3: pagamento recorrente comum usa pending_delivery e não mexe em replacement_delivery de uma troca aberta", async () => {
@@ -720,5 +725,41 @@ describe("handleProgramadaWebhook", () => {
     expect(r).toEqual({ status: 500, body: "erro" });
     expect(calls.some((c) => c.table === "payment_webhook_events" && c.method === "delete")).toBe(true);
     expect(subUpdates(calls)).toHaveLength(0);
+  });
+
+  it("follow-up: o avanço do ciclo não tem guarda de status; só a reativação tem neq(cancelada)", async () => {
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: sub({ asaas_subscription_id: "sub_as_1" }) }],
+      payment_webhook_events: [{ data: null }],
+      orders: [{ data: { id: "ord-1", number: 77 } }],
+      ...itemsAndProducts(),
+    });
+    await handleProgramadaWebhook(deps(client, okFetch()).d, { token: "w", body: paid() });
+    // Sequência das chamadas encadeadas em retail_subscriptions: cada update seguido dos seus filtros
+    const subCalls = calls.filter((c) => c.table === "retail_subscriptions");
+    const iUpd = subCalls.map((c, i) => (c.method === "update" ? i : -1)).filter((i) => i >= 0);
+    const filtros = (k: number) => subCalls.slice(iUpd[k] + 1, iUpd[k + 1] ?? subCalls.length).map((c) => `${c.method}:${String(c.args[0])}`);
+    const reativa = iUpd.findIndex((i) => "status" in (subCalls[i].args[0] as object));
+    const avanca = iUpd.findIndex((i) => "entregas" in (subCalls[i].args[0] as object));
+    expect(filtros(reativa)).toEqual(expect.arrayContaining(["lt:entregas", "neq:status"]));
+    expect(filtros(avanca)).toContain("lt:entregas");
+    expect(filtros(avanca)).not.toContain("neq:status");
+    expect(subCalls[iUpd[avanca]].args[0]).not.toHaveProperty("status");
+  });
+
+  it("follow-up: cobrança paga tarde em assinatura cancelada no meio ainda avança entregas (não trava o próximo ciclo)", async () => {
+    // A assinatura estava ativa na leitura (activate = true) e foi cancelada antes da gravação: a reativação não
+    // casa (neq), mas o avanço do ciclo é gravado mesmo assim.
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: sub({ asaas_subscription_id: "sub_as_1", entregas: 2, pending_delivery: delivery }) }, { data: null }, { data: null }],
+      payment_webhook_events: [{ data: null }],
+      orders: [{ data: { id: "ord-3", number: 93 } }],
+    });
+    const r = await handleProgramadaWebhook(deps(client, okFetch()).d, { token: "w", body: paid({ id: "pay_tarde" }) });
+    expect(r?.status).toBe(200);
+    const ups = subUpdates(calls);
+    const avanco = ups.find((u) => "entregas" in u)!;
+    expect(avanco).toEqual(expect.objectContaining({ entregas: 3 }));
+    expect(calls.find((c) => c.table === "orders" && c.method === "insert")!.args[0]).toMatchObject({ subscription_cycle: 3 });
   });
 });

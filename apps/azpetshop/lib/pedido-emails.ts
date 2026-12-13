@@ -100,9 +100,9 @@ export async function avisarPedidoPago(p: PedidoParaEmail, mailer: Mailer, equip
   for (const msg of envios) {
     try {
       await mailer({ to: msg.to, subject: msg.subject, text: msg.text });
-    } catch (err) {
-      // LGPD: não registra o endereço do cliente no log, só o papel e o número do pedido.
-      console.error(`[pedido-emails] falha ao enviar para ${msg.destino} (pedido ${p.number}):`, (err as Error).message);
+    } catch {
+      // LGPD: só o papel do destinatário e o pedido. Nunca a mensagem do SMTP, que pode citar o e-mail do cliente.
+      console.error(`[pedido-emails] falha ao enviar para ${msg.destino} (pedido ${p.number}, id ${p.id})`);
     }
   }
 }

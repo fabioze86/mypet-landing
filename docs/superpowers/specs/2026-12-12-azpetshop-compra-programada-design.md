@@ -322,6 +322,7 @@ Correções da revisão do conjunto, antes do spike:
 **(b) Checklist do spike (cada item: passa / falha).**
 
 - [ ] O pagamento de uma assinatura traz `checkoutSession`? Traz `externalReference` (o da assinatura)?
+- [ ] O 1º pagamento de uma assinatura criada por checkout traz `payment.subscription`? (sem isso a troca de cartão não adota a assinatura nova)
 - [ ] `PUT /v3/subscriptions/{id}` com `nextDueDate` e `updatePendingPayments: true` move uma cobrança que o Asaas já gerou?
 - [ ] O Asaas tenta de novo, sozinho, uma cobrança de cartão recusada? Em quantos dias?
 - [ ] O `value` da assinatura muda por `PUT` (e vale para a cobrança pendente com `updatePendingPayments`)?

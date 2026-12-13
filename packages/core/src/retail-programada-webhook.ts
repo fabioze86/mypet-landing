@@ -382,18 +382,29 @@ export async function handleProgramadaWebhook(
     const today = deps.today ?? todayInSaoPaulo();
     const next = addWeeks(today, current.interval_weeks);
     // `lt("entregas", cycle)` torna o avanço idempotente mesmo com dois eventos do mesmo pagamento em paralelo.
-    const avanco = supabase
+    // Duas gravações, ambas presas a `lt("entregas", cycle)` (idempotentes com dois eventos do mesmo pagamento em paralelo):
+    // 1) reativação (status, datas, entrega da rotina), com neq: não ressuscita uma assinatura cancelada no meio;
+    // 2) avanço do ciclo, sem guarda de status: o ciclo pago fica sempre registrado. Sem isso, uma cobrança paga
+    //    tarde numa assinatura cancelada deixaria `entregas` para trás e o índice (assinatura, ciclo) travaria o
+    //    próximo pagamento em 500 para sempre. A reativação vem antes: se o avanço falhar, o reenvio repete as duas.
+    if (activate) {
+      const { error: reativaError } = await supabase
+        .from("retail_subscriptions")
+        .update({ falhas_seguidas: 0, status: "ativa", next_charge_date: next, pending_delivery: null, updated_at: now })
+        .eq("id", current.id)
+        .lt("entregas", cycle)
+        .neq("status", "cancelada");
+      if (reativaError) return fail("assinatura não reativada:", reativaError.message);
+    }
+    const { error: subError } = await supabase
       .from("retail_subscriptions")
       .update({
         entregas: cycle,
-        ...(activate ? { falhas_seguidas: 0, status: "ativa", next_charge_date: next, pending_delivery: null } : {}),
         ...(usarTroca ? { replacement_delivery: null, replacement_checkout_id: null, replacement_started_at: null } : {}),
         updated_at: now,
       })
       .eq("id", current.id)
       .lt("entregas", cycle);
-    // Quando reativa, não ressuscita uma assinatura cancelada no meio do processamento.
-    const { error: subError } = await (activate ? avanco.neq("status", "cancelada") : avanco);
     if (subError) return fail("assinatura não avançada:", subError.message);
 
     // Só avisa o reuso quando a entrega levou mesmo o desconto de 1º pedido (um CPF que voltou ganha só o recorrente).
