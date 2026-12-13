@@ -123,6 +123,34 @@ describe("startProgramadaCheckout", () => {
   });
 });
 
+describe("startProgramadaCheckout (revisão final, T8)", () => {
+  it("CPF que já usou o 1º pedido: a assinatura e o checkout saem com 5%", async () => {
+    const { client, calls } = fakeSupabase({
+      products: [{ data: [row(ID_A, "Areia", 50), row(ID_B, "Bolinha", 40)] }],
+      retail_first_order_discounts: [{ data: { cpf: "52998224725" } }],
+      retail_subscriptions: [{ data: { id: "sub-uuid" } }, { data: null }],
+      retail_subscription_items: [{ data: null }],
+    });
+    const fetchFn = fetchMock();
+    const r = await startProgramadaCheckout(deps(client, fetchFn), { ...base, programadaIds: [ID_A], intervalWeeks: 4 });
+    expect(r.ok).toBe(true);
+    const insert = calls.find((c) => c.table === "retail_subscriptions" && c.method === "insert")!.args[0] as Record<string, unknown>;
+    // 140 de produtos, 5% sobre os 100 programados = 5, frete 20 ⇒ 155
+    expect(insert.pending_delivery).toMatchObject({ subtotal: 140, discount: 5, shipping: 20, total: 155 });
+    const asaasCall = (fetchFn as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls.find(([u]) => u.includes("/v3/checkouts"))!;
+    expect(JSON.parse(asaasCall[1].body as string).items[0].value).toBe(155);
+  });
+
+  it("item programado não elegível: recusa sem gravar nada nem abrir checkout", async () => {
+    const { client, calls } = fakeSupabase({});
+    const fetchFn = fetchMock();
+    const r = await startProgramadaCheckout(deps(client, fetchFn, [ID_A]), { ...base, programadaIds: [ID_A, ID_B], intervalWeeks: 4 });
+    expect(r).toEqual({ ok: false, error: "Algum item não pode ser programado. Troque para compra única." });
+    expect(calls).toHaveLength(0);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+});
+
 describe("priceAvailable", () => {
   it("separa o que tem preço e estoque do que ficou indisponível", async () => {
     const { client } = fakeSupabase({ products: [{ data: [row(ID_A, "Areia", 50, 10), row(ID_B, "Bolinha", 40, 0)] }] });

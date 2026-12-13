@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useCart } from "@mypet/core/components/cart-provider";
 import { guardarUltimoPedido } from "@/lib/ultimo-pedido";
 import { formatBRL } from "@mypet/core/catalog-utils";
-import { formatCep, formatCpf, formatWhatsapp, onlyDigits } from "@mypet/core/br-validation";
+import { formatCep, formatCpf, formatWhatsapp, isValidCpf, onlyDigits } from "@mypet/core/br-validation";
 import type { ShippingOption } from "@mypet/core/melhor-envio";
 import { programadaWeeks } from "@mypet/core/cart";
 import { intervalLabel } from "@mypet/core/retail-programada";
@@ -30,6 +30,10 @@ export function CheckoutForm() {
   const [serviceId, setServiceId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Compra programada: o desconto depende do CPF (35% só no 1º pedido do CPF). Guarda com qual CPF válido foi a última
+  // cotação, para recotar quando ele for digitado ou mudar; `cotacao` descarta respostas que chegaram fora de ordem.
+  const cpfCotado = useRef("");
+  const cotacao = useRef(0);
 
   const shipping = options.find((o) => o.serviceId === serviceId) ?? null;
   const total = subtotal !== null && shipping ? Math.round((subtotal - discount + shipping.price) * 100) / 100 : null;
@@ -41,6 +45,8 @@ export function CheckoutForm() {
     setServiceId(null);
     setSubtotal(null);
     const cep = onlyDigits(address.cep);
+    const cpf = onlyDigits(customer.cpf);
+    const n = ++cotacao.current;
     try {
       try {
         const via = await fetch(`https://viacep.com.br/ws/${cep}/json/`, { signal: AbortSignal.timeout(4000) }).then((r) => r.json());
@@ -53,6 +59,8 @@ export function CheckoutForm() {
       const r = programada
         ? await cotarProgramada({ items, cep, programadaIds, cpf: customer.cpf })
         : await cotarFrete({ items, cep });
+      if (n !== cotacao.current) return;
+      cpfCotado.current = isValidCpf(cpf) ? cpf : "";
       if (!r.ok) {
         setError(r.error);
         return;
@@ -64,6 +72,22 @@ export function CheckoutForm() {
       setError("Não foi possível continuar. Tente novamente.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** Recota só o desconto quando entra (ou muda) um CPF válido depois do frete calculado. */
+  async function recotarComCpf(cpfFormatado: string) {
+    const cpf = onlyDigits(cpfFormatado);
+    if (!programada || subtotal === null || !isValidCpf(cpf) || cpf === cpfCotado.current) return;
+    const n = ++cotacao.current;
+    try {
+      const r = await cotarProgramada({ items, cep: onlyDigits(address.cep), programadaIds, cpf });
+      if (n !== cotacao.current || !r.ok) return;
+      cpfCotado.current = cpf;
+      setSubtotal(r.subtotal);
+      setDiscount(r.discount);
+    } catch {
+      // Sem a recotação o valor final ainda é conferido no servidor antes do pagamento.
     }
   }
 
@@ -104,7 +128,11 @@ export function CheckoutForm() {
       <fieldset style={{ border: "none", display: "grid", gap: 12 }}>
         <legend style={{ fontWeight: 900, fontSize: 18, color: P.navy, marginBottom: 8 }}>Seus dados</legend>
         <label style={field}>Nome completo<input style={input} value={customer.nome} onChange={(e) => setCustomer({ ...customer, nome: e.target.value })} autoComplete="name" required /></label>
-        <label style={field}>CPF<input style={input} value={customer.cpf} onChange={(e) => setCustomer({ ...customer, cpf: formatCpf(e.target.value) || e.target.value })} inputMode="numeric" required /></label>
+        <label style={field}>CPF<input style={input} value={customer.cpf} onChange={(e) => {
+          const cpf = formatCpf(e.target.value) || e.target.value;
+          setCustomer({ ...customer, cpf });
+          void recotarComCpf(cpf);
+        }} inputMode="numeric" required /></label>
         <label style={field}>E-mail<input style={input} type="email" value={customer.email} onChange={(e) => setCustomer({ ...customer, email: e.target.value })} autoComplete="email" required /></label>
         <label style={field}>WhatsApp<input style={input} value={customer.whatsapp} onChange={(e) => setCustomer({ ...customer, whatsapp: formatWhatsapp(e.target.value) })} inputMode="tel" autoComplete="tel" required /></label>
       </fieldset>
@@ -114,6 +142,7 @@ export function CheckoutForm() {
         <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
           <label style={{ ...field, flex: 1 }}>CEP<input style={input} value={address.cep} onChange={(e) => {
             setAddress({ ...address, cep: formatCep(e.target.value) || e.target.value });
+            cotacao.current++;
             setOptions([]);
             setServiceId(null);
             setSubtotal(null);
