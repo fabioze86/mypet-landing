@@ -13,7 +13,7 @@ import { Gerenciar } from "./gerenciar";
 
 const { palette: P } = clientConfig;
 
-export const metadata = { title: `Minha compra programada — ${clientConfig.name}`, robots: { index: false, follow: false } };
+export const metadata = { title: `Minha compra programada — ${clientConfig.name}`, robots: { index: false, follow: false }, referrer: "no-referrer" as const };
 
 type Props = {
   params: Promise<{ token: string }>;

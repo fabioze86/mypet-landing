@@ -8,7 +8,7 @@ import { shippingPackageFor } from "./shipping-package";
 
 export type ProgramadaView = {
   status: string; intervalWeeks: number; nextChargeDate: string; customerName: string; entregas: number;
-  items: { productId: string; name: string; qty: number }[]; canChange: boolean; canResume: boolean;
+  items: { productId: string; name: string; qty: number }[]; canChange: boolean; canChangeQty: boolean; canResume: boolean;
 };
 export type Acao =
   | { tipo: "pular" }
@@ -23,6 +23,13 @@ export type ManageDeps = {
 
 const ERRO = "Não foi possível salvar agora. Tente novamente em instantes.";
 const data = (iso: string) => iso.split("-").reverse().join("/");
+
+/** Quantidade só muda antes da janela da rotina diária (D-3): depois dela o valor no Asaas já foi fechado. */
+function podeMudarQtd(sub: SubRow, today: string): boolean {
+  return sub.status === "ativa" && sub.next_charge_date > addDays(today, 3);
+}
+
+const DUAS_HORAS = 2 * 60 * 60 * 1000;
 
 function podeMudar(sub: SubRow, today: string): boolean {
   return sub.status === "ativa" && sub.next_charge_date > addDays(today, 1);
@@ -54,6 +61,7 @@ export async function getProgramadaView(supabase: SupabaseClient, token: string,
       entregas: sub.entregas,
       items: items.map((i) => ({ productId: i.product_id, name: nomes.get(i.product_id) ?? "Produto", qty: i.qty })),
       canChange: podeMudar(sub, today),
+      canChangeQty: podeMudarQtd(sub, today),
       canResume: sub.status === "pausada",
     },
   };
@@ -83,10 +91,10 @@ export async function aplicarAcao(deps: ManageDeps, token: string, acao: Acao): 
 
   if (acao.tipo === "cancelar") {
     if (sub.status === "cancelada") return { ok: true, sub };
-    if (sub.asaas_subscription_id) {
-      const r = await cancelAsaasSubscription(deps.asaas, sub.asaas_subscription_id, deps.fetchFn);
-      if (!r.ok) return { ok: false, error: ERRO };
-    }
+    // Nunca marca cancelada sem cancelar no Asaas: sem o id da assinatura ela seguiria cobrando.
+    if ((sub.status !== "ativa" && sub.status !== "pausada") || !sub.asaas_subscription_id) return { ok: false, error: "Tente de novo em alguns instantes." };
+    const r = await cancelAsaasSubscription(deps.asaas, sub.asaas_subscription_id, deps.fetchFn);
+    if (!r.ok) return { ok: false, error: ERRO };
     const { error } = await deps.supabase.from("retail_subscriptions").update({ status: "cancelada", canceled_at: now, updated_at: now }).eq("id", sub.id);
     if (error) {
       console.error("[programada] cancelamento não gravado:", sub.id, error.message);
@@ -116,6 +124,7 @@ export async function aplicarAcao(deps: ManageDeps, token: string, acao: Acao): 
   }
 
   // quantidade
+  if (!podeMudarQtd(sub, today)) return { ok: false, error: "A quantidade da próxima entrega já foi fechada. Você pode mudar depois que ela for cobrada." };
   if (!Number.isInteger(acao.qty) || acao.qty < 0 || acao.qty > 999) return { ok: false, error: "Quantidade inválida." };
   const items = await subscriptionItems(deps.supabase, sub.id);
   if (!items) return { ok: false, error: ERRO };
@@ -142,6 +151,11 @@ export async function aplicarAcao(deps: ManageDeps, token: string, acao: Acao): 
 export async function trocarCartao(deps: ManageDeps, token: string): Promise<{ ok: true; paymentUrl: string } | { ok: false; error: string }> {
   const sub = await porToken(deps.supabase, token);
   if (!sub || (sub.status !== "ativa" && sub.status !== "pausada")) return { ok: false, error: "Esta compra programada não pode receber um cartão novo." };
+  if (sub.replacement_checkout_id) {
+    const inicio = sub.replacement_started_at ? Date.parse(sub.replacement_started_at) : NaN;
+    const vencida = Number.isFinite(inicio) && Date.now() - inicio > DUAS_HORAS;
+    if (!vencida) return { ok: false, error: "Já existe uma troca de cartão em andamento. Conclua o pagamento no link aberto ou aguarde uma hora para gerar outro." };
+  }
   const semFrete = await recurringDelivery(deps.supabase, deps.channel, deps.programada, sub.id, 0);
   if (!semFrete) return { ok: false, error: ERRO };
   if (semFrete.delivery.lines.length === 0) return { ok: false, error: "Os itens da sua compra programada estão sem estoque agora. Tente mais tarde." };
@@ -173,7 +187,7 @@ export async function trocarCartao(deps: ManageDeps, token: string): Promise<{ o
   if (!checkout.ok) return { ok: false, error: ERRO };
   const { error } = await deps.supabase
     .from("retail_subscriptions")
-    .update({ replacement_checkout_id: checkout.checkoutId, pending_delivery: delivery, updated_at: new Date().toISOString() })
+    .update({ replacement_checkout_id: checkout.checkoutId, replacement_started_at: new Date().toISOString(), pending_delivery: delivery, updated_at: new Date().toISOString() })
     .eq("id", sub.id);
   if (error) {
     console.error("[programada] troca de cartão não gravada:", sub.id, error.message);
@@ -182,7 +196,10 @@ export async function trocarCartao(deps: ManageDeps, token: string): Promise<{ o
   return { ok: true, paymentUrl: checkout.link };
 }
 
-export async function linksPorEmail(supabase: SupabaseClient, email: string): Promise<SubRow[]> {
+const QUINZE_MIN = 15 * 60 * 1000;
+
+/** Assinaturas ativas/pausadas do e-mail. Devolve [] (como se não houvesse) se algum link foi enviado há menos de 15 min. */
+export async function linksPorEmail(supabase: SupabaseClient, email: string, now: Date = new Date()): Promise<SubRow[]> {
   const e = email.trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return [];
   const { data, error } = await supabase.from("retail_subscriptions").select(SUB_SELECT).eq("customer_email", e).in("status", ["ativa", "pausada"]);
@@ -190,5 +207,12 @@ export async function linksPorEmail(supabase: SupabaseClient, email: string): Pr
     console.error("[programada] links não consultados:", error.message);
     return [];
   }
-  return (data as unknown as SubRow[] | null) ?? [];
+  const subs = (data as unknown as SubRow[] | null) ?? [];
+  if (subs.some((s) => s.link_sent_at && now.getTime() - Date.parse(s.link_sent_at) < QUINZE_MIN)) return [];
+  return subs;
+}
+
+export async function marcarLinkEnviado(supabase: SupabaseClient, ids: string[], now: Date = new Date()): Promise<void> {
+  const { error } = await supabase.from("retail_subscriptions").update({ link_sent_at: now.toISOString() }).in("id", ids);
+  if (error) console.error("[programada] envio do link não registrado:", error.message);
 }

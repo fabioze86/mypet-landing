@@ -26,7 +26,7 @@ export function GoogleAnalytics() {
           // O token do pedido viaja em ?t=: nas páginas /pedido/ o GA recebe a URL sem query
           // (regra espelhada em safe-page-location.ts).
           gtag('config', '${GA_ID}', {
-            page_location: location.pathname.indexOf('/pedido/') === 0 ? location.origin + location.pathname : location.href
+            page_location: location.pathname.indexOf('/pedido/') === 0 ? location.origin + location.pathname : location.pathname.indexOf('/programada/') === 0 ? location.origin + '/programada/[token]' : location.href
           });
 
           // O pedido é fechado no WhatsApp: o clique vira "click_whatsapp",

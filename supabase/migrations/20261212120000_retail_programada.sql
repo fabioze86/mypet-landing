@@ -32,6 +32,10 @@ create table public.retail_subscriptions (
   asaas_subscription_id text unique,
   -- Checkout aberto para trocar o cartão (ou retomar uma assinatura pausada).
   replacement_checkout_id text unique,
+  -- Quando o checkout de troca foi aberto: passadas 2 h ele é considerado vencido e outro pode ser aberto.
+  replacement_started_at timestamptz,
+  -- Último envio do link de acesso por e-mail (limite de 1 a cada 15 min).
+  link_sent_at timestamptz,
   canceled_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

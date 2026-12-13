@@ -47,7 +47,7 @@ export function Gerenciar({ token, view, intervals }: { token: string; view: Pro
         {view.items.map((i) => (
           <div key={i.productId} style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <span style={{ flex: 1 }}>{i.name}</span>
-            {view.canChange ? (
+            {view.canChangeQty ? (
               <select
                 aria-label={`Quantidade de ${i.name}`}
                 value={String(i.qty)}
@@ -64,6 +64,9 @@ export function Gerenciar({ token, view, intervals }: { token: string; view: Pro
             )}
           </div>
         ))}
+        {view.canChange && !view.canChangeQty && (
+          <p style={{ fontSize: 12, color: P.gray600 }}>A quantidade da próxima entrega já foi fechada. Você pode mudar depois que ela for cobrada.</p>
+        )}
       </section>
 
       {view.canChange && (
@@ -93,7 +96,7 @@ export function Gerenciar({ token, view, intervals }: { token: string; view: Pro
         (confirmarCancelamento ? (
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <span>Cancelar a compra programada?</span>
-            <button type="button" style={{ ...botao, borderColor: P.pinkDark, color: P.pinkDark }} disabled={pending} onClick={() => executar({ tipo: "cancelar" }, "Compra programada cancelada. Nada mais será cobrado.")}>Sim, cancelar</button>
+            <button type="button" style={{ ...botao, borderColor: P.pinkDark, color: P.pinkDark }} disabled={pending} onClick={() => executar({ tipo: "cancelar" }, "Sua compra programada foi cancelada. Nenhuma nova entrega será cobrada.")}>Sim, cancelar</button>
             <button type="button" style={botao} onClick={() => setConfirmarCancelamento(false)}>Voltar</button>
           </div>
         ) : (

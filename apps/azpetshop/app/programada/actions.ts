@@ -2,7 +2,7 @@
 
 import { after } from "next/server";
 import { getHubServiceClient } from "@mypet/core/supabase";
-import { linksPorEmail } from "@mypet/core/retail-programada-manage";
+import { linksPorEmail, marcarLinkEnviado } from "@mypet/core/retail-programada-manage";
 import { clientConfig } from "@/client.config";
 import { smtpMailer } from "@/lib/pedido-emails";
 import { emailLinks, enviarProgramada } from "@/lib/programada-emails";
@@ -13,6 +13,7 @@ export async function reenviarLink(email: string): Promise<{ message: string }> 
   try {
     const subs = typeof email === "string" ? await linksPorEmail(getHubServiceClient(), email) : [];
     if (subs.length > 0) {
+      await marcarLinkEnviado(getHubServiceClient(), subs.map((s) => s.id));
       const siteUrl = process.env.SITE_URL ?? `https://${clientConfig.domain}`;
       const to = subs[0].customer_email;
       const msg = emailLinks(subs[0].customer_name, subs.map((s) => ({ url: `${siteUrl}/programada/${s.access_token}`, nextChargeDate: s.next_charge_date })));

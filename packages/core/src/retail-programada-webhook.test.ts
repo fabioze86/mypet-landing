@@ -192,6 +192,37 @@ describe("handleProgramadaWebhook", () => {
     expect(ups[0]).toMatchObject({ replacement_checkout_id: null, pending_delivery: null });
   });
 
+  it("SUBSCRIPTION_CREATED em assinatura já cancelada cancela a nova no Asaas e não a vincula", async () => {
+    const fetchFn = okFetch();
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: sub({ status: "cancelada", asaas_subscription_id: null }) }],
+      payment_webhook_events: [{ data: null }],
+    });
+    const r = await handleProgramadaWebhook(deps(client, fetchFn).d, { token: "w", body: { id: "e5", event: "SUBSCRIPTION_CREATED", subscription: { id: "sub_nova", checkoutSession: "chk_1" } } });
+    expect(r).toEqual({ status: 200, body: "ok" });
+    const urls = (fetchFn as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls.map(([u, i]) => `${i.method} ${u}`);
+    expect(urls).toEqual(["DELETE https://asaas.test/v3/subscriptions/sub_nova"]);
+    expect(subUpdates(calls)).toHaveLength(0);
+  });
+
+  it("SUBSCRIPTION_CREATED em cancelada: se o cancelamento falha devolve 500", async () => {
+    const { client } = fakeSupabase({
+      retail_subscriptions: [{ data: sub({ status: "cancelada", asaas_subscription_id: null }) }],
+      payment_webhook_events: [{ data: null }, { data: null }],
+    });
+    const r = await handleProgramadaWebhook(deps(client, fail500()).d, { token: "w", body: { id: "e5", event: "SUBSCRIPTION_CREATED", subscription: { id: "sub_nova", checkoutSession: "chk_1" } } });
+    expect(r).toEqual({ status: 500, body: "erro" });
+  });
+
+  it("CHECKOUT_PAID só ativa se a assinatura não foi cancelada no meio (guarda neq)", async () => {
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: sub({ status: "aguardando_pagamento" }) }, { data: null }],
+      payment_webhook_events: [{ data: null }],
+    });
+    await handleProgramadaWebhook(deps(client, okFetch()).d, { token: "w", body: { id: "e6", event: "CHECKOUT_PAID", checkout: { id: "chk_1" } } });
+    expect(calls.some((c) => c.table === "retail_subscriptions" && c.method === "neq" && c.args[0] === "status" && c.args[1] === "cancelada")).toBe(true);
+  });
+
   it("C1: pedido já existe sem itens (falha anterior): o reenvio completa e avança a assinatura uma vez", async () => {
     const { client, calls } = fakeSupabase({
       retail_subscriptions: [{ data: sub({ asaas_subscription_id: "sub_as_1" }) }],

@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const sends: unknown[] = [];
-let subs: { customer_email: string; customer_name: string; access_token: string; next_charge_date: string }[] = [];
+let subs: { id: string; customer_email: string; customer_name: string; access_token: string; next_charge_date: string }[] = [];
 let boom = false;
+const marcados: string[][] = [];
 
 vi.mock("next/server", () => ({ after: (fn: () => Promise<void>) => void fn() }));
 vi.mock("@mypet/core/supabase", () => ({ getHubServiceClient: () => ({}) }));
 vi.mock("@mypet/core/retail-programada-manage", () => ({
+  marcarLinkEnviado: async (_c: unknown, ids: string[]) => void marcados.push(ids),
   linksPorEmail: async () => {
     if (boom) throw new Error("db caiu para m@x.com");
     return subs;
@@ -22,6 +24,7 @@ import { reenviarLink } from "./actions";
 
 beforeEach(() => {
   sends.length = 0;
+  marcados.length = 0;
   subs = [];
   boom = false;
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -30,10 +33,11 @@ beforeEach(() => {
 describe("reenviarLink", () => {
   it("devolve a mesma mensagem com e sem compra programada", async () => {
     const sem = await reenviarLink("a@x.com");
-    subs = [{ customer_email: "m@x.com", customer_name: "Maria", access_token: "tok", next_charge_date: "2026-12-20" }];
+    subs = [{ id: "sub-1", customer_email: "m@x.com", customer_name: "Maria", access_token: "tok", next_charge_date: "2026-12-20" }];
     const com = await reenviarLink("m@x.com");
     expect(com).toEqual(sem);
     expect(sends).toHaveLength(1);
+    expect(marcados).toEqual([["sub-1"]]);
   });
 
   it("falha na consulta devolve a mesma mensagem e não loga o e-mail", async () => {

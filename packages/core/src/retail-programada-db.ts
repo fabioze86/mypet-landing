@@ -10,12 +10,13 @@ export type SubRow = {
   service_id: number; service_name: string; interval_weeks: number; next_charge_date: string;
   entregas: number; falhas_seguidas: number; last_failed_payment_id: string | null; pending_delivery: Delivery | null;
   asaas_checkout_id: string | null; asaas_subscription_id: string | null; replacement_checkout_id: string | null;
+  replacement_started_at?: string | null; link_sent_at?: string | null;
 };
 
 export const SUB_SELECT =
   "id, status, access_token, customer_name, customer_cpf, customer_email, customer_whatsapp, cep, logradouro, numero, complemento, " +
   "bairro, cidade, uf, service_id, service_name, interval_weeks, next_charge_date, entregas, falhas_seguidas, last_failed_payment_id, pending_delivery, " +
-  "asaas_checkout_id, asaas_subscription_id, replacement_checkout_id";
+  "asaas_checkout_id, asaas_subscription_id, replacement_checkout_id, replacement_started_at, link_sent_at";
 
 export async function findSubscription(
   supabase: SupabaseClient,

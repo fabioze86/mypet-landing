@@ -10,6 +10,14 @@ describe("safePageLocation", () => {
     expect(safePageLocation("https://www.azpetshop.com.br/pedido/abc?t=x#topo")).toBe("https://www.azpetshop.com.br/pedido/abc");
   });
 
+  it("troca o token da compra programada por um placeholder (caminho, query e hash)", () => {
+    expect(safePageLocation("https://www.azpetshop.com.br/programada/abcdef0123?cartao=1#x")).toBe("https://www.azpetshop.com.br/programada/[token]");
+  });
+
+  it("não mexe na página de reenvio /programada", () => {
+    expect(safePageLocation("https://www.azpetshop.com.br/programada")).toBe("https://www.azpetshop.com.br/programada");
+  });
+
   it("mantém a URL completa nas outras páginas", () => {
     const url = "https://www.azpetshop.com.br/busca?q=racao&utm_source=meta";
     expect(safePageLocation(url)).toBe(url);

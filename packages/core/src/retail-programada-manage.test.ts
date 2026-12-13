@@ -1,7 +1,7 @@
 // packages/core/src/retail-programada-manage.test.ts
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeSupabase } from "./test-utils/fake-supabase";
-import { aplicarAcao, getProgramadaView, linksPorEmail, trocarCartao, type ManageDeps } from "./retail-programada-manage";
+import { aplicarAcao, getProgramadaView, linksPorEmail, marcarLinkEnviado, trocarCartao, type ManageDeps } from "./retail-programada-manage";
 
 const ID_A = "11111111-1111-4111-8111-111111111111";
 const ID_B = "22222222-2222-4222-8222-222222222222";
@@ -29,7 +29,7 @@ describe("getProgramadaView", () => {
       products: [{ data: [{ id: ID_A, name: "Areia" }] }],
     });
     const r = await getProgramadaView(client, "tok", "2026-12-12");
-    expect(r?.view).toEqual({ status: "ativa", intervalWeeks: 4, nextChargeDate: "2026-12-20", customerName: "Maria", entregas: 1, items: [{ productId: ID_A, name: "Areia", qty: 2 }], canChange: true, canResume: false });
+    expect(r?.view).toEqual({ status: "ativa", intervalWeeks: 4, nextChargeDate: "2026-12-20", customerName: "Maria", entregas: 1, items: [{ productId: ID_A, name: "Areia", qty: 2 }], canChange: true, canChangeQty: true, canResume: false });
   });
   it("token desconhecido devolve null", async () => {
     const { client } = fakeSupabase({ retail_subscriptions: [{ data: null }] });
@@ -189,6 +189,74 @@ describe("falhas (ajustes da revisão)", () => {
         : new Response(JSON.stringify({ id: "chk_n", link: "https://asaas.com/c/chk_n" }), { status: 200 }),
     ) as unknown as typeof fetch;
     expect(await trocarCartao(deps(client, f), "tok")).toEqual({ ok: false, error: ERRO });
+  });
+
+  it("cancelar: sem asaas_subscription_id recusa e não grava", async () => {
+    const { client, calls } = fakeSupabase({ retail_subscriptions: [{ data: sub({ asaas_subscription_id: null }) }] });
+    const f = okFetch();
+    expect(await aplicarAcao(deps(client, f), "tok", { tipo: "cancelar" })).toEqual({ ok: false, error: "Tente de novo em alguns instantes." });
+    expect(subUpdates(calls)).toHaveLength(0);
+    expect(bodies(f)).toHaveLength(0);
+  });
+
+  it("cancelar: assinatura aguardando pagamento é recusada", async () => {
+    const { client } = fakeSupabase({ retail_subscriptions: [{ data: sub({ status: "aguardando_pagamento" }) }] });
+    expect((await aplicarAcao(deps(client, okFetch()), "tok", { tipo: "cancelar" })).ok).toBe(false);
+  });
+
+  it("quantidade: dentro da janela da rotina (D-3) é recusada, mas pular ainda vale", async () => {
+    const { client } = fakeSupabase({ retail_subscriptions: [{ data: sub({ next_charge_date: "2026-12-15" }) }, { data: sub({ next_charge_date: "2026-12-15" }) }, { data: null }] });
+    expect(await aplicarAcao(deps(client, okFetch()), "tok", { tipo: "quantidade", productId: ID_A, qty: 3 })).toEqual({ ok: false, error: "A quantidade da próxima entrega já foi fechada. Você pode mudar depois que ela for cobrada." });
+    expect((await aplicarAcao(deps(client, okFetch()), "tok", { tipo: "pular" })).ok).toBe(true);
+  });
+
+  it("view: perto da cobrança canChange vale e canChangeQty não", async () => {
+    const { client } = fakeSupabase({ retail_subscriptions: [{ data: sub({ next_charge_date: "2026-12-15" }) }], retail_subscription_items: [{ data: [] }] });
+    const r = await getProgramadaView(client, "tok", "2026-12-12");
+    expect(r?.view).toMatchObject({ canChange: true, canChangeQty: false });
+  });
+
+  describe("troca de cartão já aberta", () => {
+    const fixture = (over: Record<string, unknown>) => ({
+      retail_subscriptions: [{ data: sub(over) }, { data: null }],
+      retail_subscription_items: [{ data: [{ product_id: ID_A, qty: 2 }] }],
+      products: [{ data: [{ id: ID_A, name: "Areia", stock_qty: 10, product_channel_prices: [{ channel: "azpetshop", sale_price: 50, sale_updated_at: "2026-12-01" }] }] }],
+    });
+    const meFetch = () => vi.fn(async (url: string) =>
+      url.includes("me.test")
+        ? new Response(JSON.stringify([{ id: 1, name: "PAC", custom_price: "20.00", custom_delivery_time: 7, company: { name: "Correios" } }]), { status: 200 })
+        : new Response(JSON.stringify({ id: "chk_n", link: "https://asaas.com/c/chk_n" }), { status: 200 }),
+    ) as unknown as typeof fetch;
+
+    it("recente: recusa e não cria outro checkout", async () => {
+      const { client } = fakeSupabase(fixture({ replacement_checkout_id: "chk_x", replacement_started_at: new Date().toISOString() }));
+      const f = meFetch();
+      const r = await trocarCartao(deps(client, f), "tok");
+      expect(r).toEqual({ ok: false, error: "Já existe uma troca de cartão em andamento. Conclua o pagamento no link aberto ou aguarde uma hora para gerar outro." });
+      expect(bodies(f)).toHaveLength(0);
+    });
+
+    it("vencida (mais de 2 h): cria outro e regrava o horário", async () => {
+      const { client, calls } = fakeSupabase(fixture({ replacement_checkout_id: "chk_x", replacement_started_at: new Date(Date.now() - 3 * 3600_000).toISOString() }));
+      expect((await trocarCartao(deps(client, meFetch()), "tok")).ok).toBe(true);
+      const up = calls.find((c) => c.table === "retail_subscriptions" && c.method === "update")!.args[0] as Record<string, unknown>;
+      expect(up).toMatchObject({ replacement_checkout_id: "chk_n" });
+      expect(typeof up.replacement_started_at).toBe("string");
+    });
+  });
+
+  it("linksPorEmail: link enviado há menos de 15 min devolve vazio; depois disso devolve", async () => {
+    const agora = new Date("2026-12-12T12:00:00Z");
+    const { client } = fakeSupabase({ retail_subscriptions: [{ data: [sub({ link_sent_at: "2026-12-12T11:50:00Z" })] }, { data: [sub({ link_sent_at: "2026-12-12T11:40:00Z" })] }] });
+    expect(await linksPorEmail(client, "m@x.com", agora)).toEqual([]);
+    expect(await linksPorEmail(client, "m@x.com", agora)).toHaveLength(1);
+  });
+
+  it("marcarLinkEnviado grava link_sent_at nas assinaturas", async () => {
+    const { client, calls } = fakeSupabase({ retail_subscriptions: [{ data: null }] });
+    await marcarLinkEnviado(client, ["sub-1"], new Date("2026-12-12T12:00:00Z"));
+    expect(calls.find((c) => c.method === "update")!.args[0]).toEqual({ link_sent_at: "2026-12-12T12:00:00.000Z" });
+    expect(calls.find((c) => c.method === "in")!.args).toEqual(["id", ["sub-1"]]);
   });
 
   it("trocarCartao: cancelada não pode trocar cartão", async () => {

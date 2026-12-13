@@ -74,7 +74,7 @@ export async function handleProgramadaWebhook(
   try {
     if (ev.kind === "checkout") {
       if (ev.event === "CHECKOUT_PAID" && !replacement && sub.status === "aguardando_pagamento") {
-        const { error } = await supabase.from("retail_subscriptions").update({ status: "ativa", updated_at: now }).eq("id", sub.id);
+        const { error } = await supabase.from("retail_subscriptions").update({ status: "ativa", updated_at: now }).eq("id", sub.id).neq("status", "cancelada");
         if (error) return fail("assinatura não ativada:", error.message);
       }
       if ((ev.event === "CHECKOUT_EXPIRED" || ev.event === "CHECKOUT_CANCELED") && !replacement && sub.status === "aguardando_pagamento") {
@@ -82,14 +82,18 @@ export async function handleProgramadaWebhook(
         if (error) return fail("assinatura não expirada:", error.message);
       }
       if ((ev.event === "CHECKOUT_EXPIRED" || ev.event === "CHECKOUT_CANCELED") && replacement) {
-        const { error } = await supabase.from("retail_subscriptions").update({ replacement_checkout_id: null, pending_delivery: null, updated_at: now }).eq("id", sub.id);
+        const { error } = await supabase.from("retail_subscriptions").update({ replacement_checkout_id: null, replacement_started_at: null, pending_delivery: null, updated_at: now }).eq("id", sub.id);
         if (error) return fail("troca de cartão não limpa:", error.message);
       }
       return { status: 200, body: "ok" };
     }
 
     if (ev.kind === "subscription") {
-      if (ev.event === "SUBSCRIPTION_CREATED" && !sub.asaas_subscription_id) {
+      if (ev.event === "SUBSCRIPTION_CREATED" && !sub.asaas_subscription_id && sub.status === "cancelada") {
+        // Cancelada antes de o Asaas criar a assinatura: cancela a nova, senão ela cobra para sempre. 404 conta como ok.
+        const c = await cancelAsaasSubscription(deps.asaas, ev.subscriptionId, deps.fetchFn);
+        if (!c.ok) return fail("assinatura criada após o cancelamento não cancelada:", sub.id);
+      } else if (ev.event === "SUBSCRIPTION_CREATED" && !sub.asaas_subscription_id) {
         const { error } = await supabase.from("retail_subscriptions").update({ asaas_subscription_id: ev.subscriptionId, updated_at: now }).eq("id", sub.id);
         if (error) return fail("assinatura do Asaas não vinculada:", error.message);
       }
@@ -141,12 +145,15 @@ export async function handleProgramadaWebhook(
         if (!c.ok) return fail("assinatura antiga não cancelada:", sub.id);
       }
       const swap = {
-        asaas_subscription_id: ev.subscriptionId, asaas_checkout_id: sub.replacement_checkout_id, replacement_checkout_id: null,
+        asaas_subscription_id: ev.subscriptionId, asaas_checkout_id: sub.replacement_checkout_id, replacement_checkout_id: null, replacement_started_at: null,
         status: activate ? "ativa" : sub.status, updated_at: now,
       };
       const { error } = await supabase.from("retail_subscriptions").update(swap).eq("id", sub.id);
       if (error) return fail("troca de cartão não gravada:", error.message);
       current = { ...sub, ...swap } as SubRow;
+    } else if (!sub.asaas_subscription_id && ev.subscriptionId && sub.status === "cancelada") {
+      const c = await cancelAsaasSubscription(deps.asaas, ev.subscriptionId, deps.fetchFn);
+      if (!c.ok) return fail("assinatura criada após o cancelamento não cancelada:", sub.id);
     } else if (!sub.asaas_subscription_id && ev.subscriptionId) {
       const { error } = await supabase.from("retail_subscriptions").update({ asaas_subscription_id: ev.subscriptionId, updated_at: now }).eq("id", sub.id);
       if (error) return fail("assinatura do Asaas não vinculada:", error.message);
