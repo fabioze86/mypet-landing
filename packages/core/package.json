@@ -46,6 +46,7 @@
     "./querystring": "./src/querystring.ts",
     "./melhor-envio": "./src/melhor-envio.ts",
     "./retail": "./src/retail.ts",
+    "./retail-programada": "./src/retail-programada.ts",
     "./retail-checkout": "./src/retail-checkout.ts",
     "./retail-checkout-server": "./src/retail-checkout-server.ts",
     "./retail-order-status": "./src/retail-order-status.ts",

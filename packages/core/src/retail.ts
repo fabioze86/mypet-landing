@@ -1,10 +1,13 @@
 import { formatBRL } from "./catalog-utils";
+import type { ProgramadaConfig } from "./retail-programada";
 
 export type RetailConfig = {
   /** Parcelamento sem juros exibido em card/PDP: até `max` parcelas, nenhuma abaixo de `minInstallment` (R$). */
   installments: { max: number; minInstallment: number };
   /** Número (só dígitos, com DDI) para "Consultar preço" / produto esgotado. */
   consultWhatsApp: string;
+  /** Compra programada (assinatura). Ausente = recurso desligado. */
+  programada?: ProgramadaConfig;
 };
 
 /** Regra única de "tem preço de venda": número finito maior que zero. */
