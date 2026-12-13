@@ -39,7 +39,7 @@ describe("prepararCobrancas", () => {
     const { d, onNotice } = deps(client, fetchFn);
     expect(await prepararCobrancas(d)).toEqual({ avisadas: 1, adiadas: 0, falhas: 0 });
 
-    expect(calls.some((c) => c.table === "retail_subscriptions" && c.method === "eq" && c.args[0] === "next_charge_date" && c.args[1] === "2026-12-15")).toBe(true);
+    expect(calls.some((c) => c.table === "retail_subscriptions" && c.method === "lte" && c.args[0] === "next_charge_date" && c.args[1] === "2026-12-15")).toBe(true);
     const put = (fetchFn as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls.find(([u]) => u.includes("/v3/subscriptions/"))!;
     // 100 − 5% + 22 = 117
     expect(JSON.parse(put[1].body as string)).toEqual({ value: 117, nextDueDate: "2026-12-15", updatePendingPayments: true });
@@ -106,5 +106,43 @@ describe("prepararCobrancas", () => {
     expect(onNotice).toHaveBeenCalledTimes(1);
     const logs = JSON.stringify((console.error as unknown as { mock: { calls: unknown[] } }).mock.calls);
     expect(logs).not.toMatch(/m@x\.com|Maria|20040002/);
+  });
+  it("janela de 1 dia: consulta de D-2 a D-3 e prepara a que vence em D-2", async () => {
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: [{ ...sub, next_charge_date: "2026-12-14" }] }, { data: null }],
+      retail_subscription_items: [{ data: [{ product_id: ID_A, qty: 2 }] }],
+      products: [{ data: [row(50, 10)] }],
+    });
+    const { d } = deps(client, fetchMock());
+    expect(await prepararCobrancas(d)).toEqual({ avisadas: 1, adiadas: 0, falhas: 0 });
+    expect(calls.some((c) => c.method === "gte" && c.args[0] === "next_charge_date" && c.args[1] === "2026-12-14")).toBe(true);
+    expect(calls.some((c) => c.method === "lte" && c.args[0] === "next_charge_date" && c.args[1] === "2026-12-15")).toBe(true);
+  });
+
+  it("aviso não enviado: libera pending_delivery, conta falha e não loga dados pessoais", async () => {
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: [sub] }, { data: null }, { data: null }],
+      retail_subscription_items: [{ data: [{ product_id: ID_A, qty: 2 }] }],
+      products: [{ data: [row(50, 10)] }],
+    });
+    const { d, onNotice } = deps(client, fetchMock());
+    onNotice.mockRejectedValueOnce(new Error("smtp"));
+    expect(await prepararCobrancas(d)).toEqual({ avisadas: 0, adiadas: 0, falhas: 1 });
+    const updates = calls.filter((c) => c.table === "retail_subscriptions" && c.method === "update");
+    expect(updates).toHaveLength(2);
+    expect(updates[1].args[0]).toMatchObject({ pending_delivery: null });
+    expect(JSON.stringify((console.error as unknown as { mock: { calls: unknown[] } }).mock.calls)).not.toMatch(/m@x\.com|Maria/);
+  });
+
+  it("serviço de frete que sumiu: grava o substituto na assinatura", async () => {
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: [{ ...sub, service_id: 99, service_name: "Antigo" }] }, { data: null }],
+      retail_subscription_items: [{ data: [{ product_id: ID_A, qty: 2 }] }],
+      products: [{ data: [row(50, 10)] }],
+    });
+    const { d } = deps(client, fetchMock());
+    await prepararCobrancas(d);
+    const upd = calls.find((c) => c.table === "retail_subscriptions" && c.method === "update")!.args[0];
+    expect(upd).toMatchObject({ service_id: 1, service_name: "Correios PAC" });
   });
 });

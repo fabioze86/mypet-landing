@@ -8,7 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export type FakeResult = { data?: unknown; error?: { message: string; code?: string } | null };
 export type FakeCall = { table: string; method: string; args: unknown[] };
 
-const CHAIN_METHODS = ["select", "eq", "neq", "in", "is", "gte", "order", "lt", "limit", "insert", "update", "upsert", "delete"] as const;
+const CHAIN_METHODS = ["select", "eq", "neq", "in", "is", "gte", "lte", "order", "lt", "limit", "insert", "update", "upsert", "delete"] as const;
 
 export function fakeSupabase(results: Record<string, FakeResult[]>) {
   const calls: FakeCall[] = [];

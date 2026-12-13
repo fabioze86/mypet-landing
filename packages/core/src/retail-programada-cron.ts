@@ -25,7 +25,9 @@ export const DIAS_DE_AVISO = 3;
 export async function prepararCobrancas(deps: CronDeps): Promise<{ avisadas: number; adiadas: number; falhas: number }> {
   const today = deps.today ?? todayInSaoPaulo();
   const alvo = addDays(today, DIAS_DE_AVISO);
-  const { data, error } = await deps.supabase.from("retail_subscriptions").select(SUB_SELECT).eq("status", "ativa").eq("next_charge_date", alvo).is("pending_delivery", null);
+  // Janela de 1 dia (D-3..D-2) para a rotina tentar de novo; o cliente só altera a entrega enquanto a cobrança está além de D-1.
+  const minimo = addDays(today, DIAS_DE_AVISO - 1);
+  const { data, error } = await deps.supabase.from("retail_subscriptions").select(SUB_SELECT).eq("status", "ativa").gte("next_charge_date", minimo).lte("next_charge_date", alvo).is("pending_delivery", null);
   if (error) {
     console.error("[programada-cron] assinaturas não consultadas:", error.message);
     return { avisadas: 0, adiadas: 0, falhas: 1 };
@@ -58,10 +60,15 @@ async function prepararUma(deps: CronDeps, sub: SubRow): Promise<"avisadas" | "a
     if (!asaas.ok) return "falhas";
     const { error } = await deps.supabase.from("retail_subscriptions").update({ next_charge_date: novaData, pending_delivery: null, updated_at: now }).eq("id", sub.id);
     if (error) {
-      console.error("[programada-cron] adiamento não gravado:", error.message);
+      console.error(`[programada-cron] adiamento não gravado: assinatura ${sub.id}, nova data ${novaData} já no Asaas:`, error.message);
       return "falhas";
     }
-    await deps.onNotice({ kind: "adiada", sub: { ...sub, next_charge_date: novaData }, missing: semFrete.missing });
+    try {
+      await deps.onNotice({ kind: "adiada", sub: { ...sub, next_charge_date: novaData }, missing: semFrete.missing });
+    } catch {
+      console.error(`[programada-cron] aviso de adiamento não enviado: assinatura ${sub.id}`);
+      return "falhas";
+    }
     return "adiadas";
   }
 
@@ -75,7 +82,8 @@ async function prepararUma(deps: CronDeps, sub: SubRow): Promise<"avisadas" | "a
     return "falhas";
   }
   // O mesmo serviço escolhido no checkout; se sumiu, o mais barato.
-  const frete = quote.options.find((o) => o.serviceId === sub.service_id) ?? [...quote.options].sort((a, b) => a.price - b.price)[0];
+  const igual = quote.options.find((o) => o.serviceId === sub.service_id);
+  const frete = igual ?? [...quote.options].sort((a, b) => a.price - b.price)[0];
   const delivery = buildDelivery(semFrete.delivery.lines, deps.programada, false, frete.price);
 
   const asaas = await updateAsaasSubscription(
@@ -85,11 +93,19 @@ async function prepararUma(deps: CronDeps, sub: SubRow): Promise<"avisadas" | "a
     deps.fetchFn,
   );
   if (!asaas.ok) return "falhas";
-  const { error } = await deps.supabase.from("retail_subscriptions").update({ pending_delivery: delivery, updated_at: now }).eq("id", sub.id);
+  const { error } = await deps.supabase.from("retail_subscriptions").update({ pending_delivery: delivery, ...(igual ? {} : { service_id: frete.serviceId, service_name: `${frete.company} ${frete.name}`.trim() }), updated_at: now }).eq("id", sub.id);
   if (error) {
     console.error("[programada-cron] entrega não gravada:", error.message);
     return "falhas";
   }
-  await deps.onNotice({ kind: "aviso", sub, delivery, missing: semFrete.missing });
+  try {
+    await deps.onNotice({ kind: "aviso", sub, delivery, missing: semFrete.missing });
+  } catch {
+    // Sem o aviso a entrega não pode ficar gravada: libera a assinatura para a próxima rotina (dentro da janela).
+    console.error(`[programada-cron] aviso não enviado: assinatura ${sub.id}`);
+    const { error: undoError } = await deps.supabase.from("retail_subscriptions").update({ pending_delivery: null, updated_at: now }).eq("id", sub.id);
+    if (undoError) console.error(`[programada-cron] entrega não liberada: assinatura ${sub.id}:`, undoError.message);
+    return "falhas";
+  }
   return "avisadas";
 }
