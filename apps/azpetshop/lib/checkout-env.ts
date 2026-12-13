@@ -39,3 +39,9 @@ export function webhookEnv(): { asaas: AsaasConfig; siteUrl: string; equipeEmail
     equipeEmail: required("PEDIDOS_EMAIL_EQUIPE"),
   };
 }
+
+/** Rotina diária da compra programada: Asaas + Melhor Envio + segredo do cron. */
+export function cronEnv(): { asaas: AsaasConfig; melhorEnvio: MelhorEnvioConfig; siteUrl: string; cronSecret: string } {
+  const { asaas, melhorEnvio, siteUrl } = checkoutEnv();
+  return { asaas, melhorEnvio, siteUrl, cronSecret: required("CRON_SECRET") };
+}
