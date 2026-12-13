@@ -167,6 +167,32 @@ export function updateAsaasSubscription(
   return subscriptionRequest(cfg, "PUT", id, body, fetchFn);
 }
 
+/** externalReference de uma assinatura no Asaas. 404 = não existe (ok, sem referência); outro erro = ok:false. */
+export async function getAsaasSubscriptionReference(
+  cfg: AsaasConfig,
+  id: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ ok: true; externalReference: string | null } | { ok: false }> {
+  try {
+    const res = await fetchFn(`${cfg.baseUrl}/v3/subscriptions/${encodeURIComponent(id)}`, {
+      method: "GET",
+      headers: { Accept: "application/json", access_token: cfg.apiKey },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (res.status === 404) return { ok: true, externalReference: null };
+    if (!res.ok) {
+      console.error(`[asaas] GET assinatura ${id} falhou:`, res.status);
+      return { ok: false };
+    }
+    const data = (await res.json().catch(() => ({}))) as { externalReference?: unknown };
+    return { ok: true, externalReference: str(data.externalReference) };
+  } catch (err) {
+    console.error(`[asaas] GET assinatura ${id} falhou:`, (err as Error).message);
+    return { ok: false };
+  }
+}
+
 export function cancelAsaasSubscription(
   cfg: AsaasConfig,
   id: string,
@@ -178,8 +204,11 @@ export function cancelAsaasSubscription(
 
 export type AsaasEvent =
   | { kind: "checkout"; id: string; event: string; checkoutId: string }
-  | { kind: "subscription"; id: string; event: string; subscriptionId: string; checkoutSession: string | null }
-  | { kind: "payment"; id: string; event: string; paymentId: string; subscriptionId: string | null; checkoutSession: string | null; value: number };
+  | { kind: "subscription"; id: string; event: string; subscriptionId: string; checkoutSession: string | null; externalReference: string | null }
+  | {
+      kind: "payment"; id: string; event: string; paymentId: string; subscriptionId: string | null; checkoutSession: string | null;
+      externalReference: string | null; value: number;
+    };
 
 const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 
@@ -192,7 +221,12 @@ export function parseAsaasEvent(body: unknown): AsaasEvent | null {
   const checkoutId = str(b.checkout?.id);
   if (checkoutId) return { kind: "checkout", id, event, checkoutId };
   const subscriptionId = str(b.subscription?.id);
-  if (subscriptionId) return { kind: "subscription", id, event, subscriptionId, checkoutSession: str(b.subscription?.checkoutSession) };
+  if (subscriptionId) {
+    return {
+      kind: "subscription", id, event, subscriptionId,
+      checkoutSession: str(b.subscription?.checkoutSession), externalReference: str(b.subscription?.externalReference),
+    };
+  }
   const paymentId = str(b.payment?.id);
   if (paymentId) {
     const value = Number(b.payment?.value);
@@ -203,6 +237,7 @@ export function parseAsaasEvent(body: unknown): AsaasEvent | null {
       paymentId,
       subscriptionId: str(b.payment?.subscription),
       checkoutSession: str(b.payment?.checkoutSession),
+      externalReference: str(b.payment?.externalReference),
       value: Number.isFinite(value) ? value : 0,
     };
   }

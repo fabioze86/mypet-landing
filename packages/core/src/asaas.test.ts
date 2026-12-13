@@ -5,6 +5,7 @@ import {
   createAsaasRecurringCheckout,
   isValidWebhookToken,
   parseAsaasCheckoutEvent,
+  getAsaasSubscriptionReference,
   parseAsaasEvent,
   updateAsaasSubscription,
 } from "./asaas";
@@ -172,22 +173,42 @@ describe("parseAsaasEvent", () => {
   });
   it("assinatura", () => {
     expect(parseAsaasEvent({ id: "evt_2", event: "SUBSCRIPTION_CREATED", subscription: { id: "sub_1", checkoutSession: "chk_1" } })).toEqual({
-      kind: "subscription", id: "evt_2", event: "SUBSCRIPTION_CREATED", subscriptionId: "sub_1", checkoutSession: "chk_1",
+      kind: "subscription", id: "evt_2", event: "SUBSCRIPTION_CREATED", subscriptionId: "sub_1", checkoutSession: "chk_1", externalReference: null,
     });
   });
   it("pagamento de assinatura", () => {
     expect(
       parseAsaasEvent({ id: "evt_3", event: "PAYMENT_CONFIRMED", payment: { id: "pay_1", subscription: "sub_1", checkoutSession: "chk_1", value: 125 } }),
-    ).toEqual({ kind: "payment", id: "evt_3", event: "PAYMENT_CONFIRMED", paymentId: "pay_1", subscriptionId: "sub_1", checkoutSession: "chk_1", value: 125 });
+    ).toEqual({ kind: "payment", id: "evt_3", event: "PAYMENT_CONFIRMED", paymentId: "pay_1", subscriptionId: "sub_1", checkoutSession: "chk_1", externalReference: null, value: 125 });
   });
   it("pagamento sem assinatura e sem checkout", () => {
     expect(parseAsaasEvent({ id: "evt_4", event: "PAYMENT_CONFIRMED", payment: { id: "pay_2", value: "10.5" } })).toEqual({
-      kind: "payment", id: "evt_4", event: "PAYMENT_CONFIRMED", paymentId: "pay_2", subscriptionId: null, checkoutSession: null, value: 10.5,
+      kind: "payment", id: "evt_4", event: "PAYMENT_CONFIRMED", paymentId: "pay_2", subscriptionId: null, checkoutSession: null, externalReference: null, value: 10.5,
     });
+  });
+  it("lê o externalReference da assinatura e do pagamento", () => {
+    expect(parseAsaasEvent({ id: "e", event: "SUBSCRIPTION_CREATED", subscription: { id: "sub_1", externalReference: "prog:abc:troca" } })).toMatchObject({ externalReference: "prog:abc:troca" });
+    expect(parseAsaasEvent({ id: "e", event: "PAYMENT_CONFIRMED", payment: { id: "pay_1", subscription: "sub_1", externalReference: "prog:abc" } })).toMatchObject({ externalReference: "prog:abc" });
   });
   it("lixo devolve null", () => {
     expect(parseAsaasEvent(null)).toBeNull();
     expect(parseAsaasEvent({ id: "x" })).toBeNull();
     expect(parseAsaasEvent({ id: "x", event: "PAYMENT_CONFIRMED", payment: {} })).toBeNull();
+  });
+});
+
+describe("getAsaasSubscriptionReference", () => {
+  const cfg = { baseUrl: "https://asaas.test", apiKey: "k", webhookToken: "w" };
+  it("GET devolve o externalReference; 404 conta como sem referência; 500 vira ok:false", async () => {
+    const ok = vi.fn(async () => new Response(JSON.stringify({ id: "sub_1", externalReference: "prog:abc" }), { status: 200 })) as unknown as typeof fetch;
+    expect(await getAsaasSubscriptionReference(cfg, "sub_1", ok)).toEqual({ ok: true, externalReference: "prog:abc" });
+    const call = (ok as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[0];
+    expect(call[0]).toBe("https://asaas.test/v3/subscriptions/sub_1");
+    expect(call[1].method).toBe("GET");
+    const nf = vi.fn(async () => new Response("{}", { status: 404 })) as unknown as typeof fetch;
+    expect(await getAsaasSubscriptionReference(cfg, "sub_1", nf)).toEqual({ ok: true, externalReference: null });
+    const err = vi.fn(async () => new Response("{}", { status: 500 })) as unknown as typeof fetch;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await getAsaasSubscriptionReference(cfg, "sub_1", err)).toEqual({ ok: false });
   });
 });

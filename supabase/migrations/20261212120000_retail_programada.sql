@@ -34,6 +34,11 @@ create table public.retail_subscriptions (
   replacement_checkout_id text unique,
   -- Quando o checkout de troca foi aberto: passadas 2 h ele é considerado vencido e outro pode ser aberto.
   replacement_started_at timestamptz,
+  -- Entrega que o checkout de troca cobra. Separada de pending_delivery (da rotina diária), para uma troca
+  -- abandonada não prender a rotina nem ser sobrescrita por ela.
+  replacement_delivery jsonb,
+  -- O ajuste da próxima data no Asaas falhou depois de um pagamento: a rotina diária reenvia e limpa.
+  asaas_sync_pending boolean not null default false,
   -- Último envio do link de acesso por e-mail (limite de 1 a cada 15 min).
   link_sent_at timestamptz,
   canceled_at timestamptz,
@@ -42,7 +47,8 @@ create table public.retail_subscriptions (
 );
 
 create index retail_subscriptions_cobranca_idx on public.retail_subscriptions (status, next_charge_date);
-create index retail_subscriptions_email_idx on public.retail_subscriptions (lower(customer_email));
+-- O e-mail já é gravado em minúsculas (parseCheckoutInput) e consultado assim (linksPorEmail).
+create index retail_subscriptions_email_idx on public.retail_subscriptions (customer_email);
 
 create table public.retail_subscription_items (
   subscription_id uuid not null references public.retail_subscriptions (id) on delete cascade,
@@ -66,7 +72,8 @@ alter table public.orders
 
 -- Idempotência do pedido de cada entrega: uma cobrança do Asaas gera no máximo um pedido.
 create unique index orders_asaas_payment_id_key on public.orders (asaas_payment_id) where asaas_payment_id is not null;
-create index orders_subscription_idx on public.orders (subscription_id) where subscription_id is not null;
+-- Um pedido por ciclo da assinatura: dois pagamentos nunca viram o mesmo ciclo (o webhook devolve 500 e o reenvio usa o ciclo seguinte).
+create unique index orders_subscription_cycle_key on public.orders (subscription_id, subscription_cycle) where subscription_id is not null;
 
 alter table public.retail_subscriptions enable row level security;
 alter table public.retail_subscription_items enable row level security;

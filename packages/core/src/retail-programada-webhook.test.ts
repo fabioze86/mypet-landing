@@ -140,7 +140,7 @@ describe("handleProgramadaWebhook", () => {
 
   it("pagamento do checkout de troca de cartão: cancela a assinatura antiga e adota a nova", async () => {
     const { client, calls } = fakeSupabase({
-      retail_subscriptions: [{ data: null }, { data: null }, { data: sub({ asaas_subscription_id: "sub_velha", replacement_checkout_id: "chk_2", entregas: 3 }) }, { data: null }, { data: null }],
+      retail_subscriptions: [{ data: null }, { data: null }, { data: sub({ asaas_subscription_id: "sub_velha", replacement_checkout_id: "chk_2", replacement_delivery: delivery, pending_delivery: null, entregas: 3 }) }, { data: [{ id: "sub-1" }] }, { data: null }],
       payment_webhook_events: [{ data: null }],
       orders: [{ data: { id: "ord-9", number: 90 } }],
       order_items: [{ data: null }],
@@ -155,8 +155,13 @@ describe("handleProgramadaWebhook", () => {
     expect(r).toEqual({ status: 200, body: "ok" });
     const urls = (fetchFn as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls.map(([u, i]) => `${i.method} ${u}`);
     expect(urls).toContain("DELETE https://asaas.test/v3/subscriptions/sub_velha");
-    const swap = calls.filter((c) => c.table === "retail_subscriptions" && c.method === "update")[0].args[0];
-    expect(swap).toMatchObject({ asaas_subscription_id: "sub_nova", asaas_checkout_id: "chk_2", replacement_checkout_id: null });
+    const ups = calls.filter((c) => c.table === "retail_subscriptions" && c.method === "update").map((c) => c.args[0]);
+    expect(ups[0]).toMatchObject({ asaas_subscription_id: "sub_nova", asaas_checkout_id: "chk_2", replacement_checkout_id: null });
+    // I3: o pedido sai da entrega da troca e a conclusão limpa replacement_delivery
+    expect(calls.find((c) => c.table === "orders" && c.method === "insert")!.args[0]).toMatchObject({ subtotal: 100, discount: 35, total: 85 });
+    expect(ups[1]).toMatchObject({ entregas: 4, status: "ativa", replacement_delivery: null, pending_delivery: null });
+    // I6: a troca não ressuscita uma assinatura cancelada no meio
+    expect(calls.some((c) => c.table === "retail_subscriptions" && c.method === "neq" && c.args[0] === "status" && c.args[1] === "cancelada")).toBe(true);
   });
 
   // ---- Correções da revisão da Task 9 ----
@@ -180,7 +185,7 @@ describe("handleProgramadaWebhook", () => {
     expect(subUpdates(calls)[0]).toMatchObject({ status: "expirada" });
   });
 
-  it.each(["CHECKOUT_EXPIRED", "CHECKOUT_CANCELED"])("%s da troca de cartão limpa replacement_checkout_id e pending_delivery na mesma gravação", async (event) => {
+  it.each(["CHECKOUT_EXPIRED", "CHECKOUT_CANCELED"])("%s da troca de cartão limpa replacement_checkout_id e replacement_delivery, sem tocar pending_delivery", async (event) => {
     const { client, calls } = fakeSupabase({
       retail_subscriptions: [{ data: null }, { data: sub({ replacement_checkout_id: "chk_2" }) }, { data: null }],
       payment_webhook_events: [{ data: null }],
@@ -189,7 +194,8 @@ describe("handleProgramadaWebhook", () => {
     expect(r).toEqual({ status: 200, body: "ok" });
     const ups = subUpdates(calls);
     expect(ups).toHaveLength(1);
-    expect(ups[0]).toMatchObject({ replacement_checkout_id: null, pending_delivery: null });
+    expect(ups[0]).toMatchObject({ replacement_checkout_id: null, replacement_delivery: null });
+    expect(ups[0]).not.toHaveProperty("pending_delivery");
   });
 
   it("SUBSCRIPTION_CREATED em assinatura já cancelada cancela a nova no Asaas e não a vincula", async () => {
@@ -334,7 +340,7 @@ describe("handleProgramadaWebhook", () => {
   it("I2: troca de cartão com a antiga já inexistente (404) segue normalmente", async () => {
     const f404 = vi.fn(async () => new Response("{}", { status: 404 })) as unknown as typeof fetch;
     const { client, calls } = fakeSupabase({
-      retail_subscriptions: [{ data: null }, { data: null }, { data: sub({ asaas_subscription_id: "sub_velha", replacement_checkout_id: "chk_2", entregas: 3 }) }],
+      retail_subscriptions: [{ data: null }, { data: null }, { data: sub({ asaas_subscription_id: "sub_velha", replacement_checkout_id: "chk_2", replacement_delivery: delivery, entregas: 3 }) }, { data: [{ id: "sub-1" }] }],
       payment_webhook_events: [{ data: null }],
       orders: [{ data: { id: "ord-9", number: 90 } }],
       ...itemsAndProducts(),
@@ -401,7 +407,7 @@ describe("handleProgramadaWebhook", () => {
   it("I4: o checkout de troca de cartão reativa uma assinatura pausada, nunca uma cancelada", async () => {
     const run = async (status: string) => {
       const { client, calls } = fakeSupabase({
-        retail_subscriptions: [{ data: null }, { data: null }, { data: sub({ status, asaas_subscription_id: "sub_velha", replacement_checkout_id: "chk_2", entregas: 3 }) }],
+        retail_subscriptions: [{ data: null }, { data: null }, { data: sub({ status, asaas_subscription_id: "sub_velha", replacement_checkout_id: "chk_2", replacement_delivery: delivery, entregas: 3 }) }, { data: [{ id: "sub-1" }] }],
         payment_webhook_events: [{ data: null }],
         orders: [{ data: { id: "ord-9", number: 90 } }],
       });
@@ -465,7 +471,7 @@ describe("handleProgramadaWebhook", () => {
   it.each(["cancelada", "expirada"])("troca de cartão paga em assinatura %s: cancela a assinatura nova, não a adota e ainda cria o pedido", async (status) => {
     const fetchFn = okFetch();
     const { client, calls } = fakeSupabase({
-      retail_subscriptions: [{ data: null }, { data: null }, { data: sub({ status, asaas_subscription_id: "sub_velha", replacement_checkout_id: "chk_2", entregas: 3 }) }],
+      retail_subscriptions: [{ data: null }, { data: null }, { data: sub({ status, asaas_subscription_id: "sub_velha", replacement_checkout_id: "chk_2", replacement_delivery: delivery, entregas: 3 }) }],
       payment_webhook_events: [{ data: null }],
       orders: [{ data: { id: "ord-9", number: 90 } }],
     });
@@ -527,5 +533,192 @@ describe("handleProgramadaWebhook", () => {
     const r = await handleProgramadaWebhook({ ...d, onUnfulfilledCharge }, { token: "w", body: paid() });
     expect(r).toEqual({ status: 200, body: "ignorado" });
     expect(onUnfulfilledCharge).toHaveBeenCalledWith({ subscriptionId: "sub-1", paymentId: "pay_1" });
+  });
+
+  // ---- Correções da revisão final ----
+  const UUID_SUB = "33333333-3333-4333-8333-333333333333";
+  const fetchUrls = (f: typeof fetch) => (f as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls.map(([u, i]) => `${i.method} ${u}`);
+
+  it("I2: pagamento sem checkoutSession é achado pelo externalReference prog:<id>", async () => {
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: null }, { data: sub({ id: UUID_SUB }) }],
+      payment_webhook_events: [{ data: null }],
+      orders: [{ data: { id: "ord-1", number: 77 } }],
+      ...itemsAndProducts(),
+    });
+    const r = await handleProgramadaWebhook(deps(client, okFetch()).d, { token: "w", body: paid({ checkoutSession: undefined, externalReference: `prog:${UUID_SUB}` }) });
+    expect(r).toEqual({ status: 200, body: "ok" });
+    expect(calls.some((c) => c.table === "retail_subscriptions" && c.method === "eq" && c.args[0] === "id" && c.args[1] === UUID_SUB)).toBe(true);
+    expect(calls.find((c) => c.table === "orders" && c.method === "insert")!.args[0]).toMatchObject({ subscription_id: UUID_SUB, subscription_cycle: 1 });
+  });
+
+  it("I2: SUBSCRIPTION_CREATED da troca (:troca) é reconhecida como troca e não vira a assinatura principal", async () => {
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: null }, { data: null }, { data: sub({ id: UUID_SUB, asaas_subscription_id: null, replacement_checkout_id: "chk_2" }) }],
+      payment_webhook_events: [{ data: null }],
+    });
+    const fetchFn = okFetch();
+    const r = await handleProgramadaWebhook(deps(client, fetchFn).d, {
+      token: "w",
+      body: { id: "e7", event: "SUBSCRIPTION_CREATED", subscription: { id: "sub_nova", checkoutSession: "chk_x", externalReference: `prog:${UUID_SUB}:troca` } },
+    });
+    expect(r).toEqual({ status: 200, body: "ok" });
+    expect(subUpdates(calls)).toHaveLength(0);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("I2: SUBSCRIPTION_CREATED da troca achada pelo replacement_checkout_id também não é vinculada", async () => {
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: null }, { data: sub({ asaas_subscription_id: "sub_velha", replacement_checkout_id: "chk_2" }) }],
+      payment_webhook_events: [{ data: null }],
+    });
+    const r = await handleProgramadaWebhook(deps(client, okFetch()).d, { token: "w", body: { id: "e8", event: "SUBSCRIPTION_CREATED", subscription: { id: "sub_nova", checkoutSession: "chk_2" } } });
+    expect(r).toEqual({ status: 200, body: "ok" });
+    expect(subUpdates(calls)).toHaveLength(0);
+  });
+
+  it("I2: pagamento com prog: que não casa com nada devolve 500 (o Asaas reenvia) e avisa a equipe só com ids", async () => {
+    const { client, calls } = fakeSupabase({ retail_subscriptions: [{ data: null }, { data: null }, { data: null }, { data: null }] });
+    const { d } = deps(client, okFetch());
+    const onUnfulfilledCharge = vi.fn(async () => {});
+    const r = await handleProgramadaWebhook({ ...d, onUnfulfilledCharge }, { token: "w", body: paid({ externalReference: `prog:${UUID_SUB}` }) });
+    expect(r).toEqual({ status: 500, body: "erro" });
+    expect(onUnfulfilledCharge).toHaveBeenCalledWith({ subscriptionId: UUID_SUB, paymentId: "pay_1", motivo: "sem_assinatura" });
+    expect(calls.some((c) => c.table === "payment_webhook_events")).toBe(false);
+    const logs = JSON.stringify((console.error as unknown as { mock: { calls: unknown[] } }).mock.calls);
+    expect(logs).not.toMatch(/m@x\.com|52998224725/);
+  });
+
+  it("I2: pagamento de assinatura desconhecida sem referência consulta o Asaas; se for prog:, acha pelo id", async () => {
+    const fetchFn = vi.fn(async (url: string, init?: RequestInit) =>
+      init?.method === "GET" ? new Response(JSON.stringify({ id: "sub_as_9", externalReference: `prog:${UUID_SUB}` }), { status: 200 }) : new Response("{}", { status: 200 }),
+    ) as unknown as typeof fetch;
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: null }, { data: sub({ id: UUID_SUB }) }],
+      payment_webhook_events: [{ data: null }],
+      orders: [{ data: { id: "ord-1", number: 77 } }],
+      ...itemsAndProducts(),
+    });
+    const r = await handleProgramadaWebhook(deps(client, fetchFn).d, { token: "w", body: paid({ subscription: "sub_as_9", checkoutSession: undefined }) });
+    expect(r).toEqual({ status: 200, body: "ok" });
+    expect(fetchUrls(fetchFn)[0]).toBe("GET https://asaas.test/v3/subscriptions/sub_as_9");
+    expect(calls.some((c) => c.table === "orders" && c.method === "insert")).toBe(true);
+  });
+
+  it("I2: pagamento de assinatura que não é da compra programada segue para o fluxo avulso (null), sem 500", async () => {
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ id: "sub_x", externalReference: "outra-coisa" }), { status: 200 })) as unknown as typeof fetch;
+    const { client, calls } = fakeSupabase({ retail_subscriptions: [{ data: null }] });
+    const { d } = deps(client, fetchFn);
+    const onUnfulfilledCharge = vi.fn(async () => {});
+    expect(await handleProgramadaWebhook({ ...d, onUnfulfilledCharge }, { token: "w", body: paid({ subscription: "sub_x", checkoutSession: undefined }) })).toBeNull();
+    expect(onUnfulfilledCharge).not.toHaveBeenCalled();
+    expect(calls.some((c) => c.table === "payment_webhook_events")).toBe(false);
+  });
+
+  it("I2: pagamento avulso (sem assinatura, sem checkoutSession, sem prog:) nem consulta o banco", async () => {
+    const { client, calls } = fakeSupabase({});
+    expect(await handleProgramadaWebhook(deps(client, okFetch()).d, { token: "w", body: paid({ subscription: undefined, checkoutSession: undefined, externalReference: "123" }) })).toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+
+  it("I3: reenvio do pagamento da troca depois de a troca ter sido gravada usa replacement_delivery, não pending_delivery", async () => {
+    const outra = { ...delivery, subtotal: 200, discount: 10, shipping: 30, total: 220 };
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: sub({ asaas_subscription_id: "sub_nova", replacement_checkout_id: null, replacement_delivery: delivery, pending_delivery: outra, entregas: 3 }) }],
+      payment_webhook_events: [{ data: null }],
+      orders: [{ data: { id: "ord-9", number: 90 } }],
+    });
+    const r = await handleProgramadaWebhook(deps(client, okFetch()).d, { token: "w", body: paid({ id: "pay_9", subscription: "sub_nova", checkoutSession: "chk_2" }) });
+    expect(r?.status).toBe(200);
+    expect(calls.find((c) => c.table === "orders" && c.method === "insert")!.args[0]).toMatchObject({ subtotal: 100, discount: 35, subscription_cycle: 4 });
+    expect(subUpdates(calls)[0]).toMatchObject({ entregas: 4, replacement_delivery: null, pending_delivery: null });
+  });
+
+  it("I3: pagamento recorrente comum usa pending_delivery e não mexe em replacement_delivery de uma troca aberta", async () => {
+    const troca = { ...delivery, total: 999 };
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: sub({ asaas_subscription_id: "sub_as_1", replacement_checkout_id: "chk_2", replacement_delivery: troca, entregas: 2 }) }],
+      payment_webhook_events: [{ data: null }],
+      orders: [{ data: { id: "ord-3", number: 93 } }],
+    });
+    await handleProgramadaWebhook(deps(client, okFetch()).d, { token: "w", body: paid({ checkoutSession: undefined }) });
+    expect(calls.find((c) => c.table === "orders" && c.method === "insert")!.args[0]).toMatchObject({ subtotal: 100, discount: 35 });
+    expect(subUpdates(calls)[0]).not.toHaveProperty("replacement_delivery");
+  });
+
+  it("I6: troca paga com a assinatura cancelada no meio: nada é adotado e a assinatura nova é cancelada no Asaas", async () => {
+    const fetchFn = okFetch();
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: null }, { data: null }, { data: sub({ asaas_subscription_id: "sub_velha", replacement_checkout_id: "chk_2", replacement_delivery: delivery, entregas: 3 }) }, { data: [] }],
+      payment_webhook_events: [{ data: null }],
+      orders: [{ data: { id: "ord-9", number: 90 } }],
+    });
+    const r = await handleProgramadaWebhook(deps(client, fetchFn).d, { token: "w", body: paid({ id: "pay_9", subscription: "sub_nova", checkoutSession: "chk_2" }) });
+    expect(r?.status).toBe(200);
+    expect(fetchUrls(fetchFn)).toEqual(["DELETE https://asaas.test/v3/subscriptions/sub_velha", "DELETE https://asaas.test/v3/subscriptions/sub_nova"]);
+    const ups = subUpdates(calls);
+    expect(ups[1]).toMatchObject({ entregas: 4, replacement_delivery: null });
+    expect(ups[1]).not.toHaveProperty("status");
+  });
+
+  it("I6: a ativação depois do pagamento tem a guarda neq(status, cancelada)", async () => {
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: sub({ asaas_subscription_id: "sub_as_1" }) }],
+      payment_webhook_events: [{ data: null }],
+      orders: [{ data: { id: "ord-1", number: 77 } }],
+      ...itemsAndProducts(),
+    });
+    await handleProgramadaWebhook(deps(client, okFetch()).d, { token: "w", body: paid() });
+    expect(calls.some((c) => c.table === "retail_subscriptions" && c.method === "neq" && c.args[0] === "status" && c.args[1] === "cancelada")).toBe(true);
+  });
+
+  it("I5: se o ajuste da próxima data no Asaas falha, marca asaas_sync_pending e responde 200", async () => {
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: sub({ asaas_subscription_id: "sub_as_1" }) }, { data: null }, { data: null }],
+      payment_webhook_events: [{ data: null }],
+      orders: [{ data: { id: "ord-1", number: 77 } }],
+      ...itemsAndProducts(),
+    });
+    const r = await handleProgramadaWebhook(deps(client, fail500()).d, { token: "w", body: paid() });
+    expect(r).toEqual({ status: 200, body: "ok" });
+    const ups = subUpdates(calls);
+    expect(ups[ups.length - 1]).toMatchObject({ asaas_sync_pending: true });
+  });
+
+  it("I5: ajuste no Asaas que dá certo não marca asaas_sync_pending", async () => {
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: sub({ asaas_subscription_id: "sub_as_1" }) }],
+      payment_webhook_events: [{ data: null }],
+      orders: [{ data: { id: "ord-1", number: 77 } }],
+      ...itemsAndProducts(),
+    });
+    await handleProgramadaWebhook(deps(client, okFetch()).d, { token: "w", body: paid() });
+    expect(subUpdates(calls).some((u) => "asaas_sync_pending" in u)).toBe(false);
+  });
+
+  it("aviso falso: 1º pedido com só 5% (CPF que voltou) não avisa reuso do desconto", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const cinco = { ...delivery, discount: 5, total: 115 };
+    const { client } = fakeSupabase({
+      retail_subscriptions: [{ data: sub({ asaas_subscription_id: "sub_as_1", pending_delivery: cinco }) }],
+      payment_webhook_events: [{ data: null }],
+      orders: [{ data: { id: "ord-1", number: 77 } }],
+      retail_first_order_discounts: [{ error: { message: "dup", code: "23505" } }],
+      ...itemsAndProducts(),
+    });
+    await handleProgramadaWebhook(deps(client, okFetch()).d, { token: "w", body: paid({ value: 115 }) });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("índice (assinatura, ciclo): conflito sem pedido deste pagamento devolve 500 e libera o evento", async () => {
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: sub({ asaas_subscription_id: "sub_as_1", entregas: 1 }) }],
+      payment_webhook_events: [{ data: null }],
+      orders: [{ error: { message: "dup", code: "23505" } }, { data: null }],
+    });
+    const r = await handleProgramadaWebhook(deps(client, okFetch()).d, { token: "w", body: paid({ id: "pay_outro" }) });
+    expect(r).toEqual({ status: 500, body: "erro" });
+    expect(calls.some((c) => c.table === "payment_webhook_events" && c.method === "delete")).toBe(true);
+    expect(subUpdates(calls)).toHaveLength(0);
   });
 });
