@@ -8,13 +8,13 @@ export type SubRow = {
   customer_name: string; customer_cpf: string; customer_email: string; customer_whatsapp: string;
   cep: string; logradouro: string; numero: string; complemento: string | null; bairro: string; cidade: string; uf: string;
   service_id: number; service_name: string; interval_weeks: number; next_charge_date: string;
-  entregas: number; falhas_seguidas: number; pending_delivery: Delivery | null;
+  entregas: number; falhas_seguidas: number; last_failed_payment_id: string | null; pending_delivery: Delivery | null;
   asaas_checkout_id: string | null; asaas_subscription_id: string | null; replacement_checkout_id: string | null;
 };
 
 export const SUB_SELECT =
   "id, status, access_token, customer_name, customer_cpf, customer_email, customer_whatsapp, cep, logradouro, numero, complemento, " +
-  "bairro, cidade, uf, service_id, service_name, interval_weeks, next_charge_date, entregas, falhas_seguidas, pending_delivery, " +
+  "bairro, cidade, uf, service_id, service_name, interval_weeks, next_charge_date, entregas, falhas_seguidas, last_failed_payment_id, pending_delivery, " +
   "asaas_checkout_id, asaas_subscription_id, replacement_checkout_id";
 
 export async function findSubscription(

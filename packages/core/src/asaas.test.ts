@@ -146,6 +146,17 @@ describe("updateAsaasSubscription / cancelAsaasSubscription", () => {
     expect(init.method).toBe("DELETE");
   });
 
+  it("cancelar assinatura já removida (404) conta como ok", async () => {
+    const fetchFn = vi.fn(async () => new Response("{}", { status: 404 })) as unknown as typeof fetch;
+    expect(await cancelAsaasSubscription(cfg, "sub_x", fetchFn)).toEqual({ ok: true });
+  });
+
+  it("cancelar com erro 500 vira ok:false", async () => {
+    const fetchFn = vi.fn(async () => new Response("{}", { status: 500 })) as unknown as typeof fetch;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await cancelAsaasSubscription(cfg, "sub_x", fetchFn)).ok).toBe(false);
+  });
+
   it("erro HTTP vira ok:false", async () => {
     const fetchFn = vi.fn(async () => new Response("{}", { status: 404 })) as unknown as typeof fetch;
     vi.spyOn(console, "error").mockImplementation(() => {});

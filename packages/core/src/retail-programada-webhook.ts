@@ -19,6 +19,7 @@ export type ProgramadaWebhookDeps = {
 };
 
 const FALHAS_PARA_PAUSAR = 2;
+const round2 = (n: number) => Math.round(n * 100) / 100;
 const EVENTOS_DE_FALHA = new Set(["PAYMENT_OVERDUE", "PAYMENT_CREDIT_CARD_CAPTURE_REFUSED", "PAYMENT_REPROVED_BY_RISK_ANALYSIS"]);
 
 type Achada = { sub: SubRow; replacement: boolean };
@@ -94,16 +95,20 @@ export async function handleProgramadaWebhook(
     }
 
     if (EVENTOS_DE_FALHA.has(ev.event)) {
+      // Só assinatura ativa conta falha; e o mesmo pagamento recusado pode vir em mais de um evento (REFUSED + OVERDUE).
+      if (sub.status !== "ativa" || sub.last_failed_payment_id === ev.paymentId) return { status: 200, body: "ignorado" };
       const falhas = sub.falhas_seguidas + 1;
       const paused = falhas >= FALHAS_PARA_PAUSAR;
+      // Inativa no Asaas antes de gravar: se falhar, nada foi contado e o reenvio repete tudo com segurança.
+      if (paused && sub.asaas_subscription_id) {
+        const r = await updateAsaasSubscription(deps.asaas, sub.asaas_subscription_id, { status: "INACTIVE" }, deps.fetchFn);
+        if (!r.ok) return fail("assinatura não inativada no Asaas:", sub.id);
+      }
       const { error } = await supabase
         .from("retail_subscriptions")
-        .update({ falhas_seguidas: falhas, ...(paused ? { status: "pausada" } : {}), updated_at: now })
+        .update({ falhas_seguidas: falhas, last_failed_payment_id: ev.paymentId, ...(paused ? { status: "pausada" } : {}), updated_at: now })
         .eq("id", sub.id);
       if (error) return fail("falha não registrada:", error.message);
-      if (paused && sub.asaas_subscription_id) {
-        await updateAsaasSubscription(deps.asaas, sub.asaas_subscription_id, { status: "INACTIVE" }, deps.fetchFn);
-      }
       try {
         await deps.onPaymentFailed({ sub: { ...sub, falhas_seguidas: falhas, status: paused ? "pausada" : sub.status }, paused });
       } catch (err) {
@@ -114,11 +119,22 @@ export async function handleProgramadaWebhook(
 
     if (ev.event !== "PAYMENT_CONFIRMED") return { status: 200, body: "ignorado" };
 
+    // Só assinatura ativa (ou aguardando o 1º pagamento) volta/continua ativa; a troca de cartão também reativa uma pausada.
+    // Cancelada/expirada nunca ressuscita: o pedido pago é criado (o dinheiro entrou), mas status e datas ficam como estão.
+    const activate = sub.status === "ativa" || sub.status === "aguardando_pagamento" || (replacement && sub.status === "pausada");
+
     // Troca de cartão: a assinatura nova (do checkout de troca) substitui a antiga.
     let current = sub;
     if (replacement) {
-      if (sub.asaas_subscription_id) await cancelAsaasSubscription(deps.asaas, sub.asaas_subscription_id, deps.fetchFn);
-      const swap = { asaas_subscription_id: ev.subscriptionId, asaas_checkout_id: sub.replacement_checkout_id, replacement_checkout_id: null, status: "ativa", updated_at: now };
+      if (sub.asaas_subscription_id && sub.asaas_subscription_id !== ev.subscriptionId) {
+        // Cancela antes de gravar a troca; no reenvio, 404 (já cancelada) conta como sucesso.
+        const c = await cancelAsaasSubscription(deps.asaas, sub.asaas_subscription_id, deps.fetchFn);
+        if (!c.ok) return fail("assinatura antiga não cancelada:", sub.id);
+      }
+      const swap = {
+        asaas_subscription_id: ev.subscriptionId, asaas_checkout_id: sub.replacement_checkout_id, replacement_checkout_id: null,
+        status: activate ? "ativa" : sub.status, updated_at: now,
+      };
       const { error } = await supabase.from("retail_subscriptions").update(swap).eq("id", sub.id);
       if (error) return fail("troca de cartão não gravada:", error.message);
       current = { ...sub, ...swap } as SubRow;
@@ -128,15 +144,48 @@ export async function handleProgramadaWebhook(
       current = { ...sub, asaas_subscription_id: ev.subscriptionId };
     }
 
-    let delivery: Delivery | null = current.pending_delivery;
-    if (!delivery) {
-      // A rotina diária não gravou a entrega (falhou ou o cliente adiantou): reprecifica agora, sem frete novo.
+    // Entrega a cobrar: a gravada pela rotina diária ou, sem ela, reprecificada agora (frete = o que o Asaas cobrou − produtos).
+    const resolveDelivery = async (): Promise<Delivery | "vazia" | null> => {
+      if (current.pending_delivery) return current.pending_delivery;
       console.error("[programada-webhook] cobrança sem entrega gravada; reprecificando", current.id);
-      delivery = (await recurringDelivery(supabase, deps.channel, deps.programada, current.id, 0))?.delivery ?? null;
-      if (!delivery) return fail("entrega não reprecificada:", current.id);
+      const r = await recurringDelivery(supabase, deps.channel, deps.programada, current.id, 0);
+      if (!r) return null;
+      const d = r.delivery;
+      if (d.lines.length === 0) return "vazia";
+      const shipping = ev.value > 0 ? Math.max(0, round2(ev.value - (d.subtotal - d.discount))) : d.shipping;
+      return { ...d, shipping, total: round2(d.subtotal - d.discount + shipping) };
+    };
+    // Sem nenhum item disponível não há pedido a criar. O evento fica gravado (sem reenvio infinito) e a loja trata à mão.
+    const semItens = (): WebhookResult => {
+      console.error("[programada-webhook] cobrança paga sem itens disponíveis; tratar manualmente. assinatura", current.id, "pagamento", ev.paymentId);
+      return { status: 200, body: "ignorado" };
+    };
+
+    let delivery: Delivery | null = null;
+    let orderId: string;
+    let cycle = current.entregas + 1;
+    let descontoDoPedido: number;
+    let frete: number;
+    let retomada = false;
+
+    type Existente = { id: string; subscription_cycle: number | null; discount: number | null; shipping_price: number | null };
+    const buscarExistente = () =>
+      supabase.from("orders").select("id, subscription_cycle, discount, shipping_price").eq("asaas_payment_id", ev.paymentId).maybeSingle();
+    if (!current.pending_delivery) {
+      // Sem entrega gravada pode ser um reenvio de pagamento já concluído (a entrega foi consumida): evita reprecificar à toa.
+      const { data: pre } = await buscarExistente();
+      const p = pre as Existente | null;
+      if (p && current.entregas >= (p.subscription_cycle ?? current.entregas + 1)) return { status: 200, body: "duplicado" };
     }
 
-    const cycle = current.entregas + 1;
+    const first = await resolveDelivery();
+    if (first === "vazia") return semItens();
+    if (!first) return fail("entrega não reprecificada:", current.id);
+    delivery = first;
+    if (ev.value > 0 && Math.abs(ev.value - delivery.total) > 0.01) {
+      console.warn(`[programada-webhook] valor cobrado difere da entrega (assinatura ${current.id}, pagamento ${ev.paymentId})`);
+    }
+
     const token = (deps.newToken ?? (() => randomBytes(24).toString("hex")))();
     const { data: order, error: orderError } = await supabase
       .from("orders")
@@ -159,34 +208,67 @@ export async function handleProgramadaWebhook(
       .select("id, number")
       .single();
     if (orderError) {
-      if (orderError.code === "23505") return { status: 200, body: "duplicado" };
-      return fail("pedido da entrega não gravado:", orderError.message);
+      if (orderError.code !== "23505") return fail("pedido da entrega não gravado:", orderError.message);
+      // O pedido já existe (reenvio, ou uma etapa posterior falhou antes): retoma o que faltou, sem duplicar nada.
+      const { data: ex, error: exError } = await buscarExistente();
+      if (exError || !ex) return fail("pedido existente não encontrado:", exError?.message ?? ev.paymentId);
+      const e = ex as Existente;
+      orderId = e.id;
+      cycle = e.subscription_cycle ?? cycle;
+      descontoDoPedido = Number(e.discount ?? 0);
+      frete = Number(e.shipping_price ?? 0);
+      // Assinatura já avançada para este ciclo: itens, frete e pagamento (etapas anteriores) estão feitos.
+      if (current.entregas >= cycle) return { status: 200, body: "duplicado" };
+      retomada = true;
+    } else {
+      orderId = (order as { id: string }).id;
+      descontoDoPedido = delivery.discount;
+      frete = delivery.shipping;
     }
-    const orderId = (order as { id: string }).id;
 
-    const { error: itemsError } = await supabase.from("order_items").insert(
-      delivery.lines.map((l) => ({ order_id: orderId, product_id: l.id, product_name_snapshot: l.name, qty: l.qty, unit_price: l.unitPrice })),
-    );
-    if (itemsError) return fail("itens da entrega não gravados:", itemsError.message);
-    const { error: shipError } = await supabase.from("order_shipping").insert({
-      order_id: orderId,
-      cep: current.cep, logradouro: current.logradouro, numero: current.numero, complemento: current.complemento ?? "",
-      bairro: current.bairro, cidade: current.cidade, uf: current.uf,
-      service_id: current.service_id, service_name: current.service_name, price: delivery.shipping,
-    });
-    if (shipError) return fail("entrega não gravada:", shipError.message);
+    const existe = async (table: "order_items" | "order_shipping"): Promise<boolean | null> => {
+      const { data, error } = await supabase.from(table).select("order_id").eq("order_id", orderId).limit(1);
+      if (error) return null;
+      return ((data as unknown[] | null)?.length ?? 0) > 0;
+    };
+
+    const temItens = retomada ? await existe("order_items") : false;
+    if (temItens === null) return fail("itens da entrega não consultados:", orderId);
+    if (!temItens) {
+      const { error: itemsError } = await supabase.from("order_items").insert(
+        delivery.lines.map((l) => ({ order_id: orderId, product_id: l.id, product_name_snapshot: l.name, qty: l.qty, unit_price: l.unitPrice })),
+      );
+      if (itemsError) return fail("itens da entrega não gravados:", itemsError.message);
+    }
+    const temFrete = retomada ? await existe("order_shipping") : false;
+    if (temFrete === null) return fail("entrega não consultada:", orderId);
+    if (!temFrete) {
+      const { error: shipError } = await supabase.from("order_shipping").insert({
+        order_id: orderId,
+        cep: current.cep, logradouro: current.logradouro, numero: current.numero, complemento: current.complemento ?? "",
+        bairro: current.bairro, cidade: current.cidade, uf: current.uf,
+        service_id: current.service_id, service_name: current.service_name, price: frete,
+      });
+      if (shipError) return fail("entrega não gravada:", shipError.message);
+    }
     const { error: paidError } = await supabase.rpc("mark_order_paid", { p_order_id: orderId });
     if (paidError) return fail("pedido da entrega não marcado como pago:", paidError.message);
 
     const today = deps.today ?? todayInSaoPaulo();
     const next = addWeeks(today, current.interval_weeks);
+    // `lt("entregas", cycle)` torna o avanço idempotente mesmo com dois eventos do mesmo pagamento em paralelo.
     const { error: subError } = await supabase
       .from("retail_subscriptions")
-      .update({ entregas: cycle, falhas_seguidas: 0, status: "ativa", next_charge_date: next, pending_delivery: null, updated_at: now })
-      .eq("id", current.id);
-    if (subError) console.error("[programada-webhook] assinatura não avançada:", subError.message);
+      .update({
+        entregas: cycle,
+        ...(activate ? { falhas_seguidas: 0, status: "ativa", next_charge_date: next, pending_delivery: null } : {}),
+        updated_at: now,
+      })
+      .eq("id", current.id)
+      .lt("entregas", cycle);
+    if (subError) return fail("assinatura não avançada:", subError.message);
 
-    if (cycle === 1 && delivery.discount > 0) {
+    if (cycle === 1 && descontoDoPedido > 0) {
       const { error } = await supabase.from("retail_first_order_discounts").insert({ cpf: current.customer_cpf, subscription_id: current.id });
       if (error?.code === "23505") {
         // Risco aceito: o mesmo CPF abriu checkouts em paralelo. Só o id da assinatura vai ao log (LGPD).
@@ -196,19 +278,21 @@ export async function handleProgramadaWebhook(
       }
     }
 
-    // Estimativa da próxima cobrança (a rotina diária ajusta de novo 3 dias antes).
-    if (current.asaas_subscription_id) {
-      const estimativa = await recurringDelivery(supabase, deps.channel, deps.programada, current.id, delivery.shipping);
-      await updateAsaasSubscription(
+    // Estimativa da próxima cobrança. Pode falhar só no log: o pedido desta entrega já existe e a rotina diária
+    // reajusta valor e data no Asaas 3 dias antes da cobrança, então um erro aqui se corrige sozinho.
+    if (activate && current.asaas_subscription_id) {
+      const estimativa = await recurringDelivery(supabase, deps.channel, deps.programada, current.id, frete);
+      const r = await updateAsaasSubscription(
         deps.asaas,
         current.asaas_subscription_id,
         { ...(estimativa && estimativa.delivery.lines.length > 0 ? { value: estimativa.delivery.total } : {}), nextDueDate: next, updatePendingPayments: true },
         deps.fetchFn,
       );
+      if (!r.ok) console.error("[programada-webhook] estimativa da próxima cobrança não atualizada no Asaas; a rotina diária ajusta. assinatura", current.id);
     }
 
     try {
-      await deps.onDeliveryPaid({ orderId, sub: { ...current, entregas: cycle, next_charge_date: next }, cycle });
+      await deps.onDeliveryPaid({ orderId, sub: { ...current, entregas: cycle, next_charge_date: activate ? next : current.next_charge_date }, cycle });
     } catch (err) {
       console.error("[programada-webhook] aviso de entrega paga falhou:", (err as Error).message);
     }

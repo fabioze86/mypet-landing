@@ -134,6 +134,7 @@ async function subscriptionRequest(
   id: string,
   body: unknown,
   fetchFn: typeof fetch,
+  okOn404 = false,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     const res = await fetchFn(`${cfg.baseUrl}/v3/subscriptions/${encodeURIComponent(id)}`, {
@@ -143,6 +144,7 @@ async function subscriptionRequest(
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
     });
+    if (okOn404 && res.status === 404) return { ok: true };
     if (!res.ok) {
       const data = await res.text().catch(() => "");
       console.error(`[asaas] ${method} assinatura ${id} falhou:`, res.status, data.slice(0, 500));
@@ -170,7 +172,8 @@ export function cancelAsaasSubscription(
   id: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  return subscriptionRequest(cfg, "DELETE", id, undefined, fetchFn);
+  // 404 = já removida no Asaas: o objetivo está cumprido, então um reenvio do webhook não trava.
+  return subscriptionRequest(cfg, "DELETE", id, undefined, fetchFn, true);
 }
 
 export type AsaasEvent =

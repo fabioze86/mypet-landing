@@ -24,6 +24,8 @@ create table public.retail_subscriptions (
   next_charge_date date not null,
   entregas integer not null default 0,
   falhas_seguidas integer not null default 0,
+  -- Último pagamento contado como falha (o mesmo pagamento recusado pode gerar mais de um evento)
+  last_failed_payment_id text,
   -- Entrega que a próxima cobrança paga (linhas, desconto e frete). Gravada no checkout (ciclo 1) e pela rotina diária.
   pending_delivery jsonb,
   asaas_checkout_id text unique,
