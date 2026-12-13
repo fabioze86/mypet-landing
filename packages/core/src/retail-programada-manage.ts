@@ -24,15 +24,28 @@ export type ManageDeps = {
 const ERRO = "Não foi possível salvar agora. Tente novamente em instantes.";
 const data = (iso: string) => iso.split("-").reverse().join("/");
 
-/** Quantidade só muda antes da janela da rotina diária (D-3): depois dela o valor no Asaas já foi fechado. */
-function podeMudarQtd(sub: SubRow, today: string): boolean {
-  return sub.status === "ativa" && sub.next_charge_date > addDays(today, 3);
+const DUAS_HORAS = 2 * 60 * 60 * 1000;
+const PRIMEIRA_ENTREGA = "Sua primeira entrega ainda está sendo confirmada. Tente de novo em alguns minutos.";
+const TROCA_ABERTA = "Há uma troca de cartão em andamento. Conclua o pagamento ou aguarde para mudar a quantidade.";
+
+/** Troca de cartão aberta há menos de 2 h (depois disso o checkout dela já venceu). */
+function trocaAberta(sub: SubRow, now = Date.now()): boolean {
+  if (!sub.replacement_checkout_id) return false;
+  const inicio = sub.replacement_started_at ? Date.parse(sub.replacement_started_at) : NaN;
+  return !(Number.isFinite(inicio) && now - inicio > DUAS_HORAS);
 }
 
-const DUAS_HORAS = 2 * 60 * 60 * 1000;
-
+/**
+ * Antes do 1º pagamento confirmado (entregas = 0) o pedido do ciclo 1 ainda depende de pending_delivery:
+ * nenhuma ação do cliente pode mexer nela.
+ */
 function podeMudar(sub: SubRow, today: string): boolean {
-  return sub.status === "ativa" && sub.next_charge_date > addDays(today, 1);
+  return sub.status === "ativa" && sub.entregas >= 1 && sub.next_charge_date > addDays(today, 1);
+}
+
+/** Quantidade só muda antes da janela da rotina diária (D-3), e não com uma troca de cartão aberta (que já cobrou as quantidades atuais). */
+function podeMudarQtd(sub: SubRow, today: string): boolean {
+  return podeMudar(sub, today) && sub.next_charge_date > addDays(today, 3) && !trocaAberta(sub);
 }
 
 async function porToken(supabase: SupabaseClient, token: string): Promise<SubRow | null> {
@@ -105,6 +118,7 @@ export async function aplicarAcao(deps: ManageDeps, token: string, acao: Acao): 
 
   if (!podeMudar(sub, today)) {
     if (sub.status !== "ativa") return { ok: false, error: "Esta compra programada não está ativa." };
+    if (sub.entregas < 1) return { ok: false, error: PRIMEIRA_ENTREGA };
     return { ok: false, error: `A entrega de ${data(sub.next_charge_date)} já está sendo preparada. Você pode mudar a partir da próxima.` };
   }
 
@@ -124,6 +138,7 @@ export async function aplicarAcao(deps: ManageDeps, token: string, acao: Acao): 
   }
 
   // quantidade
+  if (trocaAberta(sub)) return { ok: false, error: TROCA_ABERTA };
   if (!podeMudarQtd(sub, today)) return { ok: false, error: "A quantidade da próxima entrega já foi fechada. Você pode mudar depois que ela for cobrada." };
   if (!Number.isInteger(acao.qty) || acao.qty < 0 || acao.qty > 999) return { ok: false, error: "Quantidade inválida." };
   const items = await subscriptionItems(deps.supabase, sub.id);
@@ -151,10 +166,9 @@ export async function aplicarAcao(deps: ManageDeps, token: string, acao: Acao): 
 export async function trocarCartao(deps: ManageDeps, token: string): Promise<{ ok: true; paymentUrl: string } | { ok: false; error: string }> {
   const sub = await porToken(deps.supabase, token);
   if (!sub || (sub.status !== "ativa" && sub.status !== "pausada")) return { ok: false, error: "Esta compra programada não pode receber um cartão novo." };
-  if (sub.replacement_checkout_id) {
-    const inicio = sub.replacement_started_at ? Date.parse(sub.replacement_started_at) : NaN;
-    const vencida = Number.isFinite(inicio) && Date.now() - inicio > DUAS_HORAS;
-    if (!vencida) return { ok: false, error: "Já existe uma troca de cartão em andamento. Conclua o pagamento no link aberto ou aguarde uma hora para gerar outro." };
+  if (sub.entregas < 1) return { ok: false, error: PRIMEIRA_ENTREGA };
+  if (trocaAberta(sub)) {
+    return { ok: false, error: "Já existe uma troca de cartão em andamento. Conclua o pagamento no link aberto ou aguarde uma hora para gerar outro." };
   }
   const semFrete = await recurringDelivery(deps.supabase, deps.channel, deps.programada, sub.id, 0);
   if (!semFrete) return { ok: false, error: ERRO };
@@ -187,7 +201,9 @@ export async function trocarCartao(deps: ManageDeps, token: string): Promise<{ o
   if (!checkout.ok) return { ok: false, error: ERRO };
   const { error } = await deps.supabase
     .from("retail_subscriptions")
-    .update({ replacement_checkout_id: checkout.checkoutId, replacement_started_at: new Date().toISOString(), pending_delivery: delivery, updated_at: new Date().toISOString() })
+    // A entrega da troca fica em replacement_delivery: pending_delivery é da rotina diária, e um checkout de troca
+    // abandonado não pode prendê-la nem ser sobrescrito por ela.
+    .update({ replacement_checkout_id: checkout.checkoutId, replacement_started_at: new Date().toISOString(), replacement_delivery: delivery, updated_at: new Date().toISOString() })
     .eq("id", sub.id);
   if (error) {
     console.error("[programada] troca de cartão não gravada:", sub.id, error.message);

@@ -270,3 +270,79 @@ describe("falhas (ajustes da revisão)", () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe("revisão final", () => {
+  const PRIMEIRA = "Sua primeira entrega ainda está sendo confirmada. Tente de novo em alguns minutos.";
+  const meFetch = () => vi.fn(async (url: string) =>
+    url.includes("me.test")
+      ? new Response(JSON.stringify([{ id: 1, name: "PAC", custom_price: "20.00", custom_delivery_time: 7, company: { name: "Correios" } }]), { status: 200 })
+      : new Response(JSON.stringify({ id: "chk_n", link: "https://asaas.com/c/chk_n" }), { status: 200 }),
+  ) as unknown as typeof fetch;
+  const produtos = { products: [{ data: [{ id: ID_A, name: "Areia", stock_qty: 10, product_channel_prices: [{ channel: "azpetshop", sale_price: 50, sale_updated_at: "2026-12-01" }] }] }] };
+
+  it.each([
+    ["pular", { tipo: "pular" } as const],
+    ["adiar", { tipo: "adiar", semanas: 1 } as const],
+    ["intervalo", { tipo: "intervalo", weeks: 8 } as const],
+    ["quantidade", { tipo: "quantidade", productId: ID_A, qty: 3 } as const],
+  ])("I1: %s antes do 1º pagamento confirmado (entregas = 0) é recusado sem gravar nada", async (_n, acao) => {
+    const { client, calls } = fakeSupabase({ retail_subscriptions: [{ data: sub({ entregas: 0, pending_delivery: { total: 85 } }) }] });
+    const f = okFetch();
+    expect(await aplicarAcao(deps(client, f), "tok", acao)).toEqual({ ok: false, error: PRIMEIRA });
+    expect(calls.some((c) => c.method === "update" || c.method === "delete")).toBe(false);
+    expect(bodies(f)).toHaveLength(0);
+  });
+
+  it("I1: troca de cartão antes do 1º pagamento confirmado é recusada", async () => {
+    const { client, calls } = fakeSupabase({ retail_subscriptions: [{ data: sub({ entregas: 0 }) }] });
+    const f = meFetch();
+    expect(await trocarCartao(deps(client, f), "tok")).toEqual({ ok: false, error: PRIMEIRA });
+    expect(bodies(f)).toHaveLength(0);
+    expect(calls.some((c) => c.method === "update")).toBe(false);
+  });
+
+  it("I1: a visão não oferece mudanças com entregas = 0", async () => {
+    const { client } = fakeSupabase({ retail_subscriptions: [{ data: sub({ entregas: 0 }) }], retail_subscription_items: [{ data: [] }] });
+    const r = await getProgramadaView(client, "tok", "2026-12-12");
+    expect(r?.view).toMatchObject({ canChange: false, canChangeQty: false, entregas: 0 });
+  });
+
+  it("I1: cancelar continua valendo com entregas = 0 (já exige o id da assinatura no Asaas)", async () => {
+    const { client } = fakeSupabase({ retail_subscriptions: [{ data: sub({ entregas: 0 }) }, { data: null }] });
+    expect((await aplicarAcao(deps(client, okFetch()), "tok", { tipo: "cancelar" })).ok).toBe(true);
+  });
+
+  it("I3: trocarCartao grava a entrega em replacement_delivery e não toca pending_delivery", async () => {
+    const { client, calls } = fakeSupabase({
+      retail_subscriptions: [{ data: sub() }, { data: null }],
+      retail_subscription_items: [{ data: [{ product_id: ID_A, qty: 2 }] }],
+      ...produtos,
+    });
+    expect((await trocarCartao(deps(client, meFetch()), "tok")).ok).toBe(true);
+    const up = calls.find((c) => c.table === "retail_subscriptions" && c.method === "update")!.args[0] as Record<string, unknown>;
+    expect(up.replacement_delivery).toMatchObject({ subtotal: 100, discount: 5, shipping: 20, total: 115 });
+    expect(up).not.toHaveProperty("pending_delivery");
+  });
+
+  it("I3: quantidade é recusada com uma troca de cartão aberta (menos de 2 h); vencida, volta a valer", async () => {
+    const aberta = fakeSupabase({ retail_subscriptions: [{ data: sub({ replacement_checkout_id: "chk_x", replacement_started_at: new Date().toISOString() }) }] });
+    const r = await aplicarAcao(deps(aberta.client, okFetch()), "tok", { tipo: "quantidade", productId: ID_A, qty: 3 });
+    expect(r).toEqual({ ok: false, error: "Há uma troca de cartão em andamento. Conclua o pagamento ou aguarde para mudar a quantidade." });
+    expect(aberta.calls.some((c) => c.table === "retail_subscription_items")).toBe(false);
+
+    const vencida = fakeSupabase({
+      retail_subscriptions: [{ data: sub({ replacement_checkout_id: "chk_x", replacement_started_at: new Date(Date.now() - 3 * 3600_000).toISOString() }) }, { data: null }],
+      retail_subscription_items: [{ data: [{ product_id: ID_A, qty: 2 }] }, { data: null }],
+    });
+    expect((await aplicarAcao(deps(vencida.client, okFetch()), "tok", { tipo: "quantidade", productId: ID_A, qty: 3 })).ok).toBe(true);
+  });
+
+  it("I3: a visão esconde a mudança de quantidade com uma troca aberta", async () => {
+    const { client } = fakeSupabase({
+      retail_subscriptions: [{ data: sub({ replacement_checkout_id: "chk_x", replacement_started_at: new Date().toISOString() }) }],
+      retail_subscription_items: [{ data: [] }],
+    });
+    const r = await getProgramadaView(client, "tok", "2026-12-12");
+    expect(r?.view).toMatchObject({ canChange: true, canChangeQty: false });
+  });
+});

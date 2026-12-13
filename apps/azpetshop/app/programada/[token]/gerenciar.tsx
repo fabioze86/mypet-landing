@@ -33,6 +33,9 @@ export function Gerenciar({ token, view, intervals }: { token: string; view: Pro
     });
 
   const ativa = view.status === "ativa";
+  // Antes de o 1º pagamento ser confirmado nada pode mudar (o servidor recusa); a tela também não oferece.
+  const confirmando = ativa && view.entregas < 1;
+  const podeCartao = (ativa || view.canResume) && !confirmando;
   return (
     <div style={{ display: "grid", gap: 16 }}>
       <section style={{ background: P.white, border: `1px solid ${P.gray200}`, borderRadius: 16, padding: 20 }}>
@@ -40,6 +43,7 @@ export function Gerenciar({ token, view, intervals }: { token: string; view: Pro
         {(ativa || view.status === "pausada") && <p><b>Frequência:</b> {intervalLabel(view.intervalWeeks)}</p>}
         {ativa && <p><b>Próxima cobrança:</b> {data(view.nextChargeDate)} (avisamos por e-mail 3 dias antes)</p>}
         <p><b>Entregas pagas:</b> {view.entregas}</p>
+        {confirmando && <p style={{ fontSize: 13, color: P.gray600 }}>Sua primeira entrega ainda está sendo confirmada. Volte em alguns minutos para fazer mudanças.</p>}
       </section>
 
       <section style={{ background: P.white, border: `1px solid ${P.gray200}`, borderRadius: 16, padding: 20, display: "grid", gap: 10 }}>
@@ -65,7 +69,7 @@ export function Gerenciar({ token, view, intervals }: { token: string; view: Pro
           </div>
         ))}
         {view.canChange && !view.canChangeQty && (
-          <p style={{ fontSize: 12, color: P.gray600 }}>A quantidade da próxima entrega já foi fechada. Você pode mudar depois que ela for cobrada.</p>
+          <p style={{ fontSize: 12, color: P.gray600 }}>A quantidade não pode mudar agora (a próxima entrega já foi fechada ou há uma troca de cartão em andamento).</p>
         )}
       </section>
 
@@ -83,12 +87,12 @@ export function Gerenciar({ token, view, intervals }: { token: string; view: Pro
         </section>
       )}
 
-      {(ativa || view.canResume) && (
+      {podeCartao && (
         <button type="button" style={botao} disabled={pending} onClick={cartao}>
           {view.canResume ? "Retomar com um cartão novo" : "Trocar o cartão"}
         </button>
       )}
-      {(ativa || view.canResume) && (
+      {podeCartao && (
         <p style={{ fontSize: 12, color: P.gray600 }}>Ao informar um cartão novo, a próxima entrega é cobrada na hora e enviada.</p>
       )}
 
