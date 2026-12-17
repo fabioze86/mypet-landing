@@ -28,7 +28,7 @@ export function itensDaPrateleira(p: Prateleira, produtos: CatalogProduct[]): Ca
 
 /** A primeira data (filha de "datas") em temporada hoje vira a prateleira da data. */
 export function prateleiraDaData(hoje: Date): Prateleira | null {
-  const no = filhos("datas").find((n) => emTemporada(n, hoje));
+  const no = filhos("datas").find((n) => n.temporada && emTemporada(n, hoje)); // data sem temporada nunca vira prateleira
   return no ? { id: "data", titulo: no.nome, no: no.slug, limite: 12 } : null;
 }
 
