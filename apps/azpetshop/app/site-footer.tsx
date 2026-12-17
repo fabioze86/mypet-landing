@@ -18,7 +18,7 @@ const COMPRAR = [
 export function SiteFooter() {
   const online = checkoutOptions(clientConfig.features).online;
   const h3 = "mb-2.5 font-display text-lg text-cobalto-noite";
-  const a = "inline-block py-1 text-[15px] text-cobalto-noite hover:underline";
+  const a = "inline-flex min-h-11 items-center text-[15px] text-cobalto-noite hover:underline";
   return (
     <footer className="mt-16 bg-nevoa">
       <div className="mx-auto max-w-[1240px] px-4 md:px-6">
@@ -37,13 +37,13 @@ export function SiteFooter() {
               {enderecoEmLinha(EMPRESA.endereco)}
             </p>
             <p className="mt-3 text-sm leading-relaxed text-cinza">
-              <a href={`mailto:${EMPRESA.email}`} className="inline-block py-1 text-cobalto-noite hover:underline">{EMPRESA.email}</a>
+              <a href={`mailto:${EMPRESA.email}`} className="inline-flex min-h-11 items-center text-cobalto-noite hover:underline">{EMPRESA.email}</a>
               <br />
               <a
                 href={`https://wa.me/${EMPRESA.whatsapp}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block py-1 text-cobalto-noite hover:underline"
+                className="inline-flex min-h-11 items-center text-cobalto-noite hover:underline"
               >
                 WhatsApp {formatWhatsapp(EMPRESA.whatsapp)}
               </a>
@@ -52,11 +52,11 @@ export function SiteFooter() {
             </p>
             <div className="mt-3 text-cobalto-noite"><IconesRedes /></div>
           </div>
-          <div>
+          <nav aria-label="Comprar">
             <h3 className={h3}>Comprar</h3>
             <ul>{COMPRAR.map(([nome, href]) => <li key={href}><Link href={href} className={a}>{nome}</Link></li>)}</ul>
-          </div>
-          <div>
+          </nav>
+          <nav aria-label="Atalhos">
             <h3 className={h3}>Atalhos</h3>
             <ul>
               <li><Link href="/busca" className={a}>Buscar</Link></li>
@@ -64,7 +64,7 @@ export function SiteFooter() {
               <li><a href={BLOG_HREF} className={a}>Blog</a></li>
               {POLITICAS.map((p) => <li key={p.slug}><Link href={`/politicas/${p.slug}`} className={a}>{p.titulo}</Link></li>)}
             </ul>
-          </div>
+          </nav>
         </div>
       </div>
       <div className="border-t border-[#d3d9f2]">
