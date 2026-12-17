@@ -60,7 +60,7 @@ export default async function Home() {
         <Prat p={PRATELEIRAS.bandanas} produtos={produtos} className="antes-no-tutor" />
       </div>
       <FaixaPote />
-      <div className="py-10"><Galeria fotos={g.slice(4, 7)} formato="mosaico" /></div>
+      {g.length >= 7 && <div className="py-10"><Galeria fotos={g.slice(4, 7)} formato="mosaico" /></div>}
       <Prat p={PRATELEIRAS.lacos} produtos={produtos} />
       <Galeria fotos={g.slice(7, 11)} formato="quatro" />
       <Prat p={PRATELEIRAS.gravatas} produtos={produtos} />
