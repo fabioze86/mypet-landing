@@ -36,6 +36,20 @@ describe("CabecalhoVisual", () => {
     expect(campo.closest("form")).toHaveAttribute("action", "/busca");
   });
 
+  it("Escape fecha a busca e o painel do menu", () => {
+    render(<CabecalhoVisual menu={MENU} />);
+    const buscar = screen.getByRole("button", { name: "Buscar" });
+    fireEvent.click(buscar);
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Escape" });
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(buscar).toHaveAttribute("aria-expanded", "false");
+    const dia = screen.getByRole("button", { name: "Dia a dia" });
+    fireEvent.click(dia);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(dia).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: "Camas" })).toBeNull();
+  });
+
   it("a versão curta não tem menu nem chave", () => {
     render(<CabecalhoVisual menu={MENU} curto />);
     expect(screen.queryByRole("navigation", { name: "Menu principal" })).toBeNull();
