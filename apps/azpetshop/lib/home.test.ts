@@ -34,6 +34,11 @@ describe("prateleiraDaData", () => {
   it("em abril não há data na árvore", () => {
     expect(prateleiraDaData(new Date(2027, 3, 5))).toBeNull();
   });
+  it("vira o ano: dezembro e fevereiro têm Carnaval, março não", () => {
+    expect(prateleiraDaData(new Date(2026, 11, 20))?.no).toBe("carnaval");
+    expect(prateleiraDaData(new Date(2027, 1, 28))?.no).toBe("carnaval");
+    expect(prateleiraDaData(new Date(2027, 2, 1))).toBeNull();
+  });
 });
 
 describe("itensDoDiaADia", () => {
