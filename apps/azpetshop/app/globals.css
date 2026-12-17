@@ -53,3 +53,12 @@ video,
 canvas {
   max-width: 100%;
 }
+
+/* Chave de público (lib/publico.ts). Padrão = pet shop, inclusive antes do script rodar. */
+html[data-publico="tutor"] .so-pet,
+html:not([data-publico="tutor"]) .so-tutor {
+  display: none !important;
+}
+html[data-publico="tutor"] .antes-no-tutor {
+  order: -1;
+}
