@@ -28,7 +28,7 @@ export function CabecalhoVisual({ menu, curto = false }: { menu: ItemMenu[]; cur
       </div>
       {!curto && menu.length > 0 && (
         <nav aria-label="Menu principal" className="border-y border-borda">
-          <ul className="mx-auto flex max-w-[1240px] gap-[clamp(14px,2.4vw,40px)] overflow-x-auto px-4 [scrollbar-width:none] md:justify-center md:px-6 [&::-webkit-scrollbar]:hidden">
+          <ul className="mx-auto flex max-w-[1240px] gap-[clamp(14px,2.4vw,40px)] overflow-x-auto px-4 md:overflow-visible [scrollbar-width:none] md:justify-center md:px-6 [&::-webkit-scrollbar]:hidden">
             {menu.map((m) =>
               m.filhos?.length ? (
                 <PainelMenu key={m.slug} item={m} />
