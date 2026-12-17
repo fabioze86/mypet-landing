@@ -50,8 +50,8 @@ export function BannerCarrossel({ slides }: { slides: Slide[] }) {
                 <IlustracaoLacos className="absolute inset-0 h-full w-full" />
               )}
               <div className="relative z-[1] max-w-[620px] px-[max(16px,5vw)] py-8">
-                <Titulo className="font-display text-[clamp(36px,6vw,72px)]">{s.titulo}</Titulo>
-                <p className="mb-6 mt-3 max-w-[40ch] text-[clamp(17px,1.6vw,20px)] font-medium">{s.texto}</p>
+                {s.titulo && <Titulo className="font-display text-[clamp(36px,6vw,72px)]">{s.titulo}</Titulo>}
+                {s.texto && <p className="mb-6 mt-3 max-w-[40ch] text-[clamp(17px,1.6vw,20px)] font-medium">{s.texto}</p>}
                 <Link href={s.href} className={`inline-flex min-h-11 items-center rounded-full px-6 font-bold ${s.fundo === "cobalto" ? "bg-fita text-linha" : "bg-cobalto text-white"}`}>
                   {s.botao}
                 </Link>
