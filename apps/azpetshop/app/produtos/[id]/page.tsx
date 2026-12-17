@@ -74,7 +74,6 @@ export default async function ProductPage({
   return (
     <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
       <style>{`
-        * { box-sizing: border-box; margin: 0; padding: 0; }
         body { margin: 0; }
         h1 { font-family: var(--font-baloo), sans-serif; font-weight: 800 !important; }
         .back-link {
