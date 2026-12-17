@@ -24,15 +24,21 @@
   --font-display: var(--font-archivo);
 }
 
-.font-display {
-  font-stretch: 118%;
-  font-weight: 850;
-  line-height: 1.05;
+@layer base {
+  :focus-visible {
+    outline: 3px solid #ffd23f;
+    outline-offset: 2px;
+    /* Anel escuro: o amarelo sozinho some sobre branco (~1.4:1). */
+    box-shadow: 0 0 0 5px #10131c;
+  }
 }
 
-:focus-visible {
-  outline: 3px solid #ffd23f;
-  outline-offset: 2px;
+@layer components {
+  .font-display {
+    font-stretch: 118%;
+    font-weight: 850;
+    line-height: 1.05;
+  }
 }
 
 body {

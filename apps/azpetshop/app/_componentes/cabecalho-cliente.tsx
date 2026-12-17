@@ -67,10 +67,10 @@ export function PainelMenu({ item }: { item: ItemMenu }) {
     };
   }, [aberto]);
   return (
-    <li ref={raiz} className="relative">
+    <li ref={raiz} className="relative shrink-0">
       <button type="button" aria-expanded={aberto} ref={gatilho}
         onClick={() => { setTopo(gatilho.current?.getBoundingClientRect().bottom ?? 0); setAberto((a) => !a); }}
-        className="block border-b-[3px] border-transparent pb-3 pt-4 text-base font-bold text-cobalto-noite">
+        className="block border-b-[3px] border-transparent pb-3 pt-4 text-base font-bold text-cobalto-noite hover:border-cobalto">
         {item.nome}
       </button>
       {aberto && (

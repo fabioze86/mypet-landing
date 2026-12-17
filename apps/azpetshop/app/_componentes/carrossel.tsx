@@ -65,7 +65,9 @@ export function Carrossel({
     if (!el) return;
     const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
     const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollBy({ left: direcao * passoDaPagina(el.clientWidth, gap), behavior: suave ? "smooth" : "auto" });
+    const cs = getComputedStyle(el);
+    const util = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    el.scrollBy({ left: direcao * passoDaPagina(util, gap), behavior: suave ? "smooth" : "auto" });
   };
 
   return (
@@ -81,18 +83,19 @@ export function Carrossel({
         <Link
           href={href}
           aria-label={`Ver tudo: ${titulo}`}
-          className="mx-auto mt-1.5 block w-max border-b-2 border-fita pb-px text-sm font-bold text-cobalto"
+          className="mx-auto flex min-h-11 w-max items-center text-sm font-bold text-cobalto"
         >
-          Ver tudo
+          <span className="border-b-2 border-fita pb-px">Ver tudo</span>
         </Link>
       )}
       <div
         ref={trilho}
         tabIndex={pagina ? 0 : undefined}
+        role={pagina ? "region" : undefined}
         aria-label={pagina ? `Produtos: ${titulo}` : undefined}
         className={
           pagina
-            ? "mt-6 grid snap-x snap-mandatory auto-cols-[calc((100%-16px)/2)] grid-flow-col gap-4 overflow-x-auto overscroll-x-contain [scrollbar-width:none] lg:auto-cols-[calc((100%-60px)/4)] lg:gap-5 [&::-webkit-scrollbar]:hidden [&>*]:snap-start"
+            ? "-mx-1 -mb-1 mt-5 grid snap-x snap-mandatory scroll-px-1 auto-cols-[calc((100%-16px)/2)] grid-flow-col gap-4 overflow-x-auto overscroll-x-contain [scrollbar-width:none] lg:auto-cols-[calc((100%-60px)/4)] lg:gap-5 p-1 [&::-webkit-scrollbar]:hidden [&>*]:snap-start"
             : "mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5"
         }
         onKeyDown={(e) => {
