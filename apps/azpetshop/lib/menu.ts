@@ -18,7 +18,10 @@ export function montarMenu(visiveis: No[]): ItemMenu[] {
     const n = raiz.find((x) => x.slug === slug);
     if (!n) return [];
     const it = item(n);
-    if (FILHOS_DE_NOVOS.has(slug)) it.filhos = filhosDe(slug);
+    if (FILHOS_DE_NOVOS.has(slug)) {
+      it.filhos = filhosDe(slug);
+      if (it.filhos.length === 0) return []; // pai só de filhos de temporada: sem filho visível, não aparece
+    }
     return [it];
   });
   const ofertas = raiz.filter((n) => n.slug === "ofertas").map(item);
