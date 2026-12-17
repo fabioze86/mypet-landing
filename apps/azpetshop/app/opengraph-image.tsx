@@ -16,11 +16,11 @@ export default async function Image() {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background: palette.navyDark,
+          background: palette.cyan,
           color: palette.white,
         }}
       >
-        <div style={{ fontSize: 72, fontWeight: 900, color: palette.pink, display: "flex" }}>{name}</div>
+        <div style={{ fontSize: 72, fontWeight: 900, color: palette.orange, display: "flex" }}>{name}</div>
         <div style={{ fontSize: 32, marginTop: 16, color: "rgba(255,255,255,0.85)", display: "flex" }}>{tagline}</div>
       </div>
     ),

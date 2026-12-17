@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Nunito, Nunito_Sans, Baloo_2 } from "next/font/google";
+import { Archivo, Figtree } from "next/font/google";
 import { ClientConfigProvider } from "@mypet/core/theme";
 import { CartProvider } from "@mypet/core/components/cart-provider";
 import { organizationJsonLd, jsonLdScript } from "@mypet/core/seo";
@@ -9,30 +9,15 @@ import { GoogleAnalytics } from "./google-analytics";
 import { SiteFooter } from "./site-footer";
 import "./globals.css";
 
-const nunito = Nunito({
-  variable: "--font-nunito",
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "800", "900"],
-});
-
-const nunitoSans = Nunito_Sans({
-  variable: "--font-nunito-sans",
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
-});
-
-// Fonte de destaque da identidade visual da home (títulos e chamadas).
-const baloo = Baloo_2({
-  variable: "--font-baloo",
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-});
+// Títulos: Archivo largo. Texto: Figtree. Apelidos das fontes antigas no globals.css.
+const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
+const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"], weight: ["400", "500", "700"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(`https://${clientConfig.domain}`),
   title: `${clientConfig.name} — ${clientConfig.tagline}`,
   description:
-    "Loja online de produtos para cães, gatos e outros pets. Pix ou cartão parcelado, entrega para todo o Brasil.",
+    "Laços e bandanas para banho e tosa e para o seu pet, direto da fábrica. Também tapete higiênico, areia e camas, com entrega para todo o Brasil.",
 };
 
 export const viewport: Viewport = {
@@ -45,7 +30,7 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`${nunito.variable} ${nunitoSans.variable} ${baloo.variable} h-full antialiased`}
+      className={`${archivo.variable} ${figtree.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <script
