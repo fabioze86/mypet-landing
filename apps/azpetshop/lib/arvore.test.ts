@@ -47,6 +47,7 @@ describe("árvore da loja", () => {
 
   it("menu principal na ordem pedida", () => {
     expect(ARVORE.filter((n) => !n.pai).map((n) => n.slug)).toEqual([
+      "bandanas", "lacos", "potes-de-lacos", "gravatas-e-gargantilhas", "datas",
       "higiene", "gatos", "passeio", "camas", "comedouros-e-bebedouros",
       "brinquedos-para-cachorro", "roupas", "ofertas",
     ]);
@@ -127,5 +128,60 @@ describe("preço por unidade", () => {
       tamanho: 100, valor: 1.399, rotulo: "por unidade",
     });
     expect(precoPorUnidade("AREIA MY PET MANDIOCA 4KG FINA", null, "kg")).toBeNull();
+  });
+});
+
+describe("laços e bandanas", () => {
+  const LACOS = "caes-moda-e-conforto-lacos-e-gravatas";
+  const BAND = "caes-moda-e-conforto-bandanas";
+  const REAIS = [
+    p("Bandana - Pcte 20 UN Sortida", BAND),
+    p("Cachecol Soft C/ 20", BAND),
+    p("CARTELA LACO POMPOM 30UNI (18)", LACOS),
+    p("GARGANTILHA FITA G10", LACOS),
+    p("Gravata 28", LACOS),
+    p("Laço (20) Fuxico - 30 UN", LACOS),
+    p("LAÇO (26) CHANEL DUPLO STRASS - 20 UN", LACOS),
+    p("LAÇO LUXO MASCARAS (CARNAVAL) - 10 UN", LACOS),
+  ];
+  const de = (slug: string) => produtosDoNo(noPorSlug(slug)!, REAIS).map((x) => x.name);
+
+  it("bandanas pega só bandana", () => {
+    expect(de("bandanas")).toEqual(["Bandana - Pcte 20 UN Sortida"]);
+  });
+
+  it("laços pega LAÇO e LACO, sem gravata nem gargantilha", () => {
+    expect(de("lacos")).toEqual([
+      "CARTELA LACO POMPOM 30UNI (18)",
+      "Laço (20) Fuxico - 30 UN",
+      "LAÇO (26) CHANEL DUPLO STRASS - 20 UN",
+      "LAÇO LUXO MASCARAS (CARNAVAL) - 10 UN",
+    ]);
+  });
+
+  it("gravatas e gargantilhas pega gravata, gargantilha e cachecol", () => {
+    expect(de("gravatas-e-gargantilhas")).toEqual(["Cachecol Soft C/ 20", "GARGANTILHA FITA G10", "Gravata 28"]);
+  });
+
+  it("carnaval pega o que tem CARNAVAL no nome, e datas mostra os filhos", () => {
+    expect(de("carnaval")).toEqual(["LAÇO LUXO MASCARAS (CARNAVAL) - 10 UN"]);
+    expect(de("datas")).toEqual(["LAÇO LUXO MASCARAS (CARNAVAL) - 10 UN"]);
+  });
+
+  it("potes de laços fica vazio enquanto não houver POTE no nome", () => {
+    expect(de("potes-de-lacos")).toEqual([]);
+  });
+
+  it("carnaval só aparece no menu de dezembro a fevereiro", () => {
+    const contagem = contarProdutos(REAIS);
+    const slugs = (d: Date) => nosVisiveis(contagem, d).map((n) => n.slug);
+    expect(slugs(new Date(2027, 0, 10))).toContain("carnaval");
+    expect(slugs(new Date(2027, 3, 10))).not.toContain("carnaval");
+  });
+
+  it("tamanho do pacote lê '30 UN', '- 20 UN' e '30UNI'", () => {
+    expect(tamanhoDoPacote("Laço (20) Fuxico - 30 UN", "unidade")).toBe(30);
+    expect(tamanhoDoPacote("LAÇO (27) CHANEL DUPLO BORBOLETA -20 UN", "unidade")).toBe(20);
+    expect(tamanhoDoPacote("CARTELA LACO POMPOM 30UNI (18)", "unidade")).toBe(30);
   });
 });
