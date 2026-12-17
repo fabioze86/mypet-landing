@@ -4,12 +4,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getHubServiceClient } from "@mypet/core/supabase";
 import { getProgramadaView } from "@mypet/core/retail-programada-manage";
-import { getMenuCategorias } from "@/lib/arvore-server";
-import { SiteNav } from "@mypet/core/components/site-nav";
-import { BLOG_HREF } from "@/lib/blog-origin";
 import { clientConfig } from "@/client.config";
 import { RETAIL } from "@/lib/empresa";
 import { Gerenciar } from "./gerenciar";
+import { Cabecalho } from "@/app/_componentes/cabecalho";
 
 const { palette: P } = clientConfig;
 
@@ -34,10 +32,9 @@ async function ProgramadaConteudo({ params, searchParams }: Props) {
   if (!RETAIL.programada) notFound();
   const r = await getProgramadaView(getHubServiceClient(), token);
   if (!r) notFound();
-  const categories = await getMenuCategorias();
   return (
     <div style={{ background: P.gray50, minHeight: "100vh", color: P.gray800 }}>
-      <SiteNav categories={categories} audienceLabel={null} blogHref={BLOG_HREF} />
+      <Cabecalho curto />
       <main style={{ maxWidth: 640, margin: "0 auto", padding: 24 }}>
         <h1 style={{ fontSize: 24, fontWeight: 900, color: P.navy, marginBottom: 8 }}>Minha compra programada</h1>
         {sp.novo && (

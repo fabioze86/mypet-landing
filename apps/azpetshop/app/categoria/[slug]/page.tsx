@@ -1,16 +1,14 @@
 import { Suspense } from "react";
 import { getCategories } from "@mypet/core/catalog";
-import { getMenuCategorias, getProdutosLoja } from "@/lib/arvore-server";
+import { getProdutosLoja } from "@/lib/arvore-server";
 import { noPorSlug, produtosDoNo } from "@/lib/arvore";
 import { textoCategoria } from "@/lib/textos-categorias";
 import { ListagemArvore } from "./listagem-arvore";
 import { CategoryListing } from "@mypet/core/components/category-listing";
-import { SiteNav } from "@mypet/core/components/site-nav";
-import { BLOG_HREF } from "@/lib/blog-origin";
-import { SearchBar } from "@mypet/core/components/search-bar";
 import type { Palette } from "@mypet/core/theme";
 import { clientConfig } from "@/client.config";
 import { canonicalUrl } from "@mypet/core/seo";
+import { Cabecalho } from "@/app/_componentes/cabecalho";
 
 const { palette: PALETTE } = clientConfig;
 
@@ -60,7 +58,6 @@ export default async function CategoriaPage({
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ page?: string; tipo?: string }>;
 }) {
-  const categories = await getMenuCategorias();
 
   return (
     <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
@@ -85,8 +82,7 @@ export default async function CategoriaPage({
           .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 14px !important; }
         }
       `}</style>
-      <SiteNav categories={categories} audienceLabel={null} blogHref={BLOG_HREF} />
-      <SearchBar action="/busca" />
+      <Cabecalho />
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "24px" }}>
         <Suspense fallback={<p style={{ color: PALETTE.gray600 }}>Carregando…</p>}>
           <CategoryListingResolved

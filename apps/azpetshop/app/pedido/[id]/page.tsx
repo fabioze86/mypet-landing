@@ -1,15 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getMenuCategorias } from "@/lib/arvore-server";
-import { SiteNav } from "@mypet/core/components/site-nav";
-import { BLOG_HREF } from "@/lib/blog-origin";
 import { formatBRL } from "@mypet/core/catalog-utils";
 import { formatCep } from "@mypet/core/br-validation";
 import { getHubServiceClient } from "@mypet/core/supabase";
 import { getRetailOrder } from "@mypet/core/retail-orders-server";
 import { RETAIL_STATUS_LABEL, type RetailOrderStatus } from "@mypet/core/retail-order-status";
 import { clientConfig } from "@/client.config";
+import { Cabecalho } from "@/app/_componentes/cabecalho";
 
 const { palette: P } = clientConfig;
 
@@ -34,12 +32,11 @@ async function PedidoConteudo({ params, searchParams }: PedidoProps) {
   const token = Array.isArray(t) ? t[0] : t;
   const order = await getRetailOrder(getHubServiceClient(), id, token ?? "");
   if (!order) notFound();
-  const categories = await getMenuCategorias();
   const label = RETAIL_STATUS_LABEL[order.status as RetailOrderStatus] ?? order.status;
 
   return (
     <div style={{ background: P.gray50, minHeight: "100vh", color: P.gray800 }}>
-      <SiteNav categories={categories} audienceLabel={null} blogHref={BLOG_HREF} />
+      <Cabecalho />
       <main style={{ maxWidth: 640, margin: "0 auto", padding: 24, display: "grid", gap: 16 }}>
         <h1 style={{ fontSize: 24, fontWeight: 900, color: P.navy }}>Pedido {order.number}</h1>
         <p style={{ fontSize: 16, fontWeight: 800 }}>{label}</p>

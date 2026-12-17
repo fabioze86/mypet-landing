@@ -1,10 +1,7 @@
 import { Suspense } from "react";
 import { CatalogSection } from "@mypet/core/components/catalog-section";
-import { SiteNav } from "@mypet/core/components/site-nav";
-import { BLOG_HREF } from "@/lib/blog-origin";
-import { SearchBar } from "@mypet/core/components/search-bar";
-import { getMenuCategorias } from "@/lib/arvore-server";
 import { clientConfig } from "@/client.config";
+import { Cabecalho } from "@/app/_componentes/cabecalho";
 
 const { palette: PALETTE } = clientConfig;
 
@@ -50,11 +47,9 @@ export default async function BuscaPage({
 }: {
   searchParams: Promise<{ q?: string; page?: string }>;
 }) {
-  const categories = await getMenuCategorias();
   return (
     <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
-      <SiteNav categories={categories} audienceLabel={null} blogHref={BLOG_HREF} />
-      <SearchBar action="/busca" />
+      <Cabecalho />
       <Suspense fallback={<p style={{ padding: 24, color: PALETTE.gray600 }}>Buscando…</p>}>
         <Resultados searchParams={searchParams} />
       </Suspense>
