@@ -16,11 +16,30 @@ const HALO = {
   cobalto: "before:bg-[radial-gradient(closest-side,#142c9ee6,#142c9e99_60%,transparent)]",
   rosa: "before:bg-[radial-gradient(closest-side,#ff8fa3f2,#ff8fa3cc_60%,transparent)]",
 } as const;
+// Pontos: branco só sobre cobalto; sobre amarelo e rosa, linha escura.
+const PONTO = { fita: "before:border-linha", cobalto: "before:border-white", rosa: "before:border-linha" } as const;
+const PONTO_ATIVO = { fita: "before:bg-linha", cobalto: "before:bg-white", rosa: "before:bg-linha" } as const;
 const PUBLICO = { pet: "so-pet", tutor: "so-tutor", ambos: "" } as const;
 
 export function BannerCarrossel({ slides }: { slides: Slide[] }) {
   const trilho = useRef<HTMLDivElement>(null);
   const [atual, setAtual] = useState(0);
+
+  // Slides de outro público ficam display:none: o ativo inicial é o primeiro visível,
+  // e recalcula quando a chave de público (data-publico no <html>) muda.
+  useEffect(() => {
+    const el = trilho.current;
+    if (!el) return;
+    const primeiro = () => {
+      const v = [...el.children].find((c) => (c as HTMLElement).offsetParent !== null) as HTMLElement | undefined;
+      const i = slides.findIndex((s) => s.chave === v?.dataset.chave);
+      if (i >= 0) setAtual(i);
+    };
+    primeiro();
+    const mo = new MutationObserver(primeiro);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-publico"] });
+    return () => mo.disconnect();
+  }, [slides]);
 
   useEffect(() => {
     const el = trilho.current;
@@ -70,7 +89,7 @@ export function BannerCarrossel({ slides }: { slides: Slide[] }) {
         <div className="absolute inset-x-0 bottom-3.5 flex justify-center gap-1">
           {slides.map((s, i) => (
             <button key={s.chave} type="button" aria-label={`Destaque ${i + 1}`} aria-current={i === atual} onClick={() => ir(i)}
-              className={`grid h-[34px] w-[34px] place-items-center before:h-3 before:w-3 before:rounded-full before:border-2 before:border-white before:content-[''] ${i === atual ? "before:bg-white" : ""} ${PUBLICO[s.publico]}`} />
+              className={`grid h-11 w-11 place-items-center before:h-3 before:w-3 before:rounded-full before:border-2 before:content-[''] ${PONTO[s.fundo]} ${i === atual ? PONTO_ATIVO[s.fundo] : ""} ${PUBLICO[s.publico]}`} />
           ))}
         </div>
       )}

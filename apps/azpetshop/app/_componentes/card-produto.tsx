@@ -16,7 +16,7 @@ export function CardProduto({ produto: p }: { produto: CatalogProduct }) {
           {/* eslint-disable-next-line @next/next/no-img-element -- imagens do Storage do hub, host variável */}
           <img src={p.img} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]" />
         </Link>
-        {p.badge && <span className="absolute left-2.5 top-2.5 rounded bg-alfinete px-2 py-0.5 text-[13px] font-bold text-white">{p.badge.label}</span>}
+        {p.badge && <span className="absolute left-2.5 top-2.5 rounded bg-alfinete px-2 py-0.5 text-[13px] font-bold text-linha">{p.badge.label}</span>}
         {!semEstoque &&
           (p.hasVariants ? (
             <Link

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { CatalogSection } from "@mypet/core/components/catalog-section";
 import { clientConfig } from "@/client.config";
 import { Cabecalho } from "@/app/_componentes/cabecalho";
+import { FormBusca } from "./form-busca";
 
 const { palette: PALETTE } = clientConfig;
 
@@ -28,6 +29,7 @@ async function Resultados({
       >
         {q ? `Resultados para "${q}"` : "Buscar produtos"}
       </h1>
+      <FormBusca q={q} />
       {q ? (
         <CatalogSection
           q={q}
@@ -36,7 +38,7 @@ async function Resultados({
           palette={clientConfig.palette}
         />
       ) : (
-        <p style={{ color: PALETTE.gray600 }}>Digite o que procura no campo acima.</p>
+        <p style={{ color: PALETTE.gray600 }}>Digite o que procura no campo de busca.</p>
       )}
     </section>
   );

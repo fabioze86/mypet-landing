@@ -51,7 +51,7 @@ export default async function Home() {
     <div className="bg-white text-linha">
       <Cabecalho />
       <h1 className="sr-only">AZ Pet Shop: laços e bandanas para banho e tosa e para o seu pet</h1>
-      <Banner />
+      <Banner data={data} />
       {/* Bloco que a chave de público reordena: no modo tutor, bandanas sobem (classe antes-no-tutor). */}
       <div className="flex flex-col">
         <Prat p={PRATELEIRAS.potes} produtos={produtos} />

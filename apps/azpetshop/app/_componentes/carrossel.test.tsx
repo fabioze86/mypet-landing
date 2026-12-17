@@ -21,4 +21,10 @@ describe("Carrossel", () => {
     render(<Carrossel id="lacos" titulo="Laços" href="/categoria/lacos" total={2}>{cards(2)}</Carrossel>);
     expect(screen.getByRole("link", { name: "Ver tudo: Laços" })).toHaveAttribute("href", "/categoria/lacos");
   });
+
+  it("trilho paginado é uma região nomeada e Ver tudo tem 44 px", () => {
+    render(<Carrossel id="lacos" titulo="Laços" href="/categoria/lacos" total={6}>{cards(6)}</Carrossel>);
+    expect(screen.getByRole("region", { name: "Produtos: Laços" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver tudo: Laços" }).className).toContain("min-h-11");
+  });
 });
