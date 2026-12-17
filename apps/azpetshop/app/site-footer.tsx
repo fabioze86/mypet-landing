@@ -1,88 +1,81 @@
 import Link from "next/link";
 import { formatCnpj, formatWhatsapp } from "@mypet/core/br-validation";
-import { clientConfig } from "@/client.config";
-import { EMPRESA, enderecoEmLinha } from "@/lib/empresa";
-import { POLITICAS } from "@/lib/politicas";
-import { BLOG_HREF } from "@/lib/blog-origin";
 import { checkoutOptions } from "@mypet/core/features";
+import { clientConfig } from "@/client.config";
+import { BLOG_HREF } from "@/lib/blog-origin";
+import { EMPRESA, enderecoEmLinha } from "@/lib/empresa";
+import { LOJA } from "@/lib/loja-config";
+import { POLITICAS } from "@/lib/politicas";
+import { IconesRedes } from "./_componentes/icones-redes";
 
-const { palette: PALETTE } = clientConfig;
-const muted = "rgba(255,255,255,0.72)";
 // Ano fixo: `new Date()` no render estático quebra o build do Next 16. Atualizar ao virar o ano.
 const ANO_COPYRIGHT = 2026;
+const COMPRAR = [
+  ["Bandanas", "/categoria/bandanas"], ["Laços", "/categoria/lacos"], ["Gravatas e gargantilhas", "/categoria/gravatas-e-gargantilhas"],
+  ["Tapete higiênico", "/categoria/tapete-higienico"], ["Areia para gato", "/categoria/areia-para-gato"], ["Camas", "/categoria/camas"],
+] as const;
 
 export function SiteFooter() {
+  const online = checkoutOptions(clientConfig.features).online;
+  const h3 = "mb-2.5 font-display text-lg text-cobalto-noite";
+  const a = "inline-block py-1 text-[15px] text-cobalto-noite hover:underline";
   return (
-    <footer style={{ background: PALETTE.navy, color: PALETTE.white, borderRadius: "28px 28px 0 0", marginTop: 10 }}>
-      <div
-        style={{
-          maxWidth: 1200,
-          margin: "0 auto",
-          padding: "36px 24px 24px",
-          display: "grid",
-          gap: 28,
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-        }}
-      >
-        <div>
-          <b style={{ fontFamily: "var(--font-baloo)", fontSize: 20 }}>{EMPRESA.nomeFantasia}</b>
-          <p style={{ color: muted, fontSize: 13, lineHeight: 1.6, marginTop: 8 }}>
-            {EMPRESA.razaoSocial}
-            <br />
-            CNPJ {formatCnpj(EMPRESA.cnpj)}
-            <br />
-            {enderecoEmLinha(EMPRESA.endereco)}
-          </p>
+    <footer className="mt-16 bg-nevoa">
+      <div className="mx-auto max-w-[1240px] px-4 md:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#d3d9f2] py-8">
+          <p className="font-display text-xl text-linha">Não achou o produto ou quer preço para revenda?</p>
+          <Link href="/cotacao" className="inline-flex min-h-11 items-center rounded-full bg-cobalto px-6 font-bold text-white">Chamar no WhatsApp</Link>
         </div>
-        <div>
-          <b style={{ fontSize: 14 }}>Atendimento</b>
-          <p style={{ color: muted, fontSize: 13, lineHeight: 1.8, marginTop: 8 }}>
-            <a href={`mailto:${EMPRESA.email}`} style={{ color: PALETTE.white }}>{EMPRESA.email}</a>
-            <br />
-            <a
-              href={`https://wa.me/${EMPRESA.whatsapp}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ color: PALETTE.white }}
-            >
-              WhatsApp {formatWhatsapp(EMPRESA.whatsapp)}
-            </a>
-            <br />
-            {EMPRESA.horario}
-          </p>
-        </div>
-        <nav aria-label="Políticas da loja">
-          <b style={{ fontSize: 14 }}>Políticas</b>
-          <ul style={{ listStyle: "none", padding: 0, margin: "8px 0 0", fontSize: 13, lineHeight: 1.9 }}>
-            {POLITICAS.map((p) => (
-              <li key={p.slug}>
-                <Link href={`/politicas/${p.slug}`} style={{ color: muted }}>{p.titulo}</Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <nav aria-label="Conteúdo">
-          <b style={{ fontSize: 14 }}>Conteúdo</b>
-          <ul style={{ listStyle: "none", padding: 0, margin: "8px 0 0", fontSize: 13, lineHeight: 1.9 }}>
-            <li>
+        <div className="grid gap-8 py-11 md:grid-cols-[2fr_1fr_1fr]">
+          <div>
+            <h3 className={h3}>{LOJA.descritor[0].toUpperCase() + LOJA.descritor.slice(1)} de fábrica</h3>
+            <p className="text-sm leading-relaxed text-cinza">
+              {EMPRESA.razaoSocial}
+              <br />
+              CNPJ {formatCnpj(EMPRESA.cnpj)}
+              <br />
+              {enderecoEmLinha(EMPRESA.endereco)}
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-cinza">
+              <a href={`mailto:${EMPRESA.email}`} className="inline-block py-1 text-cobalto-noite hover:underline">{EMPRESA.email}</a>
+              <br />
+              <a
+                href={`https://wa.me/${EMPRESA.whatsapp}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block py-1 text-cobalto-noite hover:underline"
+              >
+                WhatsApp {formatWhatsapp(EMPRESA.whatsapp)}
+              </a>
+              <br />
+              {EMPRESA.horario}
+            </p>
+            <div className="mt-3 text-cobalto-noite"><IconesRedes /></div>
+          </div>
+          <div>
+            <h3 className={h3}>Comprar</h3>
+            <ul>{COMPRAR.map(([nome, href]) => <li key={href}><Link href={href} className={a}>{nome}</Link></li>)}</ul>
+          </div>
+          <div>
+            <h3 className={h3}>Atalhos</h3>
+            <ul>
+              <li><Link href="/busca" className={a}>Buscar</Link></li>
               {/* <a>, não <Link>: o blog é um rewrite externo (ver lib/blog-origin.ts). */}
-              <a href={BLOG_HREF} style={{ color: muted }}>Blog: dicas e guias para pets</a>
-            </li>
-          </ul>
-        </nav>
-        <div>
-          <b style={{ fontSize: 14 }}>Pagamento</b>
-          <p style={{ color: muted, fontSize: 13, lineHeight: 1.6, marginTop: 8 }}>
-            {checkoutOptions(clientConfig.features).online
-              ? `Pix e cartão de crédito em até ${clientConfig.retail?.installments.max ?? 1}x sem juros, em ambiente seguro.`
-              : "Formas de pagamento combinadas pelo WhatsApp ao fechar o pedido."}
-          </p>
+              <li><a href={BLOG_HREF} className={a}>Blog</a></li>
+              {POLITICAS.map((p) => <li key={p.slug}><Link href={`/politicas/${p.slug}`} className={a}>{p.titulo}</Link></li>)}
+            </ul>
+          </div>
         </div>
       </div>
-      <div style={{ borderTop: "1px solid rgba(255,255,255,0.12)", padding: "14px 24px", textAlign: "center" }}>
-        <span style={{ color: muted, fontSize: 12 }}>
-          © {ANO_COPYRIGHT} {EMPRESA.nomeFantasia}. Todos os direitos reservados.
-        </span>
+      <div className="border-t border-[#d3d9f2]">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-4 py-4 text-sm text-cinza md:px-6">
+          <span>© {ANO_COPYRIGHT} {EMPRESA.nomeFantasia}. Todos os direitos reservados.</span>
+          <span>
+            {online
+              ? `Pix e cartão de crédito em até ${clientConfig.retail?.installments.max ?? 1}x sem juros, em ambiente seguro.`
+              : "Formas de pagamento combinadas pelo WhatsApp ao fechar o pedido."}
+          </span>
+        </div>
       </div>
     </footer>
   );
