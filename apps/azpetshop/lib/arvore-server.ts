@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { getCatalog } from "@mypet/core/catalog";
 import { PLACEHOLDER_IMAGE, type CatalogProduct, type CategoryNode } from "@mypet/core/catalog-utils";
 import { clientConfig } from "@/client.config";
+import { montarMenu, type ItemMenu } from "./menu";
 import { ARVORE, contarProdutos, nosVisiveis, nosVazios, type NoLoja } from "./arvore";
 
 const LOTE = 1000;
@@ -43,6 +44,14 @@ export async function getMenuCategorias(): Promise<CategoryNode[]> {
     level: n.pai ? 2 : 1,
     sortOrder: i,
   }));
+}
+
+/** Menu do cabeçalho novo: linha de laços e bandanas, Ofertas e "Dia a dia". */
+export async function getMenuLoja(): Promise<ItemMenu[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag("catalog");
+  return montarMenu(nosVisiveis(await getContagem(), new Date()));
 }
 
 /** Slugs visíveis no menu (só texto: RegExp não atravessa o cache). */

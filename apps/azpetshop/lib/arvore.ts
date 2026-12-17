@@ -49,8 +49,30 @@ const PASSEIO = [
 const CAMAS = ["caes-moda-e-conforto-camas-e-colchonetes", "gatos-moda-e-conforto-camas-e-colchonetes"];
 const COMEDOUROS = ["caes-comedouros-e-bebedouros", "gatos-comedouros-e-bebedouros"];
 const AREIAS = ["gatos-banheiros-e-areias", "gatos-higiene"];
+const LACOS_HUB = ["caes-moda-e-conforto-lacos-e-gravatas"];
+const BANDANAS_HUB = ["caes-moda-e-conforto-bandanas"];
+const ACESSORIOS_HUB = [...LACOS_HUB, ...BANDANAS_HUB];
 
 export const ARVORE: NoLoja[] = [
+  // Laços e bandanas (home de 2026-12-16). Regex conferidas contra os nomes reais do hub.
+  { slug: "bandanas", nome: "Bandanas", fontes: [{ categorias: ACESSORIOS_HUB, inclui: /BANDANA/ }], unidade: "unidade" },
+  { slug: "lacos", nome: "Laços", fontes: [{ categorias: LACOS_HUB, inclui: /LA[CÇ]O/, exclui: /POTE/ }], unidade: "unidade" },
+  { slug: "potes-de-lacos", nome: "Potes de laços", fontes: [{ categorias: LACOS_HUB, inclui: /POTE/ }], unidade: "unidade" },
+  {
+    slug: "gravatas-e-gargantilhas",
+    nome: "Gravatas e gargantilhas",
+    fontes: [{ categorias: ACESSORIOS_HUB, inclui: /GRAVATA|GARGANTILHA|CACHECOL/ }],
+    unidade: "unidade",
+  },
+  { slug: "datas", nome: "Datas", fontes: [] },
+  {
+    slug: "carnaval",
+    nome: "Coleção de Carnaval",
+    pai: "datas",
+    fontes: [{ categorias: ACESSORIOS_HUB, inclui: /CARNAVAL/ }],
+    temporada: [12, 1, 2],
+    unidade: "unidade",
+  },
   { slug: "higiene", nome: "Higiene", fontes: [], antigos: ["caes-higiene"] },
   {
     slug: "tapete-higienico",
@@ -361,7 +383,7 @@ export function tamanhoDoPacote(nome: string, unidade: Unidade): number | null {
   const m =
     n.match(/\bC\s*\/\s*(\d+)\b/) ??
     n.match(/\bCOM\s+(\d+)\b/) ??
-    n.match(/\b(\d+)\s*(?:UNID(?:ADES)?|UND|UN|FOLHAS|PCS)\b/);
+    n.match(/\b(\d+)\s*(?:UNID(?:ADES)?|UNI|UND|UN|FOLHAS|PCS)\b/);
   if (!m) return null;
   const qtd = Number(m[1]);
   return qtd > 1 ? qtd : null;
