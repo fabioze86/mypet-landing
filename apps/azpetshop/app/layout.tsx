@@ -5,6 +5,7 @@ import { CartProvider } from "@mypet/core/components/cart-provider";
 import { organizationJsonLd, jsonLdScript } from "@mypet/core/seo";
 import { clientConfig } from "@/client.config";
 import { EMPRESA, cepFormatado, ruaEmLinha } from "@/lib/empresa";
+import { SCRIPT_PUBLICO } from "@/lib/publico";
 import { GoogleAnalytics } from "./google-analytics";
 import { SiteFooter } from "./site-footer";
 import "./globals.css";
@@ -30,8 +31,12 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
+      suppressHydrationWarning
       className={`${archivo.variable} ${figtree.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_PUBLICO }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <script
           type="application/ld+json"
