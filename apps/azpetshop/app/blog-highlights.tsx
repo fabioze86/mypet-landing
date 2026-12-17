@@ -44,7 +44,7 @@ export async function BlogHighlights() {
         ))}
       </ul>
       <style>{`
-        .blog-all-link { font-weight: 800; font-size: 15px; color: ${PALETTE.orange}; text-decoration: none; }
+        .blog-all-link { font-weight: 800; font-size: 15px; color: ${PALETTE.pink}; text-decoration: none; }
         .blog-all-link:hover { text-decoration: underline; }
         .blog-grid { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
         .blog-card {
