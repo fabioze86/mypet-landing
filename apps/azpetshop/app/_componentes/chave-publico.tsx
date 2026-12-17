@@ -40,7 +40,7 @@ export function ChavePublico() {
           type="button"
           aria-pressed={publico === o.valor}
           onClick={() => escolher(o.valor)}
-          className={`min-h-[34px] px-3 text-[13.5px] font-bold ${publico === o.valor ? "bg-fita text-linha" : "text-white"}`}
+          className={`min-h-11 px-3 text-[13.5px] font-bold ${publico === o.valor ? "bg-fita text-linha" : "text-white"}`}
         >
           {o.rotulo}
         </button>
