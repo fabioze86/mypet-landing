@@ -1,11 +1,9 @@
 import { notFound } from "next/navigation";
-import { SiteNav } from "@mypet/core/components/site-nav";
-import { BLOG_HREF } from "@/lib/blog-origin";
-import { getMenuCategorias } from "@/lib/arvore-server";
 import { canonicalUrl } from "@mypet/core/seo";
 import { clientConfig } from "@/client.config";
 import { POLITICAS, getPolitica } from "@/lib/politicas";
 import { Breadcrumb } from "../../breadcrumb";
+import { Cabecalho } from "@/app/_componentes/cabecalho";
 
 const { palette: PALETTE } = clientConfig;
 
@@ -28,11 +26,10 @@ export default async function PoliticaPage({ params }: { params: Promise<{ slug:
   const { slug } = await params;
   const politica = getPolitica(slug);
   if (!politica) notFound();
-  const categories = await getMenuCategorias();
 
   return (
     <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
-      <SiteNav categories={categories} audienceLabel={null} blogHref={BLOG_HREF} />
+      <Cabecalho />
       <main style={{ maxWidth: 760, margin: "0 auto", padding: "32px 24px 64px" }}>
         <Breadcrumb items={[{ name: politica.titulo, path: `/politicas/${politica.slug}` }]} />
         <h1 style={{ fontFamily: "var(--font-baloo)", fontSize: 32, fontWeight: 800, color: PALETTE.navy }}>

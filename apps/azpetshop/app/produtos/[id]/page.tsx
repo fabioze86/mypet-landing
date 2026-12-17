@@ -1,15 +1,11 @@
 import { Suspense } from "react";
 import { getProductById, getProductIdBySlug } from "@mypet/core/catalog";
 import { formatBRL } from "@mypet/core/catalog-utils";
-import { getMenuCategorias } from "@/lib/arvore-server";
 import { caminho, noDoProduto, precoPorUnidade, type Unidade } from "@/lib/arvore";
 import { Breadcrumb } from "../../breadcrumb";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ehUuid } from "@/lib/produto-url";
-import { SiteNav } from "@mypet/core/components/site-nav";
-import { BLOG_HREF } from "@/lib/blog-origin";
-import { SearchBar } from "@mypet/core/components/search-bar";
 import { inStockFromQty } from "@mypet/core/retail";
 import { checkoutOptions } from "@mypet/core/features";
 import { ProductVariantPanel } from "@mypet/core/components/product-variant-panel";
@@ -22,6 +18,7 @@ import {
   nomeLegivel,
 } from "@mypet/core/seo";
 import { clientConfig } from "@/client.config";
+import { Cabecalho } from "@/app/_componentes/cabecalho";
 
 const { palette: PALETTE } = clientConfig;
 
@@ -73,7 +70,6 @@ export default async function ProductPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const categories = await getMenuCategorias();
 
   return (
     <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
@@ -94,8 +90,7 @@ export default async function ProductPage({
         .info-table td.label { color: ${PALETTE.gray600}; font-weight: 600; width: 35%; }
         .info-table td.value { color: ${PALETTE.navyDark}; font-weight: 700; }
       `}</style>
-      <SiteNav categories={categories} audienceLabel={null} blogHref={BLOG_HREF} />
-      <SearchBar action="/busca" />
+      <Cabecalho />
       <div style={{ maxWidth: 1000, margin: "0 auto", padding: "24px" }}>
         <Suspense fallback={<p style={{ color: PALETTE.gray600 }}>Carregando produto…</p>}>
           <ProductDetail params={params} />
