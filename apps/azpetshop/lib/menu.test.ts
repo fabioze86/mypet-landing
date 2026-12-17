@@ -21,6 +21,12 @@ describe("montarMenu", () => {
     expect(menu[0].href).toBe("/categoria/bandanas");
   });
 
+  it("fora de temporada, Datas some do menu quando o único filho (carnaval) está oculto", () => {
+    const menu = montarMenu([no("lacos", "Laços"), no("datas", "Datas"), no("camas", "Camas")]);
+    expect(menu.find((i) => i.slug === "datas")).toBeUndefined();
+    expect(menu.map((i) => i.nome)).toEqual(["Laços", "Dia a dia"]);
+  });
+
   it("sem nó do dia a dia visível, o item Dia a dia some", () => {
     expect(montarMenu([no("lacos", "Laços")]).map((i) => i.nome)).toEqual(["Laços"]);
   });
