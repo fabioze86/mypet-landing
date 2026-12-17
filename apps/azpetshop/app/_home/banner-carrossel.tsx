@@ -10,6 +10,12 @@ export type Slide = {
 };
 
 const FUNDO = { fita: "bg-fita text-linha", cobalto: "bg-cobalto text-white", rosa: "bg-[#ff8fa3] text-linha" } as const;
+// Halo atrás do texto: a ilustração some sob o título, sobretudo no celular.
+const HALO = {
+  fita: "before:bg-[radial-gradient(closest-side,#ffd23ff2,#ffd23fcc_60%,transparent)]",
+  cobalto: "before:bg-[radial-gradient(closest-side,#142c9ee6,#142c9e99_60%,transparent)]",
+  rosa: "before:bg-[radial-gradient(closest-side,#ff8fa3f2,#ff8fa3cc_60%,transparent)]",
+} as const;
 const PUBLICO = { pet: "so-pet", tutor: "so-tutor", ambos: "" } as const;
 
 export function BannerCarrossel({ slides }: { slides: Slide[] }) {
@@ -49,8 +55,8 @@ export function BannerCarrossel({ slides }: { slides: Slide[] }) {
               ) : (
                 <IlustracaoLacos className="absolute inset-0 h-full w-full" />
               )}
-              <div className="relative z-[1] max-w-[620px] px-[max(16px,5vw)] py-8">
-                {s.titulo && <Titulo className="font-display text-[clamp(36px,6vw,72px)]">{s.titulo}</Titulo>}
+              <div className={`relative z-[1] max-w-[760px] px-[max(16px,5vw)] py-8 before:absolute before:-inset-x-10 before:-inset-y-8 before:-z-[1] before:content-[''] ${s.imagem ? "" : HALO[s.fundo]}`}>
+                {s.titulo && <Titulo className="font-display text-[clamp(34px,5vw,60px)] leading-[1.02]">{s.titulo}</Titulo>}
                 {s.texto && <p className="mb-6 mt-3 max-w-[40ch] text-[clamp(17px,1.6vw,20px)] font-medium">{s.texto}</p>}
                 <Link href={s.href} className={`inline-flex min-h-11 items-center rounded-full px-6 font-bold ${s.fundo === "cobalto" ? "bg-fita text-linha" : "bg-cobalto text-white"}`}>
                   {s.botao}
