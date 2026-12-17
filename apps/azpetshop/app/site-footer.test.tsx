@@ -45,4 +45,18 @@ describe("SiteFooter", () => {
     render(<SiteFooter />);
     expect(screen.getByRole("link", { name: /Blog/ })).toHaveAttribute("href", "/blog/");
   });
+
+  it("tem as colunas Comprar e Atalhos com links para as categorias", () => {
+    render(<SiteFooter />);
+    expect(screen.getByRole("heading", { name: "Comprar" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Laços" })).toHaveAttribute("href", "/categoria/lacos");
+    expect(screen.getByRole("link", { name: "Tapete higiênico" })).toHaveAttribute("href", "/categoria/tapete-higienico");
+    expect(screen.getByRole("heading", { name: "Atalhos" })).toBeInTheDocument();
+  });
+
+  it("traz o pedido pelo WhatsApp de quem não achou o produto", () => {
+    render(<SiteFooter />);
+    expect(screen.getByText(/Não achou o produto/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Chamar no WhatsApp" })).toHaveAttribute("href", "/cotacao");
+  });
 });
