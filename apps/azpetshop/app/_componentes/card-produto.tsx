@@ -35,7 +35,7 @@ export function CardProduto({ produto: p }: { produto: CatalogProduct }) {
       </h3>
       {p.sku && <span className="text-[13px] text-cinza">{p.sku}</span>}
       {semEstoque ? (
-        <p className="mt-0.5 text-[15px] font-bold text-alfinete">Esgotado</p>
+        <p className="mt-0.5 text-[15px] font-bold text-cinza">Esgotado</p>
       ) : (
         precos && (
           <p className="mt-0.5 text-[15px] font-bold text-cobalto-noite">
