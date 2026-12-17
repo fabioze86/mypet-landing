@@ -119,7 +119,7 @@ export function CotacaoContent({ palette: PALETTE, checkout }: { palette: Palett
           onChange={(e) => setWhatsapp(e.target.value)}
           style={{ width: "100%", padding: "12px 16px", border: `1.5px solid ${PALETTE.gray200}`, borderRadius: 10, fontSize: 15, marginBottom: 12 }}
         />
-        {submitError && <p style={{ color: PALETTE.orange, fontSize: 13, marginBottom: 12, textAlign: "center" }}>{submitError}</p>}
+        {submitError && <p style={{ color: "#B42318", fontSize: 13, marginBottom: 12, textAlign: "center" }}>{submitError}</p>}
         <button type="submit" className="form-submit" disabled={submitting} style={{ width: "100%", padding: 14, background: PALETTE.pink, color: "#fff", border: "none", borderRadius: 10, fontSize: 16, fontWeight: 800, cursor: "pointer" }}>
           {submitting ? "Enviando..." : "Enviar pedido pelo WhatsApp →"}
         </button>
