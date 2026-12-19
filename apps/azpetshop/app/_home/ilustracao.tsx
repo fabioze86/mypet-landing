@@ -52,7 +52,7 @@ export function IlustracaoPote({ className = "" }: { className?: string }) {
         <rect x="-56" y="-84" width="112" height="22" rx="6" fill="#fff" opacity=".85" />
         <circle cx="0" cy="36" r="26" fill="#fff" />
         <circle cx="0" cy="36" r="21" fill="none" stroke="#2243d6" strokeWidth="1.4" strokeDasharray="3 2.4" />
-        <text x="0" y="43" textAnchor="middle" fontFamily="var(--font-archivo), sans-serif" fontStretch="125%" fontWeight="850" fontSize="18" fill="#2243d6">AZ</text>
+        <text x="0" y="43" textAnchor="middle" fontFamily="var(--font-marca), sans-serif" fontWeight="900" fontSize="18" fill="#2243d6">AZ</text>
       </g>
     </svg>
   );
