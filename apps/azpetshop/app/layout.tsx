@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Figtree } from "next/font/google";
+import { Hanken_Grotesk } from "next/font/google";
 import { ClientConfigProvider } from "@mypet/core/theme";
 import { CartProvider } from "@mypet/core/components/cart-provider";
 import { organizationJsonLd, jsonLdScript } from "@mypet/core/seo";
@@ -10,9 +10,14 @@ import { GoogleAnalytics } from "./google-analytics";
 import { SiteFooter } from "./site-footer";
 import "./globals.css";
 
-// Títulos: Archivo largo. Texto: Figtree. Apelidos das fontes antigas no globals.css.
-const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
-const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"], weight: ["400", "500", "700"] });
+// Uma família só para títulos e texto, como a Braze faz com a Aribau Grotesk (paga).
+// Hanken Grotesk é a gratuita parecida; para trocar pela Aribau, mude só esta linha
+// (next/font/local com os .woff2 licenciados) mantendo a variável --font-marca.
+const marca = Hanken_Grotesk({
+  variable: "--font-marca",
+  subsets: ["latin", "latin-ext"],
+  style: ["normal", "italic"],
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(`https://${clientConfig.domain}`),
@@ -32,7 +37,7 @@ export default function RootLayout({
     <html
       lang="pt-BR"
       suppressHydrationWarning
-      className={`${archivo.variable} ${figtree.variable} h-full antialiased`}
+      className={`${marca.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_PUBLICO }} />

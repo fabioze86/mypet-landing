@@ -4,9 +4,9 @@
   --background: #ffffff;
   --foreground: #10131c;
   /* Apelidos: telas antigas leem var(--font-baloo) e var(--font-nunito). */
-  --font-baloo: var(--font-archivo);
-  --font-nunito: var(--font-figtree);
-  --font-nunito-sans: var(--font-figtree);
+  --font-baloo: var(--font-marca);
+  --font-nunito: var(--font-marca);
+  --font-nunito-sans: var(--font-marca);
 }
 
 @theme inline {
@@ -20,8 +20,8 @@
   --color-linha: #10131c;
   --color-cinza: #555c70;
   --color-borda: #e1e4ef;
-  --font-sans: var(--font-figtree);
-  --font-display: var(--font-archivo);
+  --font-sans: var(--font-marca);
+  --font-display: var(--font-marca);
 }
 
 @layer base {
@@ -35,8 +35,8 @@
 
 @layer components {
   .font-display {
-    font-stretch: 118%;
-    font-weight: 850;
+    font-weight: 800;
+    letter-spacing: -0.02em;
     line-height: 1.05;
   }
 }
@@ -44,7 +44,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-figtree), sans-serif;
+  font-family: var(--font-marca), sans-serif;
 }
 
 html,
