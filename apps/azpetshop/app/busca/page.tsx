@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import { CatalogSection } from "@mypet/core/components/catalog-section";
+import { SiteNav } from "@mypet/core/components/site-nav";
+import { BLOG_HREF } from "@/lib/blog-origin";
+import { SearchBar } from "@mypet/core/components/search-bar";
+import { getMenuCategorias } from "@/lib/arvore-server";
 import { clientConfig } from "@/client.config";
-import { Cabecalho } from "@/app/_componentes/cabecalho";
-import { FormBusca } from "./form-busca";
 
 const { palette: PALETTE } = clientConfig;
 
@@ -29,7 +31,6 @@ async function Resultados({
       >
         {q ? `Resultados para "${q}"` : "Buscar produtos"}
       </h1>
-      <FormBusca q={q} />
       {q ? (
         <CatalogSection
           q={q}
@@ -38,7 +39,7 @@ async function Resultados({
           palette={clientConfig.palette}
         />
       ) : (
-        <p style={{ color: PALETTE.gray600 }}>Digite o que procura no campo de busca.</p>
+        <p style={{ color: PALETTE.gray600 }}>Digite o que procura no campo acima.</p>
       )}
     </section>
   );
@@ -49,9 +50,11 @@ export default async function BuscaPage({
 }: {
   searchParams: Promise<{ q?: string; page?: string }>;
 }) {
+  const categories = await getMenuCategorias();
   return (
     <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
-      <Cabecalho />
+      <SiteNav categories={categories} audienceLabel={null} blogHref={BLOG_HREF} />
+      <SearchBar action="/busca" />
       <Suspense fallback={<p style={{ padding: 24, color: PALETTE.gray600 }}>Buscando…</p>}>
         <Resultados searchParams={searchParams} />
       </Suspense>

@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #10131c;
+  /* Apelidos: telas antigas leem var(--font-baloo) e var(--font-nunito). */
+  --font-baloo: var(--font-marca);
+  --font-nunito: var(--font-marca);
+  --font-nunito-sans: var(--font-marca);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-cobalto: #2243d6;
+  --color-cobalto-noite: #142c9e;
+  --color-nevoa: #eef1ff;
+  --color-fita: #ffd23f;
+  --color-alfinete: #ff5a4e;
+  --color-linha: #10131c;
+  --color-cinza: #555c70;
+  --color-borda: #e1e4ef;
+  --color-pix: #0b7a3e;
+  --font-sans: var(--font-marca);
+  --font-display: var(--font-marca);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid #ffd23f;
+    outline-offset: 2px;
+    /* Anel escuro: o amarelo sozinho some sobre branco (~1.4:1). */
+    box-shadow: 0 0 0 5px #10131c;
+  }
+}
+
+@layer components {
+  .font-display {
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-marca), sans-serif;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+/* Chave de público (lib/publico.ts). Padrão = pet shop, inclusive antes do script rodar. */
+html[data-publico="tutor"] .so-pet,
+html:not([data-publico="tutor"]) .so-tutor {
+  display: none !important;
+}
+html[data-publico="tutor"] .antes-no-tutor {
+  order: -1;
+}

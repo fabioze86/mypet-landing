@@ -2,9 +2,9 @@ import { describe, it, expect } from "vitest";
 import { SITES, FEATURE_REGISTRY, showsListPrice, checkoutOptions, productPath, type SiteId, type Features } from "./features";
 
 describe("features registry", () => {
-  it("declara os 5 sites esperados", () => {
+  it("declara os sites esperados", () => {
     const ids = Object.keys(SITES).sort();
-    expect(ids).toEqual(["azpetshop", "distribuidora", "distribuidoraInstagram", "distribuidoraPetshop", "madpet", "mypet"]);
+    expect(ids).toEqual(["azpetshop", "buzzpet", "distribuidora", "distribuidoraInstagram", "distribuidoraPetshop", "madpet", "mypet"]);
   });
 
   it("cada site preenche todas as chaves de Features", () => {
@@ -84,7 +84,7 @@ describe("productPath", () => {
   });
   it("azpetshop e distribuidoraPetshop usam slug", () => {
     for (const id of Object.keys(SITES) as SiteId[]) {
-      expect(SITES[id].features.productUrl).toBe(id === "azpetshop" || id === "distribuidoraPetshop" ? "slug" : "id");
+      expect(SITES[id].features.productUrl).toBe(id === "azpetshop" || id === "buzzpet" || id === "distribuidoraPetshop" ? "slug" : "id");
     }
   });
 });

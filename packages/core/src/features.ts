@@ -74,7 +74,7 @@ export const FEATURE_REGISTRY: FeatureDefinition[] = [
   },
 ];
 
-export type SiteId = "mypet" | "distribuidora" | "madpet" | "azpetshop" | "distribuidoraInstagram" | "distribuidoraPetshop";
+export type SiteId = "mypet" | "distribuidora" | "madpet" | "azpetshop" | "buzzpet" | "distribuidoraInstagram" | "distribuidoraPetshop";
 
 export const SITES: Record<SiteId, { name: string; features: Features }> = {
   mypet: {
@@ -92,6 +92,11 @@ export const SITES: Record<SiteId, { name: string; features: Features }> = {
   azpetshop: {
     name: "AZ Pet Shop",
     // "whatsapp" até as credenciais de produção do Asaas e do Melhor Envio; depois volta a "ambos".
+    features: { commerce: "cart", checkout: "whatsapp", productUrl: "slug" },
+  },
+  buzzpet: {
+    name: "BuzzPet",
+    // Laços e bandanas (separada da AZ Pet em 2026-12-20). Pedido pelo WhatsApp por enquanto.
     features: { commerce: "cart", checkout: "whatsapp", productUrl: "slug" },
   },
   distribuidoraInstagram: {

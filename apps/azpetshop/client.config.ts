@@ -2,34 +2,33 @@ import type { ClientConfig } from "@mypet/core/theme";
 import { SITES } from "@mypet/core/features";
 import { RETAIL } from "@/lib/empresa";
 
-// Identidade AZ Pet: cobalto, amarelo fita métrica e branco (proposta de 2026-12-15).
-// Os nomes das chaves são do tipo Palette do core e ficam; só os valores mudam.
-// `pink` vira cobalto porque os componentes do core usam `pink` no botão principal.
-// `orange` vira o amarelo fita métrica: nunca põe texto branco sobre ele.
+// Identidade visual AZ Pet Shop — direção "vibrante e ousada", aprovada em 2026-09-13.
+// Nota: o campo `cyan` do tipo Palette é reaproveitado aqui como acento roxo
+// (nenhum componente do core lê `cyan`, então essa realocação não afeta outros apps).
 export const clientConfig: ClientConfig = {
   name: "AZ Pet Shop",
-  tagline: "Laços e bandanas",
+  tagline: "Loja online",
   domain: "www.azpetshop.com.br",
   catalogChannel: "azpetshop",
   palette: {
-    pink: "#2243D6",
-    pinkDark: "#142C9E",
-    pinkLight: "#EEF1FF",
-    cyan: "#2243D6",
-    cyanDark: "#142C9E",
-    cyanLight: "#EEF1FF",
-    navy: "#10131C",
-    navyDark: "#0A0D14",
-    navyLight: "#EEF1FF",
-    orange: "#FFD23F",
+    pink: "#FF3D7F",
+    pinkDark: "#D91F63",
+    pinkLight: "#FFE3EE",
+    cyan: "#6C2BD9",
+    cyanDark: "#54209E",
+    cyanLight: "#EFE4FB",
+    navy: "#241233",
+    navyDark: "#170821",
+    navyLight: "#F1E9F7",
+    orange: "#FF6B35",
     green: "#1E9F5C",
     white: "#FFFFFF",
-    gray50: "#FFFFFF",
-    gray100: "#F3F4F8",
-    gray200: "#E1E4EF",
-    gray400: "#9AA0B4",
-    gray600: "#555C70",
-    gray800: "#10131C",
+    gray50: "#FFF6E9",
+    gray100: "#FCEBD2",
+    gray200: "#EAD9BE",
+    gray400: "#B7A489",
+    gray600: "#5B4A63",
+    gray800: "#241233",
   },
   logo: { emoji: "🐾" },
   features: SITES.azpetshop.features,

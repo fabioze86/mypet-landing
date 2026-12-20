@@ -1,0 +1,60 @@
+import { Suspense } from "react";
+import { CatalogSection } from "@mypet/core/components/catalog-section";
+import { clientConfig } from "@/client.config";
+import { Cabecalho } from "@/app/_componentes/cabecalho";
+import { FormBusca } from "./form-busca";
+
+const { palette: PALETTE } = clientConfig;
+
+export const metadata = { title: `Buscar produtos — ${clientConfig.name}`, robots: { index: false, follow: true } };
+
+async function Resultados({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; page?: string }>;
+}) {
+  const sp = await searchParams;
+  const rawQ = Array.isArray(sp.q) ? sp.q[0] : sp.q;
+  const q = (rawQ ?? "").trim();
+  return (
+    <section style={{ maxWidth: 1200, margin: "0 auto", padding: "16px 24px 80px" }}>
+      <h1
+        style={{
+          fontFamily: "var(--font-baloo)",
+          fontSize: 26,
+          fontWeight: 800,
+          color: PALETTE.navy,
+          marginBottom: 18,
+        }}
+      >
+        {q ? `Resultados para "${q}"` : "Buscar produtos"}
+      </h1>
+      <FormBusca q={q} />
+      {q ? (
+        <CatalogSection
+          q={q}
+          page={sp.page}
+          channel={clientConfig.catalogChannel}
+          palette={clientConfig.palette}
+        />
+      ) : (
+        <p style={{ color: PALETTE.gray600 }}>Digite o que procura no campo de busca.</p>
+      )}
+    </section>
+  );
+}
+
+export default async function BuscaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; page?: string }>;
+}) {
+  return (
+    <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
+      <Cabecalho />
+      <Suspense fallback={<p style={{ padding: 24, color: PALETTE.gray600 }}>Buscando…</p>}>
+        <Resultados searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}

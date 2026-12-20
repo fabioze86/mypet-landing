@@ -1,11 +1,11 @@
 import Link from "next/link";
+import { ProductCard } from "@mypet/core/components/product-card";
 import { PAGE_SIZE, parsePage, totalPages } from "@mypet/core/catalog-utils";
 import { clientConfig } from "@/client.config";
 import { aplicaFaceta, caminho, filhos, noPorSlug, produtosDoNo } from "@/lib/arvore";
 import { getSlugsVisiveis, getProdutosLoja } from "@/lib/arvore-server";
 import { textoCategoria } from "@/lib/textos-categorias";
 import { Breadcrumb } from "../../breadcrumb";
-import { CardProduto } from "../../_componentes/card-produto";
 import { faqPageJsonLd, jsonLdScript } from "@mypet/core/seo";
 
 const { palette: PALETTE } = clientConfig;
@@ -89,14 +89,11 @@ export async function ListagemArvore({ slug, tipo, page: pageRaw }: { slug: stri
           <Link href="/" className="cat-btn" style={{ display: "inline-block", marginTop: 16 }}>Ver a loja</Link>
         </div>
       ) : (
-        // Colunas fixas: o card tem o mesmo tamanho com 2 ou 40 produtos (auto-fit esticava os poucos até a largura toda).
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5">
+        <div className="products-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 22 }}>
           {itens.map((p) => (
-            <li key={p.id}>
-              <CardProduto produto={p} />
-            </li>
+            <ProductCard key={p.id} product={p} />
           ))}
-        </ul>
+        </div>
       )}
 
       {paginas > 1 && (

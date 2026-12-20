@@ -1,29 +1,38 @@
 import type { Metadata, Viewport } from "next";
-import { Hanken_Grotesk } from "next/font/google";
+import { Nunito, Nunito_Sans, Baloo_2 } from "next/font/google";
 import { ClientConfigProvider } from "@mypet/core/theme";
 import { CartProvider } from "@mypet/core/components/cart-provider";
 import { organizationJsonLd, jsonLdScript } from "@mypet/core/seo";
 import { clientConfig } from "@/client.config";
 import { EMPRESA, cepFormatado, ruaEmLinha } from "@/lib/empresa";
-import { SCRIPT_PUBLICO } from "@/lib/publico";
 import { GoogleAnalytics } from "./google-analytics";
 import { SiteFooter } from "./site-footer";
 import "./globals.css";
 
-// Uma família só para títulos e texto, como a Braze faz com a Aribau Grotesk (paga).
-// Hanken Grotesk é a gratuita parecida; para trocar pela Aribau, mude só esta linha
-// (next/font/local com os .woff2 licenciados) mantendo a variável --font-marca.
-const marca = Hanken_Grotesk({
-  variable: "--font-marca",
-  subsets: ["latin", "latin-ext"],
-  style: ["normal", "italic"],
+const nunito = Nunito({
+  variable: "--font-nunito",
+  subsets: ["latin"],
+  weight: ["400", "600", "700", "800", "900"],
+});
+
+const nunitoSans = Nunito_Sans({
+  variable: "--font-nunito-sans",
+  subsets: ["latin"],
+  weight: ["400", "600", "700"],
+});
+
+// Fonte de destaque da identidade visual da home (títulos e chamadas).
+const baloo = Baloo_2({
+  variable: "--font-baloo",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL(`https://${clientConfig.domain}`),
   title: `${clientConfig.name} — ${clientConfig.tagline}`,
   description:
-    "Laços e bandanas para banho e tosa e para o seu pet, direto da fábrica. Também tapete higiênico, areia e camas, com entrega para todo o Brasil.",
+    "Loja online de produtos para cães, gatos e outros pets. Pix ou cartão parcelado, entrega para todo o Brasil.",
 };
 
 export const viewport: Viewport = {
@@ -36,12 +45,8 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      suppressHydrationWarning
-      className={`${marca.variable} h-full antialiased`}
+      className={`${nunito.variable} ${nunitoSans.variable} ${baloo.variable} h-full antialiased`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: SCRIPT_PUBLICO }} />
-      </head>
       <body className="min-h-full flex flex-col">
         <script
           type="application/ld+json"

@@ -35,11 +35,11 @@ const DENTRO: [string, number, number, number, number][] = [
   ["xa", -28, 55, 0.5, 15], ["tq", 18, 70, 0.5, -10], ["li", -5, -55, 0.45, 35], ["bo", 30, -50, 0.45, -15],
 ];
 
-/** Pote de vidro cheio de laços, com rótulo AZ. */
+/** Pote de vidro cheio de laços, com rótulo da marca. */
 export function IlustracaoPote({ className = "" }: { className?: string }) {
   const k = usePrefixo();
   return (
-    <svg viewBox="0 0 300 300" className={className} role="img" aria-label="Pote de laços AZ Pet">
+    <svg viewBox="0 0 300 300" className={className} role="img" aria-label="Pote de laços BuzzPet">
       <Padroes k={k} />
       <rect width="300" height="300" rx="22" fill="#ff8fa3" />
       <Laco k={k} p="tq" x={60} y={250} s={0.7} r={-20} />
@@ -52,7 +52,7 @@ export function IlustracaoPote({ className = "" }: { className?: string }) {
         <rect x="-56" y="-84" width="112" height="22" rx="6" fill="#fff" opacity=".85" />
         <circle cx="0" cy="36" r="26" fill="#fff" />
         <circle cx="0" cy="36" r="21" fill="none" stroke="#2243d6" strokeWidth="1.4" strokeDasharray="3 2.4" />
-        <text x="0" y="43" textAnchor="middle" fontFamily="var(--font-marca), sans-serif" fontWeight="900" fontSize="18" fill="#2243d6">AZ</text>
+        <text x="0" y="43" textAnchor="middle" fontFamily="var(--font-marca), sans-serif" fontWeight="900" fontSize="13" letterSpacing="-0.5" fill="#2243d6">buzz</text>
       </g>
     </svg>
   );
