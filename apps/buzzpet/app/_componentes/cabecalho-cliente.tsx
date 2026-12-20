@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCart } from "@mypet/core/components/cart-provider";
 import type { ItemMenu } from "@/lib/menu";
 
-const icone = "h-[26px] w-[26px] fill-none stroke-linha stroke-[1.8]";
+const icone = "h-[26px] w-[26px] fill-none stroke-carvao stroke-[1.8]";
 
 export function BuscaCabecalho() {
   const [aberta, setAberta] = useState(false);
@@ -36,7 +36,7 @@ export function CarrinhoCabecalho() {
       <span className="max-md:sr-only" aria-hidden="true">Carrinho</span>
       <svg viewBox="0 0 24 24" className={icone} aria-hidden="true"><path d="M5 8h14l-1 13H6z" /><path d="M9 8V6a3 3 0 016 0v2" /></svg>
       {totalItems > 0 && (
-        <span aria-hidden="true" className="absolute -right-2 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-cobalto text-xs font-bold text-white">
+        <span aria-hidden="true" className="absolute -right-2 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-terracota text-xs font-bold text-white">
           {totalItems}
         </span>
       )}
@@ -70,17 +70,17 @@ export function PainelMenu({ item }: { item: ItemMenu }) {
     <li ref={raiz} className="relative shrink-0">
       <button type="button" aria-expanded={aberto} ref={gatilho}
         onClick={() => { setTopo(gatilho.current?.getBoundingClientRect().bottom ?? 0); setAberto((a) => !a); }}
-        className="block border-b-[3px] border-transparent pb-3 pt-4 text-base font-bold text-cobalto-noite hover:border-cobalto">
+        className="block border-b-[3px] border-transparent pb-3 pt-4 text-base font-bold text-carvao hover:border-terracota">
         {item.nome}
       </button>
       {aberto && (
         <ul style={{ "--topo": `${topo}px` } as React.CSSProperties}
           className="fixed inset-x-4 top-(--topo) z-20 md:absolute md:inset-x-auto md:left-1/2 md:top-full md:min-w-56 md:-translate-x-1/2 rounded-xl border border-borda bg-white p-2 shadow-lg">
           {item.href.startsWith("/") && (
-            <li><Link href={item.href} className="block rounded-lg px-3 py-2.5 font-bold text-cobalto hover:bg-nevoa">Ver tudo em {item.nome}</Link></li>
+            <li><Link href={item.href} className="block rounded-lg px-3 py-2.5 font-bold text-terracota hover:bg-areia">Ver tudo em {item.nome}</Link></li>
           )}
           {item.filhos?.map((f) => (
-            <li key={f.slug}><Link href={f.href} className="block rounded-lg px-3 py-2.5 hover:bg-nevoa">{f.nome}</Link></li>
+            <li key={f.slug}><Link href={f.href} className="block rounded-lg px-3 py-2.5 hover:bg-areia">{f.nome}</Link></li>
           ))}
         </ul>
       )}

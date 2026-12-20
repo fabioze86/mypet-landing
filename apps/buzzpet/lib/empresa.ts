@@ -29,7 +29,7 @@ export const DADOS_DE_EXEMPLO = false;
 // Fonte única para rodapé, políticas e JSON-LD.
 export const EMPRESA: Empresa = {
   razaoSocial: "DPZ Commerce Ltda",
-  nomeFantasia: "BuzzPet",
+  nomeFantasia: "Buzzpet",
   cnpj: "67145989000100",
   endereco: {
     logradouro: "Rua Alencar Araripe",

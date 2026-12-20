@@ -1,43 +1,47 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #10131c;
-  /* Apelidos: telas antigas leem var(--font-baloo) e var(--font-nunito). */
-  --font-baloo: var(--font-marca);
-  --font-nunito: var(--font-marca);
-  --font-nunito-sans: var(--font-marca);
+  --background: #f7f4ee;
+  --foreground: #1f1e1c;
+  /* Apelidos: telas antigas leem var(--font-baloo) (títulos) e var(--font-nunito) (texto). */
+  --font-baloo: var(--font-titulo);
+  --font-nunito: var(--font-texto);
+  --font-nunito-sans: var(--font-texto);
 }
 
+/* Identidade BuzzPet: preto carvão, creme, terracota e verde sálvia.
+   Terracota e sálvia da marca (#C8694F, #6E8A7A) só como fundo com texto carvão (4,4:1);
+   texto e botão com branco usam as versões escuras (#A9523A, #4C6656). */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-cobalto: #2243d6;
-  --color-cobalto-noite: #142c9e;
-  --color-nevoa: #eef1ff;
-  --color-fita: #ffd23f;
-  --color-alfinete: #ff5a4e;
-  --color-linha: #10131c;
-  --color-cinza: #555c70;
-  --color-borda: #e1e4ef;
-  --color-pix: #0b7a3e;
-  --font-sans: var(--font-marca);
-  --font-display: var(--font-marca);
+  --color-carvao: #1f1e1c;
+  --color-creme: #f7f4ee;
+  --color-areia: #efe8dc;
+  --color-terracota: #a9523a;
+  --color-terracota-clara: #c8694f;
+  --color-salvia: #6e8a7a;
+  --color-salvia-escura: #4c6656;
+  --color-cinza: #5e5a54;
+  --color-borda: #e4ddd1;
+  --font-sans: var(--font-texto);
+  --font-display: var(--font-titulo);
+  --font-logo: var(--font-logo-marca);
 }
 
 @layer base {
   :focus-visible {
-    outline: 3px solid #ffd23f;
+    outline: 3px solid #c8694f;
     outline-offset: 2px;
-    /* Anel escuro: o amarelo sozinho some sobre branco (~1.4:1). */
-    box-shadow: 0 0 0 5px #10131c;
+    /* Anel escuro: a terracota sozinha não basta sobre fundos médios. */
+    box-shadow: 0 0 0 5px #1f1e1c;
   }
 }
 
 @layer components {
   .font-display {
-    font-weight: 800;
-    letter-spacing: -0.02em;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     line-height: 1.05;
   }
 }
@@ -45,7 +49,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-marca), sans-serif;
+  font-family: var(--font-texto), sans-serif;
 }
 
 html,

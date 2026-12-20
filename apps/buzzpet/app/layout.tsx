@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Hanken_Grotesk } from "next/font/google";
+import { Cinzel, Cormorant_Garamond, Montserrat } from "next/font/google";
 import { ClientConfigProvider } from "@mypet/core/theme";
 import { CartProvider } from "@mypet/core/components/cart-provider";
 import { organizationJsonLd, jsonLdScript } from "@mypet/core/seo";
@@ -10,14 +10,11 @@ import { GoogleAnalytics } from "./google-analytics";
 import { SiteFooter } from "./site-footer";
 import "./globals.css";
 
-// Uma família só para títulos e texto, como a Braze faz com a Aribau Grotesk (paga).
-// Hanken Grotesk é a gratuita parecida; para trocar pela Aribau, mude só esta linha
-// (next/font/local com os .woff2 licenciados) mantendo a variável --font-marca.
-const marca = Hanken_Grotesk({
-  variable: "--font-marca",
-  subsets: ["latin", "latin-ext"],
-  style: ["normal", "italic"],
-});
+// Identidade BuzzPet: Cinzel no logo (B grande e versaletes), Cormorant Garamond nos
+// títulos e Montserrat no texto (a mesma família do "MODA PET EXCLUSIVA").
+const logo = Cinzel({ variable: "--font-logo-marca", subsets: ["latin"], weight: ["500", "600"] });
+const titulo = Cormorant_Garamond({ variable: "--font-titulo", subsets: ["latin", "latin-ext"], weight: ["500", "600", "700"], style: ["normal", "italic"] });
+const texto = Montserrat({ variable: "--font-texto", subsets: ["latin", "latin-ext"], style: ["normal", "italic"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(`https://${clientConfig.domain}`),
@@ -37,7 +34,7 @@ export default function RootLayout({
     <html
       lang="pt-BR"
       suppressHydrationWarning
-      className={`${marca.variable} h-full antialiased`}
+      className={`${logo.variable} ${titulo.variable} ${texto.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_PUBLICO }} />

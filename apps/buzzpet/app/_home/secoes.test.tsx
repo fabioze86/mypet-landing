@@ -40,8 +40,8 @@ describe("Conectar", () => {
 
 describe("BannerCarrossel", () => {
   const slides: Slide[] = [
-    { chave: "a", titulo: "Laços para fechar cada banho", texto: "t", botao: "Ver laços", href: "/categoria/lacos", fundo: "fita", publico: "pet" },
-    { chave: "b", titulo: "A bandana da foto", texto: "t", botao: "Ver bandanas", href: "/categoria/bandanas", fundo: "cobalto", publico: "tutor" },
+    { chave: "a", titulo: "Laços para fechar cada banho", texto: "t", botao: "Ver laços", href: "/categoria/lacos", fundo: "areia", publico: "pet" },
+    { chave: "b", titulo: "A bandana da foto", texto: "t", botao: "Ver bandanas", href: "/categoria/bandanas", fundo: "carvao", publico: "tutor" },
   ];
   it("títulos dos slides são h2 (o h1 da página é fixo); os pontos mudam de slide", () => {
     render(<BannerCarrossel slides={slides} />);

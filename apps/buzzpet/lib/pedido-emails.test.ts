@@ -19,7 +19,7 @@ const pedido: PedidoParaEmail = {
 describe("e-mails de pedido", () => {
   it("equipe recebe número, itens, total, cliente e endereço", () => {
     const { subject, text } = emailPedidoPagoEquipe(pedido);
-    expect(subject).toBe("Pedido 1042 pago — BuzzPet");
+    expect(subject).toBe("Pedido 1042 pago — Buzzpet");
     for (const trecho of ["2x Shampoo", "Maria Souza", "(11) 98888-7777", "Rua A, 10", "20040-002", "Correios PAC"]) {
       expect(text).toContain(trecho);
     }

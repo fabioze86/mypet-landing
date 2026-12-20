@@ -4,15 +4,14 @@
 export type Foto = { src: string; alt: string };
 
 export const LOJA = {
-  marca: "BuzzPet",
-  descritor: "laços e bandanas",
-  /** Logo provisório em texto: as duas partes do nome (a segunda em cobalto). */
-  logoTexto: ["buzz", "pet"] as const,
+  marca: "Buzzpet",
+  descritor: "Moda pet exclusiva",
+  linhaProdutos: "Acessórios exclusivos para pet shops · Bandanas · Laços · Peitorais · Coleiras",
   // Sem "frete grátis": a regra não existe no checkout (teste em loja-config.test.ts).
   avisoTopo: { destaque: "Despacho em até 2 dias úteis", resto: "para todo o Brasil" },
   /** URL completa; vazio = o ícone não aparece. */
   redes: { instagram: "", facebook: "", tiktok: "" },
-  hashtag: "#BuzzPetNoBanho",
+  hashtag: "#BuzzpetNoBanho",
   /**
    * Fotos de cães e salões (arquivos em public/home/, WebP 1200 px).
    * Cada galeria da home usa um trecho desta lista; com menos fotos do que precisa, a galeria some.

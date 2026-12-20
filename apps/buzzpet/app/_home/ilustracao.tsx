@@ -8,11 +8,11 @@ function usePrefixo() {
 function Padroes({ k }: { k: string }) {
   return (
   <defs>
-    <pattern id={`${k}-xa`} width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff" /><path d="M0 0h8v16H0zM0 0h16v8H0z" fill="#2243d6" fillOpacity=".55" /></pattern>
-    <pattern id={`${k}-bo`} width="18" height="18" patternUnits="userSpaceOnUse"><rect width="18" height="18" fill="#ffd23f" /><circle cx="5" cy="5" r="3" fill="#ff5a4e" /><circle cx="14" cy="14" r="3" fill="#ff5a4e" /></pattern>
-    <pattern id={`${k}-li`} width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="14" height="14" fill="#ff8fa3" /><rect width="6" height="14" fill="#fff" /></pattern>
-    <pattern id={`${k}-tq`} width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#19c3c3" /><rect width="10" height="3" fill="#56dada" /></pattern>
-    <pattern id={`${k}-ls`} width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#b79cff" /><rect width="10" height="3" fill="#c9b5ff" /></pattern>
+    <pattern id={`${k}-xa`} width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff" /><path d="M0 0h8v16H0zM0 0h16v8H0z" fill="#A9523A" fillOpacity=".55" /></pattern>
+    <pattern id={`${k}-bo`} width="18" height="18" patternUnits="userSpaceOnUse"><rect width="18" height="18" fill="#6E8A7A" /><circle cx="5" cy="5" r="3" fill="#C8694F" /><circle cx="14" cy="14" r="3" fill="#C8694F" /></pattern>
+    <pattern id={`${k}-li`} width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="14" height="14" fill="#C8694F" /><rect width="6" height="14" fill="#fff" /></pattern>
+    <pattern id={`${k}-tq`} width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#6E8A7A" /><rect width="10" height="3" fill="#8FA79A" /></pattern>
+    <pattern id={`${k}-ls`} width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#D9C7AE" /><rect width="10" height="3" fill="#E8DCC8" /></pattern>
     <linearGradient id={`${k}-vidro`} x1="0" x2="1"><stop offset="0" stopColor="#fff" stopOpacity=".55" /><stop offset=".25" stopColor="#fff" stopOpacity=".12" /><stop offset=".8" stopColor="#fff" stopOpacity=".08" /><stop offset="1" stopColor="#fff" stopOpacity=".4" /></linearGradient>
   </defs>
   );
@@ -39,9 +39,9 @@ const DENTRO: [string, number, number, number, number][] = [
 export function IlustracaoPote({ className = "" }: { className?: string }) {
   const k = usePrefixo();
   return (
-    <svg viewBox="0 0 300 300" className={className} role="img" aria-label="Pote de laços BuzzPet">
+    <svg viewBox="0 0 300 300" className={className} role="img" aria-label="Pote de laços Buzzpet">
       <Padroes k={k} />
-      <rect width="300" height="300" rx="22" fill="#ff8fa3" />
+      <rect width="300" height="300" rx="22" fill="#C8694F" />
       <Laco k={k} p="tq" x={60} y={250} s={0.7} r={-20} />
       <Laco k={k} p="bo" x={240} y={256} s={0.7} r={24} />
       <g transform="translate(150 150) rotate(-6)">
@@ -51,8 +51,8 @@ export function IlustracaoPote({ className = "" }: { className?: string }) {
         <rect x="-62" y="-66" width="124" height="158" rx="20" fill={`url(#${k}-vidro)`} stroke="#fff" strokeOpacity=".8" strokeWidth="2" />
         <rect x="-56" y="-84" width="112" height="22" rx="6" fill="#fff" opacity=".85" />
         <circle cx="0" cy="36" r="26" fill="#fff" />
-        <circle cx="0" cy="36" r="21" fill="none" stroke="#2243d6" strokeWidth="1.4" strokeDasharray="3 2.4" />
-        <text x="0" y="43" textAnchor="middle" fontFamily="var(--font-marca), sans-serif" fontWeight="900" fontSize="13" letterSpacing="-0.5" fill="#2243d6">buzz</text>
+        <circle cx="0" cy="36" r="21" fill="none" stroke="#A9523A" strokeWidth="1.4" strokeDasharray="3 2.4" />
+        <text x="0" y="43" textAnchor="middle" fontFamily="var(--font-logo-marca), Georgia, serif" fontWeight="600" fontSize="11" fill="#1F1E1C">Buzzpet</text>
       </g>
     </svg>
   );

@@ -9,13 +9,13 @@ import { IconesRedes } from "./icones-redes";
 
 export function CabecalhoVisual({ menu, curto = false }: { menu: ItemMenu[]; curto?: boolean }) {
   return (
-    <header className="relative bg-white">
+    <header className="relative bg-creme">
       {!curto && (
-        <div className="bg-cobalto-noite text-sm text-white">
+        <div className="bg-carvao text-sm text-white">
           <div className="mx-auto grid min-h-[46px] max-w-[1240px] grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 px-4 py-1.5 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:px-6">
             <div className="hidden md:block"><IconesRedes /></div>
             <p className="col-span-2 row-start-2 text-center text-[13px] md:col-span-1 md:row-start-1 md:text-sm">
-              <b className="text-fita">{LOJA.avisoTopo.destaque}</b> {LOJA.avisoTopo.resto}
+              <b className="text-salvia">{LOJA.avisoTopo.destaque}</b> {LOJA.avisoTopo.resto}
             </p>
             <div className="justify-self-start md:justify-self-end"><ChavePublico /></div>
           </div>
@@ -23,7 +23,7 @@ export function CabecalhoVisual({ menu, curto = false }: { menu: ItemMenu[]; cur
       )}
       <div className="mx-auto grid max-w-[1240px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-3 md:px-6 md:py-[18px]">
         <div>{!curto && <BuscaCabecalho />}</div>
-        <Link href="/" aria-label={`${LOJA.marca}, página inicial`}><Logo altura={curto ? 40 : 54} /></Link>
+        <Link href="/" aria-label={`${LOJA.marca}, página inicial`}><Logo altura={curto ? 46 : 64} /></Link>
         <div className="justify-self-end"><CarrinhoCabecalho /></div>
       </div>
       {!curto && menu.length > 0 && (
@@ -34,7 +34,7 @@ export function CabecalhoVisual({ menu, curto = false }: { menu: ItemMenu[]; cur
                 <PainelMenu key={m.slug} item={m} />
               ) : (
                 <li key={m.slug} className="shrink-0">
-                  <Link href={m.href} className="block border-b-[3px] border-transparent pb-3 pt-4 text-base font-bold text-cobalto-noite hover:border-cobalto">
+                  <Link href={m.href} className="block border-b-[3px] border-transparent pb-3 pt-4 text-base font-bold text-carvao hover:border-terracota">
                     {m.nome}
                   </Link>
                 </li>

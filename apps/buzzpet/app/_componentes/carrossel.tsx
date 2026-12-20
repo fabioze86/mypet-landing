@@ -11,7 +11,7 @@ function Seta({ direcao, rotulo, ativa, onClick }: { direcao: -1 | 1; rotulo: st
       aria-label={rotulo}
       disabled={!ativa}
       onClick={onClick}
-      className="grid h-11 w-11 place-items-center rounded-full text-cobalto-noite disabled:cursor-default disabled:opacity-30"
+      className="grid h-11 w-11 place-items-center rounded-full text-carvao disabled:cursor-default disabled:opacity-30"
     >
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
         <path d={direcao < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
@@ -74,7 +74,7 @@ export function Carrossel({
     <section aria-labelledby={`${id}-titulo`} className={`mx-auto max-w-[1240px] px-4 py-10 md:px-6 md:py-16 ${className}`}>
       <div className="flex items-center justify-center gap-3 text-center md:gap-10">
         {pagina && <Seta direcao={-1} rotulo={`Voltar ${titulo}`} ativa={setas.voltar} onClick={() => andar(-1)} />}
-        <h2 id={`${id}-titulo`} className="font-display text-[clamp(26px,3.4vw,40px)] text-cobalto-noite">
+        <h2 id={`${id}-titulo`} className="font-display text-[clamp(26px,3.4vw,40px)] text-carvao">
           {titulo}
         </h2>
         {pagina && <Seta direcao={1} rotulo={`Avançar ${titulo}`} ativa={setas.avancar} onClick={() => andar(1)} />}
@@ -83,9 +83,9 @@ export function Carrossel({
         <Link
           href={href}
           aria-label={`Ver tudo: ${titulo}`}
-          className="mx-auto flex min-h-11 w-max items-center text-sm font-bold text-cobalto"
+          className="mx-auto flex min-h-11 w-max items-center text-sm font-bold text-terracota"
         >
-          <span className="border-b-2 border-fita pb-px">Ver tudo</span>
+          <span className="border-b-2 border-salvia pb-px">Ver tudo</span>
         </Link>
       )}
       <div

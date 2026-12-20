@@ -9,8 +9,8 @@ describe("Logo", () => {
     expect(screen.getByRole("img", { name: `${LOJA.marca} ${LOJA.descritor}` })).toBeInTheDocument();
   });
 
-  it("sobre cobalto, a bandana fica amarela", () => {
-    const { container } = render(<Logo sobreCobalto />);
-    expect(container.querySelector("path")?.getAttribute("fill")).toBe("#FFD23F");
+  it("sobre fundo escuro, a tinta vira creme", () => {
+    const { container } = render(<Logo sobreEscuro />);
+    expect(container.querySelector("text")?.getAttribute("fill")).toBe("#F7F4EE");
   });
 });

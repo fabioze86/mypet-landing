@@ -8,7 +8,7 @@ import { BotaoAdicionar, CompraRapida } from "./compra-rapida";
 
 const whatsapp = (texto: string) => `https://wa.me/${RETAIL.consultWhatsApp}?text=${encodeURIComponent(texto)}`;
 const botaoContorno =
-  "grid min-h-11 w-full place-items-center rounded-full border-2 border-cobalto px-3 text-center text-[14px] font-bold leading-tight text-cobalto-noite transition hover:bg-nevoa";
+  "grid min-h-11 w-full place-items-center rounded-full border-2 border-terracota px-3 text-center text-[14px] font-bold leading-tight text-carvao transition hover:bg-areia";
 
 /**
  * Card de produto da loja (home, categoria). Altura igual na grade: nome com 2 linhas fixas
@@ -22,15 +22,15 @@ export function CardProduto({ produto: p }: { produto: CatalogProduct }) {
   const item = { id: p.id, name: p.name, sku: p.sku, brand: p.brand, img: p.img, unitPrice: p.salePrice ?? undefined };
   return (
     <article className="group flex h-full flex-col">
-      <div className="relative aspect-square overflow-hidden rounded-md bg-[#F3F4F8]">
+      <div className="relative aspect-square overflow-hidden rounded-md bg-[#EFE8DC]">
         <Link href={href} tabIndex={-1} aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element -- imagens do Storage do hub, host variável */}
           <img src={p.img} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]" />
         </Link>
         <div className="absolute right-2.5 top-2.5 flex flex-col items-end gap-1">
-          {p.badge && <span className="rounded bg-alfinete px-2 py-0.5 text-[13px] font-bold text-linha">{p.badge.label}</span>}
+          {p.badge && <span className="rounded bg-terracota-clara px-2 py-0.5 text-[13px] font-bold text-carvao">{p.badge.label}</span>}
           {compravel && (
-            <span className="rounded bg-pix px-2 py-0.5 text-[12px] font-bold uppercase text-white">
+            <span className="rounded bg-salvia-escura px-2 py-0.5 text-[12px] font-bold uppercase text-white">
               {Math.round(DESCONTO_PIX * 100)}% off no Pix
             </span>
           )}
@@ -47,13 +47,13 @@ export function CardProduto({ produto: p }: { produto: CatalogProduct }) {
           <p className="text-[15px] font-bold text-cinza">Esgotado</p>
         ) : precos ? (
           <div>
-            <p className="leading-tight text-cobalto-noite">
+            <p className="leading-tight text-carvao">
               {precos.aPartir && <span className="mr-1 text-[13px] font-medium text-cinza">a partir de</span>}
               <span className="text-[22px] font-extrabold">{precos.pix}</span>
               <span className="ml-1 text-[13px] font-medium text-cinza">no Pix</span>
             </p>
             <p className="text-[13px] text-cinza">{precos.cartao}</p>
-            {precos.peca && <p className="so-pet text-[13px] font-medium text-cobalto-noite">{precos.peca}</p>}
+            {precos.peca && <p className="so-pet text-[13px] font-medium text-carvao">{precos.peca}</p>}
           </div>
         ) : (
           <p className="text-[15px] font-bold text-cinza">Preço sob consulta</p>

@@ -17,7 +17,7 @@ import { TextoLoja } from "./_home/texto-loja";
 import { RepetirPedido } from "./repetir-pedido";
 
 export const metadata: Metadata = {
-  title: { absolute: "BuzzPet: laços e bandanas para banho e tosa e para o seu pet" },
+  title: { absolute: "Buzzpet: laços e bandanas para banho e tosa e para o seu pet" },
   description:
     "Laços, bandanas e gravatas para pet shops e banho e tosa, com preço por peça, e a bandana da data para o seu pet. Também tapete higiênico, areia e camas, com entrega para todo o Brasil.",
   alternates: { canonical: canonicalUrl(clientConfig.domain, "/") },
@@ -46,9 +46,9 @@ export default async function Home() {
   const diaADia = itensDoDiaADia(produtos);
   const g = LOJA.galeria;
   return (
-    <div className="bg-white text-linha">
+    <div className="bg-creme text-carvao">
       <Cabecalho />
-      <h1 className="sr-only">BuzzPet: laços e bandanas para banho e tosa e para o seu pet</h1>
+      <h1 className="sr-only">Buzzpet: laços e bandanas para banho e tosa e para o seu pet</h1>
       <Banner data={data} />
       {/* Bloco que a chave de público reordena: no modo tutor, bandanas sobem (classe antes-no-tutor). */}
       <div className="flex flex-col">

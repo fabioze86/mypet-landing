@@ -14,6 +14,6 @@ describe("banner", () => {
     render(<BannerCarrossel slides={slidesFixos(null)} />);
     const pontos = screen.getAllByRole("button", { name: /Destaque/ });
     expect(pontos[0].className).toContain("h-11");
-    expect(pontos[0].className).toContain("before:border-linha");
+    expect(pontos[0].className).toContain("before:border-carvao");
   });
 });
