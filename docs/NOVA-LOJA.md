@@ -7,8 +7,11 @@ catálogo do Hub. Escrito ao criar a Buzzpet (2026-12-23). Cada passo diz onde m
 - Migration nova em `supabase/migrations/` só com
   `alter type public.channel_kind add value if not exists '<canal>';`
   (sozinha no arquivo: o valor novo não pode ser usado na mesma transação).
-- Pedidos (`orders.channel`), assinaturas (`retail_subscriptions.channel`), leads e banners já são do
-  tipo do enum: não há lista de lojas para atualizar.
+- Pedidos (`orders.channel`), assinaturas (`retail_subscriptions.channel`), leads e banners aceitam
+  qualquer valor do enum.
+- A exceção é `enrichment_prompts.channel` (texto, com o valor extra `geral`), cuja trava lista os
+  canais: loja nova precisa de migration recriando `enrichment_prompts_channel_check` com o canal
+  novo.
 - As lojas leem preço com `SUPABASE_SERVICE_ROLE_KEY` (`getCatalogClient`): não precisa
   de política de leitura pública.
 
@@ -20,7 +23,10 @@ catálogo do Hub. Escrito ao criar a Buzzpet (2026-12-23). Cada passo diz onde m
   - `src/modules/channels/types/channel.ts`: `ChannelKind`, `ALL_CHANNEL_KINDS`,
     `CHANNEL_LABELS`, `CHANNEL_COLORS`;
   - `src/modules/products/components/product-detail.tsx`: `CONTENT_CHANNELS`;
-  - `src/modules/lojas/services/az-revalidate.ts`: `REVALIDATE_STORES`.
+  - `src/modules/lojas/services/az-revalidate.ts`: `REVALIDATE_STORES` e o tipo
+    `RevalidateStore["channel"]`, que também ganha o canal novo. A URL pode ser trocada pela env
+    opcional `<LOJA>_REVALIDATE_URL` do Hub (padrão
+    `https://www.<domínio>/api/revalidate-catalog`).
 
 ## 3. Site no core
 - `packages/core/src/features.ts`: `SiteId` e `SITES.<loja>` (`commerce`, `checkout`,
