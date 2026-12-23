@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { requireAdminSession } from "@/lib/auth";
 import { formatPrice } from "@mypet/core/catalog-utils";
 import { formatWhatsapp } from "@mypet/core/br-validation";
-import { CHANNEL_LABELS } from "@mypet/core/channels";
+import { CHANNEL_LABELS, isChannel } from "@mypet/core/channels";
 import { ORDER_STATUSES, ORDERS_SELECT, itemUnitPrice, orderCustomer, orderTotal, type OrderRow } from "@/lib/orders";
 import { RETAIL_STATUS_LABEL, type RetailOrderStatus } from "@mypet/core/retail-order-status";
 import { markOrderShipped, updateOrderStatus } from "./actions";
@@ -34,7 +34,7 @@ async function PedidosContent({
     .select(ORDERS_SELECT)
     .order("created_at", { ascending: false });
 
-  if (channel) query = query.eq("channel", channel);
+  if (isChannel(channel)) query = query.eq("channel", channel);
   if (status) query = query.eq("status", status);
 
   const { data, error } = await query;

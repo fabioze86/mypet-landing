@@ -2,13 +2,14 @@
 
 import { z } from "zod";
 import { updateTag } from "next/cache";
+import { CHANNELS } from "@mypet/core/channels";
 import { requireAdminSession } from "@/lib/auth";
 import { findConflictingCategoryBanner, type ExistingBanner } from "@/lib/banners";
 import { uploadImageToCloudflare } from "@/lib/cloudflare-images";
 
 const BannerSchema = z.object({
   type: z.enum(["principal", "mini", "categoria", "duplo"]),
-  channel: z.enum(["mypetbrasil", "distribuidora"]),
+  channel: z.enum(CHANNELS),
   categoryId: z.string().uuid().nullable(),
   linkUrl: z.string().nullable(),
   title: z.string().nullable(),
