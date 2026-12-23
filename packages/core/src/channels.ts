@@ -1,4 +1,4 @@
-export const ALL_CHANNEL_KINDS = ["mypetbrasil", "distribuidora", "ffa_fabrica", "azpetshop"] as const;
+export const ALL_CHANNEL_KINDS = ["mypetbrasil", "distribuidora", "ffa_fabrica", "azpetshop", "buzzpet"] as const;
 
 export const CHANNELS = ALL_CHANNEL_KINDS;
 
@@ -9,6 +9,7 @@ export const CHANNEL_LABELS: Record<Channel, string> = {
   distribuidora: "Distribuidora",
   ffa_fabrica: "FFA Fábrica",
   azpetshop: "AZ Pet Shop",
+  buzzpet: "Buzzpet",
 };
 
 export function isChannel(value: unknown): value is Channel {

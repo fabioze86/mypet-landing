@@ -3,11 +3,11 @@ import { ALL_CHANNEL_KINDS, CHANNELS, CHANNEL_LABELS, isChannel } from "./channe
 
 describe("CHANNELS", () => {
   it("contém todos os canais de site", () => {
-    expect(CHANNELS).toEqual(["mypetbrasil", "distribuidora", "ffa_fabrica", "azpetshop"]);
+    expect(CHANNELS).toEqual(["mypetbrasil", "distribuidora", "ffa_fabrica", "azpetshop", "buzzpet"]);
   });
 
   it("mantém todos os tipos de canal", () => {
-    expect(ALL_CHANNEL_KINDS).toEqual(["mypetbrasil", "distribuidora", "ffa_fabrica", "azpetshop"]);
+    expect(ALL_CHANNEL_KINDS).toEqual(["mypetbrasil", "distribuidora", "ffa_fabrica", "azpetshop", "buzzpet"]);
   });
 });
 
@@ -17,6 +17,7 @@ describe("isChannel", () => {
     expect(isChannel("distribuidora")).toBe(true);
     expect(isChannel("ffa_fabrica")).toBe(true);
     expect(isChannel("azpetshop")).toBe(true);
+    expect(isChannel("buzzpet")).toBe(true);
   });
 
   it("rejeita valores inválidos", () => {
@@ -33,5 +34,9 @@ describe("CHANNEL_LABELS", () => {
 
   it("expõe o label da AZ Pet Shop", () => {
     expect(CHANNEL_LABELS.azpetshop).toBe("AZ Pet Shop");
+  });
+
+  it("expõe o label da Buzzpet", () => {
+    expect(CHANNEL_LABELS.buzzpet).toBe("Buzzpet");
   });
 });
