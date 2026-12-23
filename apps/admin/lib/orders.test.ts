@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { ORDER_STATUSES, ORDERS_SELECT, allowedManualStatuses, listmonkEnv, itemUnitPrice, orderCustomer, orderTotal, type OrderRow } from "./orders";
+import { ORDER_STATUSES, ORDERS_SELECT, RETAIL_CHANNELS, allowedManualStatuses, listmonkEnv, itemUnitPrice, orderCustomer, orderTotal, type OrderRow } from "./orders";
 
 describe("ORDER_STATUSES", () => {
   it("contém os status esperados, na ordem do fluxo", () => {
@@ -110,5 +110,15 @@ describe("allowedManualStatuses", () => {
     expect(allowedManualStatuses("distribuidora", "pendente")).toEqual(["pendente", "confirmado", "entregue", "cancelado"]);
     expect(allowedManualStatuses("mypetbrasil", "confirmado")).toEqual(["pendente", "confirmado", "entregue", "cancelado"]);
     expect(allowedManualStatuses("distribuidora", "pendente")).not.toContain("pago");
+  });
+});
+
+describe("allowedManualStatuses no varejo da Buzzpet", () => {
+  it("buzzpet segue a regra do varejo (pago só pelo webhook)", () => {
+    expect(allowedManualStatuses("buzzpet", "pago")).toEqual(["pago", "entregue", "cancelado"]);
+  });
+
+  it("RETAIL_CHANNELS lista as lojas com checkout de varejo", () => {
+    expect(RETAIL_CHANNELS).toEqual(["azpetshop", "buzzpet"]);
   });
 });

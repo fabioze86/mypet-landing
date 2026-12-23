@@ -7,13 +7,16 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 const LEGACY_MANUAL_STATUSES: readonly OrderStatus[] = ["pendente", "confirmado", "entregue", "cancelado"];
 
+/** Lojas com checkout de varejo (Asaas): "pago" e "enviado" não são escolhidos à mão. */
+export const RETAIL_CHANNELS: readonly string[] = ["azpetshop", "buzzpet"];
+
 /**
- * Status que o admin pode escolher à mão. No varejo (azpetshop) "pago" vem só do
- * webhook do Asaas e "enviado" só de "Marcar enviado"; sobram o atual, entregue e
- * cancelado. Os demais canais usam apenas os status antigos.
+ * Status que o admin pode escolher à mão. No varejo "pago" vem só do webhook do
+ * Asaas e "enviado" só de "Marcar enviado"; sobram o atual, entregue e cancelado.
+ * Os demais canais usam apenas os status antigos.
  */
 export function allowedManualStatuses(channel: string, current: OrderStatus): OrderStatus[] {
-  const list = channel === "azpetshop" ? [current, "entregue", "cancelado"] : [...LEGACY_MANUAL_STATUSES, current];
+  const list = RETAIL_CHANNELS.includes(channel) ? [current, "entregue", "cancelado"] : [...LEGACY_MANUAL_STATUSES, current];
   return [...new Set<OrderStatus>(list as OrderStatus[])];
 }
 

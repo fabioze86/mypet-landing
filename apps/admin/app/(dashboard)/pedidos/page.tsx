@@ -2,17 +2,17 @@ import { Suspense } from "react";
 import { requireAdminSession } from "@/lib/auth";
 import { formatPrice } from "@mypet/core/catalog-utils";
 import { formatWhatsapp } from "@mypet/core/br-validation";
+import { CHANNEL_LABELS } from "@mypet/core/channels";
 import { ORDER_STATUSES, ORDERS_SELECT, itemUnitPrice, orderCustomer, orderTotal, type OrderRow } from "@/lib/orders";
 import { RETAIL_STATUS_LABEL, type RetailOrderStatus } from "@mypet/core/retail-order-status";
 import { markOrderShipped, updateOrderStatus } from "./actions";
 import { ShippingForm } from "./shipping-form";
 import { OrderStatusSelect } from "./order-status-select";
 
-const CHANNEL_LABEL: Record<string, string> = {
-  mypetbrasil: "My Pet Brasil",
-  distribuidora: "Distribuidora",
-  azpetshop: "AZ Pet Shop",
-};
+const CHANNEL_LABEL: Record<string, string> = CHANNEL_LABELS;
+
+/** Canais que gravam pedido hoje (filtro da lista). */
+const ORDER_CHANNELS = ["mypetbrasil", "distribuidora", "azpetshop", "buzzpet"] as const;
 
 const PAYMENT_STATUS_LABEL: Record<string, string> = {
   ACTIVE: "Aguardando",
@@ -49,9 +49,9 @@ async function PedidosContent({
       <form method="get" className="mb-4 flex gap-3">
         <select name="channel" defaultValue={channel ?? ""} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
           <option value="">Todos os canais</option>
-          <option value="mypetbrasil">My Pet Brasil</option>
-          <option value="distribuidora">Distribuidora</option>
-          <option value="azpetshop">AZ Pet Shop</option>
+          {ORDER_CHANNELS.map((c) => (
+            <option key={c} value={c}>{CHANNEL_LABELS[c]}</option>
+          ))}
         </select>
         <select name="status" defaultValue={status ?? ""} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
           <option value="">Todos os status</option>
