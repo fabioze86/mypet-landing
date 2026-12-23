@@ -10,8 +10,7 @@ export const clientConfig: ClientConfig = {
   name: "Buzzpet",
   tagline: "Moda pet exclusiva",
   domain: "www.buzzpet.com.br",
-  // Canal do catálogo ainda é o da AZ Pet (o enum channel_kind não tem "buzzpet").
-  catalogChannel: "azpetshop",
+  catalogChannel: "buzzpet",
   palette: {
     pink: "#A9523A",
     pinkDark: "#1F1E1C",

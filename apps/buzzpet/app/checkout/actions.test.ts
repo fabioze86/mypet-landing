@@ -37,7 +37,7 @@ describe("cotarFrete", () => {
     quoteCheckout.mockResolvedValue({ ok: true, subtotal: 10, options: [] });
     await cotarFrete({ items: [{ id: ID, qty: 1 }], cep: "01001-000" });
     expect(quoteCheckout.mock.calls[0][1]).toEqual({ items: [{ id: ID, qty: 1 }], cep: "01001000" });
-    expect(quoteCheckout.mock.calls[0][0]).toMatchObject({ channel: "azpetshop", siteUrl: "https://loja.test" });
+    expect(quoteCheckout.mock.calls[0][0]).toMatchObject({ channel: "buzzpet", siteUrl: "https://loja.test" });
   });
 });
 

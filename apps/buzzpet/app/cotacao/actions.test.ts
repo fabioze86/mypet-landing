@@ -12,13 +12,13 @@ beforeEach(() => {
 });
 
 describe("finalizeQuote", () => {
-  it("grava o lead de varejo no canal azpetshop e retorna ok", async () => {
+  it("grava o lead de varejo no canal buzzpet e retorna ok", async () => {
     createRetailLead.mockResolvedValue({ ok: true });
 
     const result = await finalizeQuote({ nome: "Maria", whatsapp: "11988887777" });
 
     expect(createRetailLead).toHaveBeenCalledWith({
-      channel: "azpetshop",
+      channel: "buzzpet",
       nome: "Maria",
       whatsapp: "11988887777",
     });
