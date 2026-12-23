@@ -34,6 +34,11 @@ function abrir() {
 }
 
 describe("MenuMobile", () => {
+  it("some só no desktop, onde a barra de departamentos assume", () => {
+    render(<MenuMobile arvore={ARVORE} />);
+    expect(screen.getByRole("button", { name: "Abrir menu de departamentos" }).parentElement).toHaveClass("desktop:hidden");
+  });
+
   it("ao abrir, o foco vai para dentro da gaveta e a rolagem do body é bloqueada", () => {
     abrir();
     const dialogo = screen.getByRole("dialog");

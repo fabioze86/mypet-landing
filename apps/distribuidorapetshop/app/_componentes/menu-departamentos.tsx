@@ -11,14 +11,16 @@ export function MenuDepartamentos({ arvore }: { arvore: NoLoja[] }) {
   const [fechado, setFechado] = useState<string | null>(null);
   return (
     <nav aria-label="Departamentos" className="hidden border-t border-borda bg-white desktop:block">
-      <ul className="mx-auto flex max-w-6xl items-center gap-8 px-4">
-        <li>
-          <Link href="/busca?oferta=1" className="block py-2.5 text-sm font-semibold text-destaque">Ofertas</Link>
+      {/* O painel se prende à barra (ul relative), não ao item: assim nunca passa da borda da tela.
+          Os itens ocupam a altura toda da barra para o mouse chegar ao painel sem vão. */}
+      <ul className="relative mx-auto flex max-w-6xl items-stretch gap-8 px-4">
+        <li className="flex">
+          <Link href="/busca?oferta=1" className="flex items-center py-2.5 text-sm font-semibold text-destaque">Ofertas</Link>
         </li>
-        {arvore.map((dep, idx) => (
+        {arvore.map((dep) => (
           <li
             key={dep.id}
-            className="group relative"
+            className="group flex"
             onMouseLeave={() => setFechado((f) => (f === dep.id ? null : f))}
             onBlur={(e) => {
               if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFechado((f) => (f === dep.id ? null : f));
@@ -29,14 +31,14 @@ export function MenuDepartamentos({ arvore }: { arvore: NoLoja[] }) {
               e.currentTarget.querySelector<HTMLAnchorElement>(":scope > a")?.focus();
             }}
           >
-            <Link href={urlCategoria(dep.slug)} className="block py-2.5 text-sm text-texto group-hover:text-marca">
+            <Link href={urlCategoria(dep.slug)} className="flex items-center py-2.5 text-sm text-texto group-hover:text-marca">
               {dep.nome}
             </Link>
             {dep.filhos.length > 0 && (
               <div
-                className={`invisible absolute top-full z-50 w-[min(90vw,720px)] rounded-b-lg border-t-2 border-marca bg-white p-5 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 ${fechado === dep.id ? "invisible! opacity-0!" : ""} ${idx > arvore.length / 2 ? "right-0" : "left-0"}`}
+                className={`invisible absolute inset-x-4 top-full z-50 rounded-b-lg border-t-2 border-marca bg-white p-5 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 ${fechado === dep.id ? "invisible! opacity-0!" : ""}`}
               >
-                <div className="grid grid-cols-3 gap-6">
+                <div className="grid grid-cols-4 gap-6">
                   {dep.filhos.map((sub) => (
                     <div key={sub.id}>
                       <Link href={urlCategoria(sub.slug)} className="text-sm font-bold text-marca hover:underline">{sub.nome}</Link>

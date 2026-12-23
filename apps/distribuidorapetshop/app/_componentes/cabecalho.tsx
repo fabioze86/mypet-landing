@@ -44,7 +44,7 @@ export async function Cabecalho() {
             <CestaHeader />
           </div>
         </div>
-        <div className="px-4 pb-3 sem-desktop:hidden">
+        <div className="px-4 pb-3 desktop:hidden">
           <BuscaHeader />
         </div>
         <MenuDepartamentos arvore={arvore} />

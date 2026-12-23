@@ -25,6 +25,15 @@ describe("MenuDepartamentos", () => {
   });
 });
 
+describe("MenuDepartamentos painel", () => {
+  it("abre preso à barra inteira, não ao item: preso ao item ele passava da borda da tela", () => {
+    render(<MenuDepartamentos arvore={ARVORE} />);
+    const barra = screen.getByRole("navigation", { name: "Departamentos" }).querySelector(":scope > ul");
+    const painel = screen.getByRole("link", { name: "Moda e Conforto" }).closest("div.absolute");
+    expect(painel?.closest(".relative")).toBe(barra);
+  });
+});
+
 describe("MenuDepartamentos teclado", () => {
   it("Esc dentro do painel tira o foco do item e fecha o painel", () => {
     render(<MenuDepartamentos arvore={ARVORE} />);

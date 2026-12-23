@@ -67,7 +67,7 @@ export function MenuMobile({ arvore }: { arvore: NoLoja[] }) {
   const aoTeclar = useDialogo({ aberto, fechar, abridor: botaoAbrir, inicial: botaoFechar, raiz: gaveta });
 
   return (
-    <div className="sem-desktop:hidden">
+    <div className="desktop:hidden">
       <Suspense fallback={null}>
         <FecharAoNavegar aoMudar={fechar} />
       </Suspense>
