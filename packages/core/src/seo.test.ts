@@ -74,16 +74,21 @@ describe("productJsonLd offers", () => {
   });
   it("inclui offers InStock quando offers:true, com preço e estoque", () => {
     const r = productJsonLd(
-      { ...base, sku: "REF1", barcode: "7890000000001", salePrice: 94.9, stockQty: 5 },
+      { ...base, sku: "REF1", barcode: "7891000100103", salePrice: 94.9, stockQty: 5 },
       "d.com",
       { offers: true },
     ) as Record<string, any>;
     expect(r.sku).toBe("REF1");
-    expect(r.gtin13).toBe("7890000000001");
+    expect(r.gtin).toBe("7891000100103");
     expect(r.offers.priceCurrency).toBe("BRL");
     expect(r.offers.price).toBe("94.90");
     expect(r.offers.availability).toBe("https://schema.org/InStock");
     expect(r.offers.itemCondition).toBe("https://schema.org/NewCondition");
+  });
+  it("EAN com dígito verificador errado não vai para o JSON-LD (o Google reprova o item)", () => {
+    const r = productJsonLd({ ...base, barcode: "7890000000001" }, "d.com") as Record<string, unknown>;
+    expect(r.gtin).toBeUndefined();
+    expect(r.gtin13).toBeUndefined();
   });
   it("OutOfStock quando estoque 0", () => {
     const r = productJsonLd(

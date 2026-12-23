@@ -1,6 +1,7 @@
 import type { ProductVariant } from "./catalog-utils";
 import type { ClientConfig } from "./theme";
 import { hasSellablePrice } from "./retail";
+import { gtinValido } from "./google-feed";
 
 export type PdpProductForSeo = {
   id: string;
@@ -61,6 +62,12 @@ export function marcaPublicavel(brand: string | null | undefined): string | null
   return MARCAS_GENERICAS.has(chave) ? null : nome;
 }
 
+/** `gtin` (aceita EAN-8, EAN-13 e GTIN-14) só com dígito verificador certo: código inválido reprova o item no Merchant Center. */
+function gtinLd(barcode: string | null | undefined) {
+  const gtin = gtinValido(barcode);
+  return gtin ? { gtin } : {};
+}
+
 function brandLd(brand: string | null) {
   const nome = marcaPublicavel(brand);
   return nome ? { brand: { "@type": "Brand", name: nome } } : {};
@@ -116,7 +123,7 @@ export function productGroupJsonLd(
       "@type": "Product",
       name: v.name,
       ...(v.sku ? { sku: v.sku } : {}),
-      ...(v.barcode ? { gtin13: v.barcode } : {}),
+      ...gtinLd(v.barcode),
       image: absoluteImageUrl(domain, v.img),
       url: `${productUrl}?variante=${v.id}`,
       ...(opts?.offers ? variantOffer(v, `${productUrl}?variante=${v.id}`, opts.returnPolicy) : {}),
@@ -140,7 +147,7 @@ export function productJsonLd(
     "@type": "Product",
     name: product.name,
     sku: product.sku || product.id,
-    ...(product.barcode ? { gtin13: product.barcode } : {}),
+    ...gtinLd(product.barcode),
     ...brandLd(product.brand),
     ...(product.description ? { description: product.description } : {}),
     image: absoluteImageUrl(domain, product.img),

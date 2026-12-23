@@ -57,6 +57,7 @@
     "./retail-order-status": "./src/retail-order-status.ts",
     "./retail-orders-server": "./src/retail-orders-server.ts",
     "./retail-webhook-server": "./src/retail-webhook-server.ts",
+    "./google-feed": "./src/google-feed.ts",
     "./seo": "./src/seo.ts",
     "./shipping-package": "./src/shipping-package.ts",
     "./supabase": "./src/supabase.ts",
