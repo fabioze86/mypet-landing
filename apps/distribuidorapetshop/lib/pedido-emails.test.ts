@@ -49,7 +49,7 @@ describe("pedidoParaEmail", () => {
   const order: RetailOrderView = {
     id: "o1", number: 1042, status: "pago", createdAt: "2026-11-01T12:00:00Z",
     customerName: "Maria Souza", customerEmail: "maria@exemplo.com", customerWhatsapp: "5511988887777",
-    subtotal: 50, shippingPrice: 20, total: 70,
+    subtotal: 50, discount: 0, shippingPrice: 20, total: 70,
     items: [{ name: "Shampoo", qty: 2, unitPrice: 25 }],
     shipping: { cep: "20040002", logradouro: "Rua A", numero: "10", complemento: null, bairro: "Centro", cidade: "Rio", uf: "RJ", serviceName: "Correios PAC", deliveryDays: 7, trackingCode: null },
     paymentUrl: null,
