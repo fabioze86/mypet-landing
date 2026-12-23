@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Monorepo: o lint roda da raiz, então o build de cada app também fica de fora.
+    "**/.next/**",
+    "**/out/**",
+    "**/next-env.d.ts",
   ]),
 ]);
 

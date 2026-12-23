@@ -1,6 +1,6 @@
 # Zemann — site da agência de crescimento para e-commerce
 
-App Next.js (porta 4106). Amazon é o carro-chefe; os outros 7 serviços vêm do catálogo `lib/services.ts`
+App Next.js (porta 4109). Amazon é o carro-chefe; os outros 7 serviços vêm do catálogo `lib/services.ts`
 (uma página por serviço, modelo único em `app/_components/service-page.tsx`).
 Specs: `docs/superpowers/specs/2026-10-17-zemann-site-amazon-design.md` e
 `docs/superpowers/specs/2026-10-25-zemann-agencia-servicos-design.md`.

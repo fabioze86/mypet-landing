@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 4106",
+    "dev": "next dev -p 4109",
     "build": "next build",
-    "start": "next start -p 4106",
+    "start": "next start -p 4109",
     "test": "vitest run"
   },
   "dependencies": {
