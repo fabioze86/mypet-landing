@@ -9,6 +9,11 @@ describe("estimateCostUsd", () => {
     expect(estimateCostUsd("gemini-2.5-flash", 1_000_000, 0)).toBeCloseTo(MODEL_PRICES_USD_PER_MILLION["gemini-2.5-flash"].input, 6);
     expect(estimateCostUsd("claude-haiku-4-5", 0, 1_000_000)).toBeCloseTo(MODEL_PRICES_USD_PER_MILLION["claude-haiku-4-5"].output, 6);
   });
+  it("modelos em uso desde jan/2027", () => {
+    expect(estimateCostUsd("gemini-3.5-flash-lite", 1_000_000, 1_000_000)).toBeCloseTo(2.8, 6);
+    expect(estimateCostUsd("gemini-3.8-flash", 1_000_000, 1_000_000)).toBeCloseTo(9, 6);
+    expect(estimateCostUsd("gpt-6-luna", 1_000_000, 1_000_000)).toBeCloseTo(0.6, 6);
+  });
   it("tokens nulos contam como zero", () => {
     expect(estimateCostUsd("gpt-4o-mini", null, null)).toBe(0);
   });

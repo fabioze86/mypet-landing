@@ -1,10 +1,12 @@
 // Preço em US$ por milhão de tokens (entrada/saída) dos modelos que o agente
-// /agente usa. Os de gemini-2.5-flash e claude-haiku-4-5 foram conferidos nas
-// páginas oficiais em 2026-10-17. O de gpt-4o-mini NÃO foi conferido na página
-// oficial (a OpenAI bloqueou o acesso em 2026-10-17): é o valor do anúncio do
-// modelo. Atualizar à mão quando mudar. O painel mostra o custo sempre como
-// estimativa.
+// /agente usa ou já usou. Gemini 3.x e gpt-6-luna conferidos nas páginas
+// oficiais em 2026-12-25 (o do gemini-3.8-flash é o que vale desde 2027-01-01).
+// O de gpt-4o-mini é o valor do anúncio do modelo. Os aposentados ficam para o
+// histórico. Atualizar à mão quando mudar. O painel mostra sempre estimativa.
 export const MODEL_PRICES_USD_PER_MILLION: Record<string, { input: number; output: number }> = {
+  "gemini-3.5-flash-lite": { input: 0.3, output: 2.5 },
+  "gemini-3.8-flash": { input: 1.5, output: 7.5 },
+  "gpt-6-luna": { input: 0.1, output: 0.5 },
   "gpt-4o-mini": { input: 0.15, output: 0.6 },
   "gemini-2.5-flash": { input: 0.3, output: 2.5 },
   "claude-haiku-4-5": { input: 1, output: 5 },

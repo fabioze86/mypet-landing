@@ -41,9 +41,14 @@ Variáveis de ambiente por app (`.env.local`, não versionado):
   account; use na Vercel) ou `GOOGLE_APPLICATION_CREDENTIALS` (caminho para o
   arquivo, só local), `GOOGLE_VERTEX_PROJECT` (opcional com
   `GOOGLE_VERTEX_CREDENTIALS`: cai no `project_id` do JSON),
-  `GOOGLE_VERTEX_LOCATION`
+  `GOOGLE_VERTEX_LOCATION` (opcional; padrão `global`)
 - `openai`: `OPENAI_API_KEY`
 - `anthropic`: `ANTHROPIC_API_KEY`
+
+Sem `AI_PROVIDER`, vale a cadeia padrão: Gemini no Vertex AI e, se falhar,
+OpenAI. Para isso, configure as credenciais dos dois. Definir `AI_PROVIDER`
+fixa um único provedor e desliga a reserva. Para comparar modelos antes de
+trocar: `pnpm agente:comparar` (`packages/core/src/agent-eval`).
 
 ## 2. Estado atual
 
