@@ -13,6 +13,12 @@ import {
   getCategoryPath,
   topLevelCategories,
   buildSearchOrFilter,
+  productImages,
+  bulletsFrom,
+  attributesFrom,
+  unidadesPorKitFrom,
+  UNIDADES_POR_KIT,
+  mapVariant,
   type RawProductRow,
   type CategoryNode,
 } from "./catalog-utils";
@@ -243,5 +249,61 @@ describe("formatBRL", () => {
     expect(normalize(formatBRL(899))).toBe("R$ 899,00");
     expect(normalize(formatBRL(1234.5))).toBe("R$ 1.234,50");
     expect(formatBRL(89.9)).toBe(formatPrice(89.9));
+  });
+});
+
+describe("productImages", () => {
+  it("principal primeiro, galeria por sort_order", () => {
+    expect(
+      productImages([
+        { url: "g2", type: "gallery_image", sort_order: 2 },
+        { url: "m", type: "main_image", sort_order: 0 },
+        { url: "g1", type: "gallery_image", sort_order: 1 },
+        { url: "x", type: "video", sort_order: 0 },
+      ]),
+    ).toEqual(["m", "g1", "g2"]);
+  });
+  it("sem assets devolve lista vazia", () => {
+    expect(productImages(null)).toEqual([]);
+  });
+});
+
+describe("bulletsFrom", () => {
+  it("ordena, descarta vazios e corta em 5", () => {
+    const rows = [6, 1, 3, 2, 5, 4].map((n) => ({ text: `b${n}`, sort_order: n }));
+    expect(bulletsFrom([...rows, { text: "  ", sort_order: 0 }])).toEqual(["b1", "b2", "b3", "b4", "b5"]);
+  });
+});
+
+describe("attributesFrom e unidadesPorKitFrom", () => {
+  it("lê nome e valor, ignora vazios", () => {
+    expect(
+      attributesFrom([
+        { value: "15", attributes: { name: "Unidades por kit" } },
+        { value: "", attributes: { name: "Cor" } },
+        { value: "Algodão", attributes: [{ name: "Material" }] },
+      ]),
+    ).toEqual([
+      { name: "Unidades por kit", value: "15" },
+      { name: "Material", value: "Algodão" },
+    ]);
+  });
+  it("atributo vence o nome; sem atributo usa o nome; inválido cai no nome", () => {
+    expect(unidadesPorKitFrom([{ name: UNIDADES_POR_KIT, value: "12" }], "Kit - 15 UN")).toBe(12);
+    expect(unidadesPorKitFrom([], "Kit - 15 UN")).toBe(15);
+    expect(unidadesPorKitFrom([{ name: UNIDADES_POR_KIT, value: "abc" }], "Kit - 15 UN")).toBe(15);
+    expect(unidadesPorKitFrom([], "Gravata 28")).toBeNull();
+  });
+});
+
+describe("mapVariant com imagens", () => {
+  it("traz images e mantém img como a primeira", () => {
+    const v = mapVariant({
+      id: "v1", name: "P", reference: "1", barcode: null, variant_axis: null,
+      product_assets: [{ url: "g", type: "gallery_image", sort_order: 1 }, { url: "m", type: "main_image", sort_order: 0 }],
+    });
+    expect(v.images).toEqual(["m", "g"]);
+    expect(v.img).toBe("m");
+    expect(v.unidadesPorKit).toBeNull();
   });
 });

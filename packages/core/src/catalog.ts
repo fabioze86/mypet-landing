@@ -12,6 +12,11 @@ import {
   filterCategoriesWithProducts,
   buildSearchOrFilter,
   channelLinkEmbeds,
+  productImages,
+  bulletsFrom,
+  attributesFrom,
+  unidadesPorKitFrom,
+  type CatalogProduct,
   type CatalogResult,
   type RawProductRow,
   type RawVariantRow,
@@ -20,6 +25,7 @@ import {
   type CategoryNode,
   type RawCategory,
 } from "./catalog-utils";
+import { hasSellablePrice, inStockFromQty } from "./retail";
 
 export const CATALOG_SELECT =
   "id, name, reference, brand, category_id, stock_qty, categories(id, name, slug), product_assets(url, type), product_badges(code, label, kind, priority, starts_at, ends_at), product_channel_prices(channel, sale_price, sale_updated_at)";
@@ -262,7 +268,7 @@ export async function getProductById(id: string, channel: string) {
   const { data, error } = await supabase
     .from("v_produtos_resolvidos")
     .select(
-      "id, name, reference, brand, description, barcode, weight_kg, width_cm, height_cm, length_cm, product_role, parent_product_id, variant_axis, category_id, categories(id, name, slug), product_assets(url, type), product_badges(code, label, kind, priority, starts_at, ends_at), product_channel_prices(channel, sale_price, sale_updated_at), product_channel_links!inner(channel, description, meta_description, keywords, title, slug)"
+      "id, name, reference, brand, description, barcode, weight_kg, width_cm, height_cm, length_cm, product_role, parent_product_id, variant_axis, category_id, categories(id, name, slug), product_assets(url, type, sort_order), product_bullets(text, sort_order), product_attribute_values(value, attributes(name)), product_badges(code, label, kind, priority, starts_at, ends_at), product_channel_prices(channel, sale_price, sale_updated_at), product_channel_links!inner(channel, description, meta_description, keywords, title, slug)"
     )
     .eq("id", id)
     .eq("status", "active")
@@ -282,6 +288,17 @@ export async function getProductById(id: string, channel: string) {
   if (stockRes.error) console.error("[catalog] erro ao buscar estoque:", stockRes.error.message);
   const stockQty = (stockRes.data?.stock_qty as number | null) ?? null;
 
+  const images = productImages(data.product_assets as { url: string; type: string; sort_order?: number | null }[] | null);
+  const attributes = attributesFrom(
+    data.product_attribute_values as unknown as
+      | { value: string | null; attributes: { name: string } | { name: string }[] | null }[]
+      | null,
+  );
+  // Variação sem foto própria herda as do pai (mesma regra do Hub).
+  const variantsComHeranca = variants.map((v) =>
+    v.images && v.images.length > 0 ? v : { ...v, images, img: images[0] ?? v.img },
+  );
+
   const channelSalePrice = salePriceFromChannelPrices(data.product_channel_prices);
   const link = Array.isArray(data.product_channel_links)
     ? data.product_channel_links[0]
@@ -299,7 +316,11 @@ export async function getProductById(id: string, channel: string) {
     width_cm: data.width_cm,
     height_cm: data.height_cm,
     length_cm: data.length_cm,
-    img: mainImage(data.product_assets),
+    img: images[0] ?? mainImage(data.product_assets),
+    images: images.length > 0 ? images : [mainImage(data.product_assets)],
+    bullets: bulletsFrom(data.product_bullets as { text: string | null; sort_order: number | null }[] | null),
+    attributes,
+    unidadesPorKit: unidadesPorKitFrom(attributes, data.name),
     badge: pickActiveBadge(data.product_badges),
     salePrice: channelSalePrice,
     priceLabel: formatPrice(channelSalePrice),
@@ -308,7 +329,7 @@ export async function getProductById(id: string, channel: string) {
     categoryId: data.category_id as string | null,
     category: (data.categories as unknown as RawCategory | null) ?? null,
     variantAxis: (data.variant_axis as VariantAxisEntry[] | null) ?? [],
-    variants,
+    variants: variantsComHeranca,
     channelDescription: (link?.description as string | null) ?? null,
     channelMetaDescription: (link?.meta_description as string | null) ?? null,
     channelKeywords: (link?.keywords as string | null) ?? null,
@@ -318,6 +339,25 @@ export async function getProductById(id: string, channel: string) {
   };
 
   return product;
+}
+
+/** "Combina com": mesma categoria, com preço, disponível, sem o próprio produto. */
+export async function getRelatedProducts(
+  categoryId: string | null,
+  channel: string,
+  excludeId: string,
+  limit = 8,
+): Promise<CatalogProduct[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag("catalog");
+  if (!categoryId) return [];
+  const { items } = await queryCatalog({ categoryId, page: 1, channel, photo: "with", pageSize: limit * 3 });
+  return items
+    .filter((p) => p.id !== excludeId && hasSellablePrice(p.salePrice))
+    // Pai com variações não tem estoque próprio: o estoque fica nas variações.
+    .filter((p) => p.hasVariants || inStockFromQty(p.stockQty) !== false)
+    .slice(0, limit);
 }
 
 /** id do produto pelo slug da URL no canal; null se não existir. */
@@ -340,7 +380,7 @@ async function getVariantsByParentId(parentId: string, channel: string): Promise
   const { data, error } = await supabase
     .from("products")
     .select(
-      "id, name, reference, barcode, variant_axis, stock_qty, product_assets(url, type), product_channel_prices(channel, sale_price, sale_updated_at), product_channel_links!inner(channel)"
+      "id, name, reference, barcode, variant_axis, stock_qty, product_assets(url, type, sort_order), product_channel_prices(channel, sale_price, sale_updated_at), product_channel_links!inner(channel)"
     )
     .eq("parent_product_id", parentId)
     .eq("status", "active")

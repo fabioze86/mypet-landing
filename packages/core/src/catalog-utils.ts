@@ -1,3 +1,5 @@
+import { unidadesDoNome } from "./kit-units";
+
 export const PAGE_SIZE = 24;
 export const PLACEHOLDER_IMAGE = "/placeholder-produto.svg";
 
@@ -38,7 +40,7 @@ export type RawProductRow = {
   brand: string | null;
   category_id: string | null;
   categories: RawCategory | null;
-  product_assets: { url: string; type: string }[] | null;
+  product_assets: RawAsset[] | null;
   product_badges: RawBadge[] | null;
   product_channel_prices?: RawChannelPrice[] | null;
   stock_qty?: number | null;
@@ -93,6 +95,9 @@ export type ProductVariant = {
   priceLabel: string | null;
   /** Ausente quando a consulta não trouxe estoque. */
   stockQty?: number | null;
+  /** Fotos da variação (principal + galeria); vazio = herda as do pai (getProductById). */
+  images?: string[];
+  unidadesPorKit?: number | null;
 };
 
 export type RawVariantRow = {
@@ -101,7 +106,7 @@ export type RawVariantRow = {
   reference: string | null;
   barcode: string | null;
   variant_axis: VariantAxisEntry[] | null;
-  product_assets: { url: string; type: string }[] | null;
+  product_assets: RawAsset[] | null;
   product_channel_prices?: RawChannelPrice[] | null;
   stock_qty?: number | null;
 };
@@ -109,12 +114,15 @@ export type RawVariantRow = {
 export function mapVariant(row: RawVariantRow): ProductVariant {
   const axis = (row.variant_axis ?? []).slice().sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
   const salePrice = salePriceFromChannelPrices(row.product_channel_prices);
+  const images = productImages(row.product_assets);
   return {
     id: row.id,
     name: row.name,
     sku: row.reference ?? "",
     barcode: row.barcode,
-    img: mainImage(row.product_assets),
+    img: images[0] ?? mainImage(row.product_assets),
+    images,
+    unidadesPorKit: unidadesDoNome(row.name),
     axis,
     salePrice,
     priceLabel: formatPrice(salePrice),
@@ -174,6 +182,50 @@ export function pickActiveBadge(
 export function mainImage(assets: RawProductRow["product_assets"]): string {
   const main = assets?.find((a) => a.type === "main_image");
   return main?.url ?? PLACEHOLDER_IMAGE;
+}
+
+type RawAsset = { url: string; type: string; sort_order?: number | null };
+
+/** Fotos para galeria: a principal primeiro, depois as de galeria na ordem do Hub. */
+export function productImages(assets: RawAsset[] | null | undefined): string[] {
+  const list = assets ?? [];
+  const main = list.filter((a) => a.type === "main_image");
+  const gallery = list
+    .filter((a) => a.type === "gallery_image")
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+  return [...main, ...gallery].map((a) => a.url);
+}
+
+/** Destaques do produto na ordem do Hub, sem linhas vazias, no máximo 5. */
+export function bulletsFrom(rows: { text: string | null; sort_order: number | null }[] | null | undefined): string[] {
+  return (rows ?? [])
+    .filter((r) => r.text && r.text.trim())
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+    .slice(0, 5)
+    .map((r) => (r.text as string).trim());
+}
+
+export function attributesFrom(
+  rows: { value: string | null; attributes: { name: string } | { name: string }[] | null }[] | null | undefined,
+): { name: string; value: string }[] {
+  const out: { name: string; value: string }[] = [];
+  for (const r of rows ?? []) {
+    const attr = Array.isArray(r.attributes) ? r.attributes[0] : r.attributes;
+    const value = r.value?.trim();
+    if (attr?.name && value) out.push({ name: attr.name, value });
+  }
+  return out;
+}
+
+/** Nome exato do atributo no Hub. */
+export const UNIDADES_POR_KIT = "Unidades por kit";
+
+/** Atributo do Hub vence; sem valor válido, extrai do nome do produto. */
+export function unidadesPorKitFrom(attributes: { name: string; value: string }[], nome: string): number | null {
+  const raw = attributes.find((a) => a.name === UNIDADES_POR_KIT)?.value;
+  const n = raw ? Number(raw) : NaN;
+  if (Number.isInteger(n) && n > 1) return n;
+  return unidadesDoNome(nome);
 }
 
 export function mapProduct(row: RawProductRow, now: Date = new Date()): CatalogProduct {

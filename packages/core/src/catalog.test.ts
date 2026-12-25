@@ -8,6 +8,8 @@ vi.mock("next/cache", () => ({
 const calls: Record<string, unknown> = {};
 let variantRows: unknown[] = [];
 let maybeSingleData: unknown = { stock_qty: 7 };
+let rangeRows: unknown[] | null = null;
+let productRole = "simple";
 
 type QueryBuilder = {
   select: (...args: unknown[]) => QueryBuilder;
@@ -49,7 +51,7 @@ vi.mock("./supabase", () => {
       builder.range = (...args: unknown[]) => {
         calls["range"] = args;
         return Promise.resolve({
-          data: [
+          data: rangeRows ?? [
             {
               id: "p1",
               name: "RAÇÃO X",
@@ -78,12 +80,17 @@ vi.mock("./supabase", () => {
           width_cm: null,
           height_cm: null,
           length_cm: null,
-          product_role: "simple",
+          product_role: productRole,
           parent_product_id: null,
           variant_axis: null,
           category_id: "cat-1",
           categories: { id: "cat-1", name: "Banho & Tosa", slug: "banho-tosa" },
-          product_assets: [{ url: "https://img/1", type: "main_image" }],
+          product_assets: [
+            { url: "https://img/1", type: "main_image", sort_order: 0 },
+            { url: "https://img/g1", type: "gallery_image", sort_order: 1 },
+          ],
+          product_bullets: [{ text: "Tecido macio", sort_order: 1 }],
+          product_attribute_values: [{ value: "15", attributes: { name: "Unidades por kit" } }],
           product_badges: null,
           product_channel_links: [
             { channel: "mypetbrasil", description: "Desc canal", meta_description: "Meta canal", keywords: "k1, k2", title: "Título canal" },
@@ -113,13 +120,15 @@ vi.mock("./supabase", () => {
   };
 });
 
-import { queryCatalog, isProductInChannel, getCategories, getProductById, getChannelCategories, queryCatalogByChannelCategory } from "./catalog";
+import { queryCatalog, isProductInChannel, getCategories, getProductById, getChannelCategories, queryCatalogByChannelCategory, getRelatedProducts } from "./catalog";
 import * as catalog from "./catalog";
 
 beforeEach(() => {
   for (const k of Object.keys(calls)) delete calls[k];
   variantRows = [];
   maybeSingleData = { stock_qty: 7 };
+  rangeRows = null;
+  productRole = "simple";
 });
 
 const selectContains = (needle: string) =>
@@ -238,6 +247,33 @@ describe("getProductById", () => {
     expect(product?.channelTitle).toBe("Título canal");
     expect(product?.stockQty).toBe(7);
   });
+
+  it("traz galeria, destaques, atributos e unidades por kit", async () => {
+    const product = await getProductById("p1", "mypetbrasil");
+    expect(selectContains("product_assets(url, type, sort_order)")).toBe(true);
+    expect(selectContains("product_bullets(text, sort_order)")).toBe(true);
+    expect(selectContains("product_attribute_values(value, attributes(name))")).toBe(true);
+    expect(product?.images).toEqual(["https://img/1", "https://img/g1"]);
+    expect(product?.bullets).toEqual(["Tecido macio"]);
+    expect(product?.attributes).toEqual([{ name: "Unidades por kit", value: "15" }]);
+    expect(product?.unidadesPorKit).toBe(15);
+  });
+
+  it("variação sem foto própria herda as do pai; com foto, mantém a sua", async () => {
+    productRole = "parent";
+    const variant = { reference: "1", barcode: null, variant_axis: null, product_channel_prices: [] };
+    variantRows = [
+      { ...variant, id: "v1", name: "Kit - 10 UN", product_assets: [] },
+      { ...variant, id: "v2", name: "Kit - 20 UN", product_assets: [{ url: "https://img/v2", type: "main_image" }] },
+    ];
+    const product = await getProductById("p1", "mypetbrasil");
+    expect(product?.variants[0]).toMatchObject({
+      img: "https://img/1",
+      images: ["https://img/1", "https://img/g1"],
+      unidadesPorKit: 10,
+    });
+    expect(product?.variants[1]).toMatchObject({ img: "https://img/v2", images: ["https://img/v2"], unidadesPorKit: 20 });
+  });
 });
 
 
@@ -328,5 +364,48 @@ describe("alsoInChannel", () => {
     expect(calls["eq"]).toContainEqual(["channel", "ffa_fabrica"]);
     maybeSingleData = null;
     expect(await isProductInChannel("p2", "ffa_fabrica")).toBe(false);
+  });
+});
+
+describe("getRelatedProducts", () => {
+  const row = (id: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    name: id,
+    reference: id,
+    brand: null,
+    category_id: "cat-1",
+    categories: null,
+    product_assets: [{ url: `https://img/${id}`, type: "main_image" }],
+    product_badges: null,
+    product_channel_prices: [{ channel: "buzzpet", sale_price: 10 }],
+    stock_qty: 5,
+    ...extra,
+  });
+
+  it("sem categoria devolve vazio sem consultar", async () => {
+    expect(await getRelatedProducts(null, "buzzpet", "p1")).toEqual([]);
+    expect(calls["from"]).toBeUndefined();
+  });
+
+  it("filtra pela categoria e exclui o próprio produto, sem preço e esgotado", async () => {
+    rangeRows = [
+      row("p1"),
+      row("p2"),
+      row("sem-preco", { product_channel_prices: [] }),
+      row("esgotado", { stock_qty: 0 }),
+      row("pai", { stock_qty: 0 }),
+    ];
+    variantRows = [{ parent_product_id: "pai", product_channel_prices: [{ sale_price: 8 }] }];
+    const items = await getRelatedProducts("cat-1", "buzzpet", "p1", 8);
+    expect(items.map((i) => i.id)).toEqual(["p2", "pai"]);
+    expect(calls["eq"]).toContainEqual(["category_id", "cat-1"]);
+    expect(selectContains("product_assets!inner")).toBe(true);
+  });
+
+  it("respeita o limite e pede uma página de limite x 3", async () => {
+    rangeRows = [row("p2"), row("p3"), row("p4")];
+    const items = await getRelatedProducts("cat-1", "buzzpet", "p1", 2);
+    expect(items.map((i) => i.id)).toEqual(["p2", "p3"]);
+    expect(calls["range"]).toEqual([0, 5]);
   });
 });
