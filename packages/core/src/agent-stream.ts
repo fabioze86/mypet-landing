@@ -11,7 +11,8 @@ export type StreamOpenResult<T> =
   | { stream: ReadableStream<T>; provider: string; index: number; failures: StreamFailure[] }
   | { stream: null; failures: StreamFailure[] };
 
-const PRELUDE_TYPES = new Set(["start", "start-step"]);
+// Raciocínio não chega ao navegador: falha durante ele ainda permite trocar.
+const PRELUDE_TYPES = new Set(["start", "start-step", "reasoning-start", "reasoning-delta", "reasoning-end"]);
 const ABORTED = "abortado (timeout ou cancelamento)";
 
 export async function openStreamWithFallback<T extends { type: string }>(

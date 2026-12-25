@@ -69,6 +69,17 @@ describe("openStreamWithFallback", () => {
     expect(second).not.toHaveBeenCalled();
   });
 
+  it("falha durante o raciocínio ainda troca de provedor", async () => {
+    const { stream } = await openStreamWithFallback([
+      {
+        provider: "google-vertex",
+        open: () => streamOf([{ type: "start" }, { type: "reasoning-start" }, { type: "error", error: "caiu" }]),
+      },
+      { provider: "openai", open: () => streamOf(ok) },
+    ]);
+    expect(await readAll(stream!)).toEqual(ok);
+  });
+
   it("devolve null quando todos falham", async () => {
     const { stream } = await openStreamWithFallback([
       { provider: "openai", open: () => streamOf([{ type: "error", error: "x" }]) },

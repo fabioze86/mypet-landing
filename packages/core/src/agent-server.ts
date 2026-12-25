@@ -47,8 +47,8 @@ export type AgentConfig = {
 };
 
 const AGENT_TIMEOUT = { totalMs: 45_000, chunkMs: 15_000 };
-const MAX_STEPS = 5;
-const MAX_REPLY_TOKENS = 600;
+export const MAX_STEPS = 5;
+export const MAX_REPLY_TOKENS = 600;
 // Quanto esperar pelo uso de tokens no fim da resposta antes de gravar sem ele.
 const USAGE_WAIT_MS = 2_000;
 const UNAVAILABLE_MESSAGE = "Não foi possível responder agora. Tente novamente em instantes.";
@@ -251,7 +251,10 @@ export function createAgentHandler(config: AgentConfig) {
             // Cliente desconectou: para a chamada ao provedor.
             abortSignal: req.signal,
             // As conversas ficam no Supabase; nada guardado do lado da OpenAI.
-            providerOptions: { openai: { store: false } },
+            providerOptions: {
+              ...candidate.providerOptions,
+              openai: { ...candidate.providerOptions?.openai, store: false },
+            },
             onError: ({ error }) => console.error(`[agent] erro no provedor "${candidate.provider}":`, error),
           });
           results[index] = result;
@@ -287,6 +290,8 @@ export function createAgentHandler(config: AgentConfig) {
         stream: opened.stream,
         tools,
         originalMessages: messages,
+        // Raciocínio do modelo não vai para a tela nem para o histórico.
+        sendReasoning: false,
         generateMessageId: () => crypto.randomUUID(),
         onError: () => UNAVAILABLE_MESSAGE,
         onEnd: async ({ isAborted, finishReason, responseMessage }) => {

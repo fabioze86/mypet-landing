@@ -295,6 +295,38 @@ describe("POST /api/agente", () => {
     expect(signal!.aborted).toBe(true);
   });
 
+  it("repassa as opções de raciocínio do candidato e mantém a OpenAI sem store", async () => {
+    const model = textModel("Oi.");
+    (getAssistantModelChain as Mock).mockReturnValue([
+      { provider: "openai", model, providerOptions: { openai: { forceReasoning: true, reasoningEffort: "none" } } },
+    ]);
+    await (await handler()(makeRequest(validBody))).text();
+    expect(model.doStreamCalls[0].providerOptions).toEqual({
+      openai: { forceReasoning: true, reasoningEffort: "none", store: false },
+    });
+  });
+
+  it("raciocínio do modelo não vai para o navegador", async () => {
+    useModels(
+      new MockLanguageModelV4({
+        doStream: async () => ({
+          stream: simulateReadableStream({
+            chunks: [
+              { type: "reasoning-start" as const, id: "r1" },
+              { type: "reasoning-delta" as const, id: "r1", delta: "pensamento interno" },
+              { type: "reasoning-end" as const, id: "r1" },
+              ...textChunks("Oi."),
+            ],
+          }),
+        }),
+      }),
+    );
+    const body = await (await handler()(makeRequest(validBody))).text();
+    expect(body).toContain("Oi.");
+    expect(body).not.toContain("pensamento interno");
+    expect(body).not.toContain("reasoning");
+  });
+
   it("502 estruturado quando a configuração do provedor é inválida", async () => {
     (getAssistantModelChain as Mock).mockImplementationOnce(() => {
       throw new Error('AI_PROVIDER desconhecido: "x"');
