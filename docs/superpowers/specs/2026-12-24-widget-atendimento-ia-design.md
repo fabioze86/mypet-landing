@@ -1,7 +1,7 @@
 # Widget de atendimento com IA (apps/mypet e mypetbrasil.com)
 
 Data: 2026-12-24
-Status: desenho aprovado; spec em revisão
+Status: aprovada em 2026-12-25
 Base: `2026-10-14-agente-plataforma-design.md` (agente `/agente`, em produção)
 
 ## Contexto
