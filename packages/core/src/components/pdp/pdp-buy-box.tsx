@@ -36,11 +36,21 @@ function useAdicionar(item: Omit<CartItem, "qty">) {
   return { adicionado, adicionar };
 }
 
+/** Botão cheio em navy (compra principal e barra fixa). */
+function useBotaoPrimario() {
+  const { palette } = useClientConfig();
+  return {
+    border: "none", borderRadius: 999, background: palette.navy, color: palette.white,
+    fontFamily: "inherit", fontWeight: 700, cursor: "pointer",
+  } as const;
+}
+
 /** Quantidade + botão principal, com alvos de toque de pelo menos 44 px. */
 function Comprar({ item }: { item: Omit<CartItem, "qty"> }) {
   const { palette } = useClientConfig();
   const { adicionado, adicionar } = useAdicionar(item);
   const [qty, setQty] = useState(1);
+  const primario = useBotaoPrimario();
   const passo = { width: 44, height: 44, border: "none", background: "transparent", cursor: "pointer", fontSize: 20, color: palette.navy } as const;
 
   return (
@@ -56,8 +66,7 @@ function Comprar({ item }: { item: Omit<CartItem, "qty"> }) {
           adicionar(qty);
           setQty(1);
         }}
-        style={{ width: "100%", minHeight: 48, border: "none", borderRadius: 999, background: palette.navy, color: palette.white,
-          fontFamily: "inherit", fontSize: 16, fontWeight: 700, cursor: "pointer" }}
+        style={{ ...primario, width: "100%", minHeight: 48, fontSize: 16 }}
       >
         Adicionar ao carrinho
       </button>
@@ -70,25 +79,30 @@ function Comprar({ item }: { item: Omit<CartItem, "qty"> }) {
 
 /** Botão da barra fixa: adiciona 1 unidade. */
 function ComprarCompacto({ item }: { item: Omit<CartItem, "qty"> }) {
-  const { palette } = useClientConfig();
+  const primario = useBotaoPrimario();
   const { adicionado, adicionar } = useAdicionar(item);
   return (
     <button
       type="button"
       onClick={() => adicionar(1)}
-      style={{ minHeight: 44, padding: "0 22px", border: "none", borderRadius: 999, background: palette.navy, color: palette.white,
-        fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer" }}
+      style={{ ...primario, minHeight: 44, padding: "0 22px", fontSize: 15 }}
     >
       <span aria-live="polite">{adicionado ? "Adicionado ✓" : "Adicionar"}</span>
     </button>
   );
 }
 
+/** Disponíveis primeiro (ordenação estável): o primeiro da lista é a seleção padrão; todos esgotados mantém variants[0]. */
+function disponiveisPrimeiro(variants: ProductVariant[]): ProductVariant[] {
+  const esgotada = (v: ProductVariant) => Number(inStockFromQty(v.stockQty) === false);
+  return [...variants].sort((a, b) => esgotada(a) - esgotada(b));
+}
+
 /** Topo da página de produto: galeria + compra. A variação escolhida troca foto, preço e estoque. */
 export function PdpBuyBox(props: Props) {
   const variants = props.product.variants;
   return (
-    <Suspense fallback={<Conteudo {...props} selected={variants[0] ?? null} onSelect={() => {}} />}>
+    <Suspense fallback={<Conteudo {...props} selected={disponiveisPrimeiro(variants)[0] ?? null} onSelect={() => {}} />}>
       <ComSelecao {...props} />
     </Suspense>
   );
@@ -97,7 +111,7 @@ export function PdpBuyBox(props: Props) {
 function ComSelecao(props: Props) {
   const variants = props.product.variants;
   // useSelectedVariant exige lista não vazia; produto simples passa uma lista com ele mesmo e ignora.
-  const lista: ProductVariant[] = variants.length > 0 ? variants : [{ id: props.product.id, name: props.product.name, sku: props.product.sku, barcode: props.product.barcode, img: props.product.img, axis: [], salePrice: props.product.salePrice, priceLabel: null }];
+  const lista: ProductVariant[] = variants.length > 0 ? disponiveisPrimeiro(variants) : [{ id: props.product.id, name: props.product.name, sku: props.product.sku, barcode: props.product.barcode, img: props.product.img, axis: [], salePrice: props.product.salePrice, priceLabel: null }];
   const { selected, select } = useSelectedVariant(lista);
   return <Conteudo {...props} selected={variants.length > 0 ? selected : null} onSelect={select} />;
 }
@@ -136,7 +150,10 @@ function Conteudo({ product, retail, header, selected, onSelect }: Props & { sel
       <div style={{ display: "grid", gap: 18 }}>
         {header}
         <RatingSummarySlot />
-        <PdpPriceBlock precos={precos} unidades={unidades} />
+        <div style={{ display: "grid", gap: 6 }}>
+          <PdpPriceBlock precos={precos} unidades={unidades} />
+          {sku && <p style={{ margin: 0, fontSize: 13, color: palette.gray600 }}>{`Código: ${sku}`}</p>}
+        </div>
 
         {product.variants.length > 0 && selected && (
           <VariantPriceButtons variants={product.variants} selectedId={selected.id} onSelect={onSelect} retail={retail} />

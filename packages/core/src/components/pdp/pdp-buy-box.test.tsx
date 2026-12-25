@@ -64,6 +64,42 @@ describe("PdpBuyBox", () => {
     expect(screen.getByLabelText("Quantidade")).toHaveTextContent("1");
   });
 
+  const doisDisponiveis: PdpData = { ...produto, variants: [produto.variants[0], { ...produto.variants[1], stockQty: 3 }] };
+  const noCartao = (v: number) => screen.queryByText(norm(`ou ${formatBRL(v)} no cartão`));
+
+  it("sem ?variante=, abre no primeiro tamanho disponível e mantém a ordem dos botões", () => {
+    const [p, g] = produto.variants;
+    renderizar({ ...produto, variants: [{ ...p, stockQty: 0 }, { ...g, stockQty: 3 }] });
+    expect(noCartao(21.9)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Adicionar ao carrinho/ })).toBeInTheDocument();
+    const tamanhos = screen.getByRole("group", { name: "Tamanho" }).querySelectorAll("button");
+    expect([...tamanhos].map((b) => b.getAttribute("aria-label")?.split(",")[0])).toEqual(["P", "G"]);
+    expect(tamanhos[1]).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("escolher outro tamanho troca preço, código e o item que vai ao carrinho", () => {
+    renderizar(doisDisponiveis);
+    expect(noCartao(19.9)).toBeInTheDocument();
+    expect(screen.getByText("Código: 22303")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^G,/ }));
+    expect(noCartao(19.9)).toBeNull();
+    expect(noCartao(21.9)).toBeInTheDocument();
+    expect(screen.getByText(norm(`${formatBRL(1.39)} a unidade no Pix · kit com 15`))).toBeInTheDocument();
+    expect(screen.getByText("Código: 22837")).toBeInTheDocument();
+    expect(screen.queryByText("Código: 22303")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Adicionar ao carrinho/ }));
+    expect(carrinho()).toHaveLength(1);
+    expect(carrinho()[0]).toMatchObject({ id: "vg", sku: "22837", unitPrice: 21.9, qty: 1 });
+  });
+
+  it("produto esgotado: avisa e oferece só o WhatsApp", () => {
+    renderizar({ ...produto, variants: [], salePrice: 19.9, stockQty: 0 });
+    expect(screen.getByText("Esgotado")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Avisar no WhatsApp/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Adicionar ao carrinho/ })).toBeNull();
+    expect(screen.queryByText(/Código:/)).toBeNull();
+  });
+
   it("barra fixa: Adicionar põe 1 unidade no carrinho", () => {
     let callback: (entries: { isIntersecting: boolean }[]) => void = () => {};
     vi.stubGlobal("IntersectionObserver", vi.fn(function (cb: typeof callback) {

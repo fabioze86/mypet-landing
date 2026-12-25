@@ -11,7 +11,7 @@ export function StickyBuyBar({ targetRef, children }: { targetRef: RefObject<HTM
   useEffect(() => {
     const alvo = targetRef.current;
     if (!alvo || typeof IntersectionObserver === "undefined") return;
-    const obs = new IntersectionObserver(([e]) => setVisivel(!e.isIntersecting));
+    const obs = new IntersectionObserver((entries) => setVisivel(!entries[entries.length - 1].isIntersecting));
     obs.observe(alvo);
     return () => obs.disconnect();
   }, [targetRef]);

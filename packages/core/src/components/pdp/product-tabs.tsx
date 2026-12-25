@@ -30,7 +30,9 @@ export function ProductTabs({ description, specs }: { description: string | null
       ),
     });
   }
-  const [aberta, setAberta] = useState(0);
+  const [ativa, setAtiva] = useState(0);
+  // Só a sanfona (celular) recolhe; no desktop a aba ativa continua sempre visível.
+  const [fechada, setFechada] = useState(false);
   if (paineis.length === 0) return null;
 
   return (
@@ -41,6 +43,7 @@ export function ProductTabs({ description, specs }: { description: string | null
           .pdp-tabs-list { display: none !important; }
           .pdp-tabs-toggle { display: flex; width: 100%; min-height: 48px; align-items: center; justify-content: space-between;
             background: none; border: none; border-bottom: 1px solid ${palette.gray200}; font-size: 17px; font-weight: 700; cursor: pointer; padding: 0; color: inherit; }
+          .pdp-tabs-fechado { display: none; }
         }
       `}</style>
       <div className="pdp-tabs-list" role="tablist" style={{ display: "flex", gap: 24, borderBottom: `1px solid ${palette.gray200}` }}>
@@ -50,28 +53,44 @@ export function ProductTabs({ description, specs }: { description: string | null
             type="button"
             role="tab"
             id={`aba-${p.id}`}
-            aria-selected={i === aberta}
+            aria-selected={i === ativa}
             aria-controls={`painel-${p.id}`}
-            onClick={() => setAberta(i)}
+            onClick={() => {
+              setAtiva(i);
+              setFechada(false);
+            }}
             style={{ minHeight: 48, background: "none", border: "none", cursor: "pointer", fontSize: 17, fontWeight: 700,
-              fontFamily: "var(--pdp-font-titulo, inherit)", color: i === aberta ? palette.navy : palette.gray600,
-              borderBottom: `3px solid ${i === aberta ? palette.pink : "transparent"}`, padding: "0 2px" }}
+              fontFamily: "var(--pdp-font-titulo, inherit)", color: i === ativa ? palette.navy : palette.gray600,
+              borderBottom: `3px solid ${i === ativa ? palette.pink : "transparent"}`, padding: "0 2px" }}
           >
             {p.titulo}
           </button>
         ))}
       </div>
-      {paineis.map((p, i) => (
-        <div key={p.id}>
-          <button type="button" className="pdp-tabs-toggle" aria-expanded={i === aberta} onClick={() => setAberta(i === aberta ? -1 : i)}>
-            {p.titulo}
-            <span aria-hidden="true">{i === aberta ? "−" : "+"}</span>
-          </button>
-          <div id={`painel-${p.id}`} role="tabpanel" aria-labelledby={`aba-${p.id}`} hidden={i !== aberta} style={{ padding: "20px 0", fontSize: 15 }}>
-            {p.conteudo}
+      {paineis.map((p, i) => {
+        const aberta = i === ativa && !fechada;
+        return (
+          <div key={p.id}>
+            <button
+              type="button"
+              className="pdp-tabs-toggle"
+              aria-expanded={aberta}
+              aria-controls={`painel-${p.id}`}
+              onClick={() => {
+                setAtiva(i);
+                setFechada(aberta);
+              }}
+            >
+              {p.titulo}
+              <span aria-hidden="true">{aberta ? "−" : "+"}</span>
+            </button>
+            <div id={`painel-${p.id}`} role="tabpanel" aria-labelledby={`aba-${p.id}`} hidden={i !== ativa}
+              className={i === ativa && fechada ? "pdp-tabs-fechado" : undefined} style={{ padding: "20px 0", fontSize: 15 }}>
+              {p.conteudo}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </section>
   );
 }
