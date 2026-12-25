@@ -1,15 +1,13 @@
-import { Suspense } from "react";
-import { getProductById, getProductIdBySlug } from "@mypet/core/catalog";
-import { formatBRL } from "@mypet/core/catalog-utils";
-import { caminho, noDoProduto, precoPorUnidade, type Unidade } from "@/lib/arvore";
-import { Breadcrumb } from "../../breadcrumb";
-import Link from "next/link";
+import { Suspense, type CSSProperties } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
-import { ehUuid } from "@/lib/produto-url";
-import { inStockFromQty } from "@mypet/core/retail";
+import { formatBRL } from "@mypet/core/catalog-utils";
+import { getProductById, getProductIdBySlug, getRelatedProducts } from "@mypet/core/catalog";
 import { checkoutOptions } from "@mypet/core/features";
-import { ProductVariantPanel } from "@mypet/core/components/product-variant-panel";
-import { ehProgramavel } from "@/lib/programada";
+import { PdpBuyBox } from "@mypet/core/components/pdp/pdp-buy-box";
+import { ProductTabs } from "@mypet/core/components/pdp/product-tabs";
+import { RelatedShelf } from "@mypet/core/components/pdp/related-shelf";
+import { ReviewsSlot } from "@mypet/core/components/pdp/rating-slots";
+import { pdpSpecs } from "@mypet/core/components/pdp/specs";
 import {
   canonicalUrl,
   metaDescription,
@@ -18,10 +16,13 @@ import {
   jsonLdScript,
   nomeLegivel,
 } from "@mypet/core/seo";
+import { caminho, noDoProduto } from "@/lib/arvore";
+import { ehUuid } from "@/lib/produto-url";
+import { RETAIL } from "@/lib/empresa";
 import { clientConfig } from "@/client.config";
 import { Cabecalho } from "@/app/_componentes/cabecalho";
-
-const { palette: PALETTE } = clientConfig;
+import { CardProduto } from "@/app/_componentes/card-produto";
+import { Breadcrumb } from "../../breadcrumb";
 
 // Prazo de arrependimento da política de trocas (lib/politicas.ts), publicado no schema.
 const DIAS_PARA_DEVOLUCAO = 7;
@@ -41,11 +42,7 @@ function caminhoDoProduto(product: { id: string; channelSlug: string | null }): 
   return `/produtos/${product.channelSlug || product.id}`;
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const product = await buscarProduto(id);
   if (!product) return { title: `Produto não encontrado — ${clientConfig.name}` };
@@ -66,41 +63,20 @@ export async function generateMetadata({
   };
 }
 
-export default async function ProductPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-
+export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
-      <style>{`
-        body { margin: 0; }
-        h1 { font-family: var(--font-baloo), sans-serif; font-weight: 800 !important; }
-        .back-link {
-          display: inline-flex; align-items: center; gap: 8px; color: ${PALETTE.navy};
-          background: ${PALETTE.white}; border: 2px solid ${PALETTE.navy}; border-radius: 100px;
-          padding: 9px 18px; font-family: var(--font-nunito), sans-serif;
-          font-size: 14px; font-weight: 800; text-decoration: none; margin-bottom: 24px;
-          transition: background 0.15s, color 0.15s;
-        }
-        .back-link:hover { background: ${PALETTE.navy}; color: ${PALETTE.gray50}; }
-        .info-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-        .info-table td { padding: 10px 0; border-bottom: 1px solid ${PALETTE.gray100}; font-size: 14px; }
-        .info-table td.label { color: ${PALETTE.gray600}; font-weight: 600; width: 35%; }
-        .info-table td.value { color: ${PALETTE.navyDark}; font-weight: 700; }
-      `}</style>
+    <div className="min-h-screen bg-creme text-carvao" style={{ "--pdp-font-titulo": "var(--font-titulo)" } as CSSProperties}>
       <Cabecalho />
-      <div style={{ maxWidth: 1000, margin: "0 auto", padding: "24px" }}>
-        <Suspense fallback={<p style={{ color: PALETTE.gray600 }}>Carregando produto…</p>}>
+      <main className="mx-auto max-w-[1200px] px-4 pb-24 pt-6 md:px-6">
+        <Suspense fallback={<p className="text-cinza">Carregando produto…</p>}>
           <ProductDetail params={params} />
         </Suspense>
-      </div>
+      </main>
     </div>
   );
 }
 
-async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
+export async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const encontrado = await buscarProduto(id);
   if (!encontrado) notFound();
@@ -119,7 +95,6 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
         : []),
     { name: product.name, path: caminhoDoProduto(product) },
   ];
-  const voltar = no ? { href: `/categoria/${no.slug}`, label: `← ${no.nome}` } : { href: "/", label: "← Voltar" };
 
   const seoProduct = { ...product, description, slug: product.channelSlug };
   const seoOpts = { offers: true, returnPolicy: { days: DIAS_PARA_DEVOLUCAO } };
@@ -127,126 +102,29 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
     productGroupJsonLd(seoProduct, clientConfig.domain, seoOpts) ??
     productJsonLd(seoProduct, clientConfig.domain, seoOpts);
 
-  // Produto com variações não leva selo no servidor: o painel mostra "Esgotado" por variação selecionada.
-  const inStock = inStockFromQty(product.stockQty) !== false;
+  const relacionados = await getRelatedProducts(product.categoryId, clientConfig.catalogChannel, product.id).catch((err) => {
+    console.error("[buzzpet] relacionados falharam:", (err as Error).message);
+    return [];
+  });
 
   return (
     <>
-      <Link href={voltar.href} className="back-link">{voltar.label}</Link>
-      <Breadcrumb items={breadcrumbItems} />
-      {jsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
-        />
-      )}
+      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />}
 
-      {product.variants.length === 0 && (
-      <div style={{ marginBottom: 16 }}>
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            fontSize: 13,
-            fontWeight: 800,
-            padding: "4px 12px",
-            borderRadius: 100,
-            background: inStock ? PALETTE.green : PALETTE.gray200,
-            color: inStock ? PALETTE.white : PALETTE.gray600,
-          }}
-        >
-          {inStock ? "Em estoque" : "Esgotado"}
-        </span>
-      </div>
-      )}
-
-      <ProductVariantPanel product={product} programavel={ehProgramavel(product)} />
-
-      {no?.unidade && <TamanhoDoPacote nome={product.name} preco={product.salePrice} unidade={no.unidade} />}
-
-      <div style={{ marginTop: 48, display: "flex", flexDirection: "column", gap: 24 }}>
-        {/* Sem descrição, a seção some: "não cadastrada" é texto fraco para cliente e buscador. */}
-        {description && (
+      <PdpBuyBox
+        product={product}
+        retail={RETAIL}
+        header={
           <div>
-            <h2 style={{ fontSize: 18, fontWeight: 800, color: PALETTE.navy, marginBottom: 10 }}>
-              Descrição do Produto
-            </h2>
-            <div
-              style={{ fontSize: 15, color: PALETTE.gray600, lineHeight: 1.6, whiteSpace: "pre-line" }}
-            >
-              {description}
-            </div>
+            <Breadcrumb items={breadcrumbItems} />
+            <h1 className="mt-2 font-display text-[34px] font-semibold leading-tight md:text-[40px]">{product.name}</h1>
           </div>
-        )}
+        }
+      />
 
-        {(product.weight_kg || product.width_cm || product.height_cm || product.length_cm) && (
-          <div>
-            <h2 style={{ fontSize: 18, fontWeight: 800, color: PALETTE.navy, marginBottom: 8 }}>
-              Especificações Físicas
-            </h2>
-            <table className="info-table">
-              <tbody>
-                {product.weight_kg && (
-                  <tr>
-                    <td className="label">Peso</td>
-                    <td className="value">{product.weight_kg} kg</td>
-                  </tr>
-                )}
-                {product.width_cm && (
-                  <tr>
-                    <td className="label">Largura</td>
-                    <td className="value">{product.width_cm} cm</td>
-                  </tr>
-                )}
-                {product.height_cm && (
-                  <tr>
-                    <td className="label">Altura</td>
-                    <td className="value">{product.height_cm} cm</td>
-                  </tr>
-                )}
-                {product.length_cm && (
-                  <tr>
-                    <td className="label">Comprimento</td>
-                    <td className="value">{product.length_cm} cm</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <ProductTabs description={description} specs={pdpSpecs(product)} />
+      <ReviewsSlot />
+      <RelatedShelf title="Combina com" items={relacionados} getKey={(p) => p.id} renderItem={(p) => <CardProduto produto={p} />} />
     </>
-  );
-}
-
-/** Tapete, fralda e areia: o tutor compara o preço por tapete ou por kg. */
-function TamanhoDoPacote({ nome, preco, unidade }: { nome: string; preco: number | null; unidade: Unidade }) {
-  const calc = precoPorUnidade(nome, preco, unidade);
-  if (!calc) return null;
-  const tamanho = unidade === "kg"
-    ? `${calc.tamanho.toLocaleString("pt-BR")} kg`
-    : `${calc.tamanho} unidades`;
-  return (
-    <div
-      style={{
-        marginTop: 16,
-        display: "flex",
-        flexWrap: "wrap",
-        gap: 10,
-        alignItems: "center",
-        background: PALETTE.white,
-        border: `2px dashed ${PALETTE.gray200}`,
-        borderRadius: 14,
-        padding: "12px 16px",
-        fontSize: 15,
-      }}
-    >
-      <span style={{ color: PALETTE.gray600, fontWeight: 600 }}>Pacote com <b style={{ color: PALETTE.navy }}>{tamanho}</b></span>
-      <span aria-hidden="true" style={{ color: PALETTE.gray400 }}>·</span>
-      <span style={{ color: PALETTE.navy, fontWeight: 800 }}>
-        {formatBRL(calc.valor)} {calc.rotulo}
-      </span>
-    </div>
   );
 }

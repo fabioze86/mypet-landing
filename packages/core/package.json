@@ -67,6 +67,7 @@
     "./supabase-server": "./src/supabase-server.ts",
     "./theme": "./src/theme.tsx",
     "./whatsapp": "./src/whatsapp.ts",
+    "./components/pdp/specs": "./src/components/pdp/specs.ts",
     "./components/*": "./src/components/*.tsx",
     "./test-utils/*": "./src/test-utils/*.ts"
   },
