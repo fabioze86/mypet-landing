@@ -267,6 +267,10 @@ describe("getProductById", () => {
       { ...variant, id: "v2", name: "Kit - 20 UN", product_assets: [{ url: "https://img/v2", type: "main_image" }] },
     ];
     const product = await getProductById("p1", "mypetbrasil");
+    const variantsSelect = (calls["select"] as unknown[][])
+      .map((args) => String(args[0]))
+      .find((select) => select.includes("variant_axis, stock_qty"));
+    expect(variantsSelect).toContain("product_attribute_values(value, attributes(name))");
     expect(product?.variants[0]).toMatchObject({
       img: "https://img/1",
       images: ["https://img/1", "https://img/g1"],

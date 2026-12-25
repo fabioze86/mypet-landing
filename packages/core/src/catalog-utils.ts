@@ -109,6 +109,7 @@ export type RawVariantRow = {
   product_assets: RawAsset[] | null;
   product_channel_prices?: RawChannelPrice[] | null;
   stock_qty?: number | null;
+  product_attribute_values?: { value: string | null; attributes: { name: string } | { name: string }[] | null }[] | null;
 };
 
 export function mapVariant(row: RawVariantRow): ProductVariant {
@@ -122,7 +123,7 @@ export function mapVariant(row: RawVariantRow): ProductVariant {
     barcode: row.barcode,
     img: images[0] ?? mainImage(row.product_assets),
     images,
-    unidadesPorKit: unidadesDoNome(row.name),
+    unidadesPorKit: unidadesPorKitFrom(attributesFrom(row.product_attribute_values), row.name),
     axis,
     salePrice,
     priceLabel: formatPrice(salePrice),
@@ -224,7 +225,7 @@ export const UNIDADES_POR_KIT = "Unidades por kit";
 export function unidadesPorKitFrom(attributes: { name: string; value: string }[], nome: string): number | null {
   const raw = attributes.find((a) => a.name === UNIDADES_POR_KIT)?.value;
   const n = raw ? Number(raw) : NaN;
-  if (Number.isInteger(n) && n > 1) return n;
+  if (Number.isInteger(n) && n > 0) return n;
   return unidadesDoNome(nome);
 }
 

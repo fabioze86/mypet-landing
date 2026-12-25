@@ -294,6 +294,9 @@ describe("attributesFrom e unidadesPorKitFrom", () => {
     expect(unidadesPorKitFrom([{ name: UNIDADES_POR_KIT, value: "abc" }], "Kit - 15 UN")).toBe(15);
     expect(unidadesPorKitFrom([], "Gravata 28")).toBeNull();
   });
+  it("atributo 1 quer dizer que não é kit e vence o nome", () => {
+    expect(unidadesPorKitFrom([{ name: UNIDADES_POR_KIT, value: "1" }], "Kit - 15 UN")).toBe(1);
+  });
 });
 
 describe("mapVariant com imagens", () => {
@@ -305,5 +308,12 @@ describe("mapVariant com imagens", () => {
     expect(v.images).toEqual(["m", "g"]);
     expect(v.img).toBe("m");
     expect(v.unidadesPorKit).toBeNull();
+  });
+  it("atributo Unidades por kit vence o nome da variação", () => {
+    const v = mapVariant({
+      id: "v1", name: "Laço - 30 UN", reference: "1", barcode: null, variant_axis: null, product_assets: null,
+      product_attribute_values: [{ value: "12", attributes: { name: UNIDADES_POR_KIT } }],
+    });
+    expect(v.unidadesPorKit).toBe(12);
   });
 });
