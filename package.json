@@ -21,7 +21,8 @@
     "azpetshop:import-precos": "tsx scripts/azpetshop-import-precos.ts",
     "buyers:backfill-localizacao": "tsx scripts/backfill-buyers-localizacao.ts",
     "central-ajuda:seed": "tsx scripts/seed-central-ajuda.ts",
-    "auditoria:loja": "tsx scripts/auditoria-loja.ts"
+    "auditoria:loja": "tsx scripts/auditoria-loja.ts",
+    "agente:comparar": "tsx packages/core/src/agent-eval/comparar.ts"
   },
   "devDependencies": {
     "concurrently": "^9",
