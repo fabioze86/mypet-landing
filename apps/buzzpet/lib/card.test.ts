@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { formatBRL } from "@mypet/core/catalog-utils";
-import { DESCONTO_PIX, esgotado, precosDoCard } from "./card";
+import { esgotado, precosDoCard } from "./card";
 import { RETAIL } from "./empresa";
 
 describe("precosDoCard", () => {
   it("Pix com 5% de desconto; parcelado no preço cheio", () => {
     // 6x de R$ 30 cabe em R$ 180: parcelas pela regra da loja (até 6x, mínimo R$ 30).
-    expect(DESCONTO_PIX).toBe(0.05);
+    expect(RETAIL.pixDiscount).toBe(0.05);
     expect(RETAIL.installments).toEqual({ max: 6, minInstallment: 30 });
     expect(precosDoCard({ name: "Kit Gravatas", salePrice: 180, hasVariants: undefined })).toEqual({
       pix: formatBRL(171),

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { CatalogProduct } from "@mypet/core/catalog-utils";
 import { productPath } from "@mypet/core/features";
 import { clientConfig } from "@/client.config";
-import { DESCONTO_PIX, esgotado, precosDoCard } from "@/lib/card";
+import { esgotado, precosDoCard } from "@/lib/card";
 import { RETAIL } from "@/lib/empresa";
 import { BotaoAdicionar, CompraRapida } from "./compra-rapida";
 
@@ -31,7 +31,7 @@ export function CardProduto({ produto: p }: { produto: CatalogProduct }) {
           {p.badge && <span className="rounded bg-terracota-clara px-2 py-0.5 text-[13px] font-bold text-carvao">{p.badge.label}</span>}
           {compravel && (
             <span className="rounded bg-salvia-escura px-2 py-0.5 text-[12px] font-bold uppercase text-white">
-              {Math.round(DESCONTO_PIX * 100)}% off no Pix
+              {Math.round((RETAIL.pixDiscount ?? 0) * 100)}% off no Pix
             </span>
           )}
         </div>

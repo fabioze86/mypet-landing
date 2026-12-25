@@ -6,6 +6,8 @@ export type RetailConfig = {
   installments: { max: number; minInstallment: number };
   /** Número (só dígitos, com DDI) para "Consultar preço" / produto esgotado. */
   consultWhatsApp: string;
+  /** Desconto no Pix (0 a 1) mostrado em card e página de produto; o checkout precisa honrar o mesmo. Ausente = sem desconto. */
+  pixDiscount?: number;
   /** Compra programada (assinatura). Ausente = recurso desligado. */
   programada?: ProgramadaConfig;
 };

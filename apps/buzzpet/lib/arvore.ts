@@ -8,6 +8,8 @@
 // Ordem dos nós = ordem do menu. Subcategoria sem produto existe (a página
 // responde), mas não aparece no menu nem no sitemap.
 
+import { unidadesDoNome } from "@mypet/core/kit-units";
+
 export type Fonte = {
   /** Slugs de categorias do hub (a categoria exata, sem descer para as filhas). */
   categorias: string[];
@@ -373,20 +375,14 @@ export function redirecionamentosAntigos(): { de: string; para: string }[] {
 // Quando o nome não deixa claro, não mostramos nada.
 
 export function tamanhoDoPacote(nome: string, unidade: Unidade): number | null {
-  const n = nomeNormalizado(nome).replace(/\d+\s*X\s*\d+/g, " ");
   if (unidade === "kg") {
+    const n = nomeNormalizado(nome).replace(/\d+\s*X\s*\d+/g, " ");
     const m = n.match(/(\d+(?:[.,]\d+)?)\s*KG\b/);
     if (!m) return null;
     const kg = Number(m[1].replace(",", "."));
     return kg > 0 ? kg : null;
   }
-  const m =
-    n.match(/\bC\s*\/\s*(\d+)\b/) ??
-    n.match(/\bCOM\s+(\d+)\b/) ??
-    n.match(/\b(\d+)\s*(?:UNID(?:ADES)?|UNI|UND|UN|FOLHAS|PCS)\b/);
-  if (!m) return null;
-  const qtd = Number(m[1]);
-  return qtd > 1 ? qtd : null;
+  return unidadesDoNome(nome);
 }
 
 export function precoPorUnidade(
