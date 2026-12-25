@@ -26,4 +26,15 @@ describe("StickyBuyBar", () => {
     act(() => callback([{ isIntersecting: true }]));
     expect(screen.queryByText("barra")).toBeNull();
   });
+
+  it("enquanto está na tela, reserva espaço no fim do body para não cobrir o rodapé no celular", () => {
+    const { container } = render(comTema(<Cena />));
+    const css = () => [...container.querySelectorAll("style")].map((s) => s.textContent).join("");
+    const regra = /@media \(max-width: 768px\) \{ body \{ padding-bottom: calc\(72px \+ env\(safe-area-inset-bottom\)\); \} \}/;
+    expect(css()).not.toMatch(regra);
+    act(() => callback([{ isIntersecting: false }]));
+    expect(css()).toMatch(regra);
+    act(() => callback([{ isIntersecting: true }]));
+    expect(css()).not.toMatch(regra);
+  });
 });

@@ -17,7 +17,13 @@ import { StickyBuyBar } from "./sticky-buy-bar";
 import { VariantPriceButtons } from "./variant-price-buttons";
 import type { PdpData } from "./types";
 
-type Props = { product: PdpData; retail: RetailConfig; header: ReactNode };
+type Props = {
+  product: PdpData;
+  retail: RetailConfig;
+  header: ReactNode;
+  /** Conteúdo da loja logo abaixo do preço; não muda com a variação escolhida. */
+  afterPrice?: ReactNode;
+};
 
 /** Adiciona ao carrinho e sinaliza "adicionado" por 1,5 s. */
 function useAdicionar(item: Omit<CartItem, "qty">) {
@@ -116,7 +122,7 @@ function ComSelecao(props: Props) {
   return <Conteudo {...props} selected={variants.length > 0 ? selected : null} onSelect={select} />;
 }
 
-function Conteudo({ product, retail, header, selected, onSelect }: Props & { selected: ProductVariant | null; onSelect: (id: string) => void }) {
+function Conteudo({ product, retail, header, afterPrice, selected, onSelect }: Props & { selected: ProductVariant | null; onSelect: (id: string) => void }) {
   const { palette } = useClientConfig();
   const alvo = useRef<HTMLDivElement>(null);
 
@@ -152,6 +158,7 @@ function Conteudo({ product, retail, header, selected, onSelect }: Props & { sel
         <RatingSummarySlot />
         <div style={{ display: "grid", gap: 6 }}>
           <PdpPriceBlock precos={precos} unidades={unidades} />
+          {afterPrice}
           {sku && <p style={{ margin: 0, fontSize: 13, color: palette.gray600 }}>{`Código: ${sku}`}</p>}
         </div>
 

@@ -24,6 +24,7 @@ export function StickyBuyBar({ targetRef, children }: { targetRef: RefObject<HTM
           justify-content: space-between; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
           background: ${palette.white}; border-top: 1px solid ${palette.gray200}; box-shadow: 0 -4px 16px rgba(0,0,0,.06); }
         @media (min-width: 769px) { .pdp-sticky { display: none; } }
+        @media (max-width: 768px) { body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); } }
       `}</style>
       {children}
     </div>

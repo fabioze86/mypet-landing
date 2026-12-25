@@ -45,6 +45,13 @@ describe("PdpBuyBox", () => {
     expect(screen.getByRole("link", { name: /Pedir pelo WhatsApp/ })).toBeInTheDocument();
   });
 
+  it("mostra o conteúdo de afterPrice logo abaixo do preço, mesmo ao trocar de tamanho", () => {
+    render(comTema(<CartProvider><PdpBuyBox product={doisDisponiveis} retail={RETAIL_TESTE} header={<h1>X</h1>} afterPrice={<p>extra do preço</p>} /></CartProvider>));
+    expect(screen.getByText("extra do preço").previousElementSibling).toHaveTextContent("no cartão");
+    fireEvent.click(screen.getByRole("button", { name: /^G,/ }));
+    expect(screen.getByText("extra do preço")).toBeInTheDocument();
+  });
+
   it("sem preço: só WhatsApp como ação principal", () => {
     const semPreco = { ...produto, variants: [], salePrice: null };
     renderizar(semPreco, "X");

@@ -1,5 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { formatBRL } from "@mypet/core/catalog-utils";
+import { precosVarejo } from "@mypet/core/retail-pricing";
+import { RETAIL } from "@/lib/empresa";
 
 vi.mock("next/navigation", () => ({
   notFound: () => { throw new Error("404"); },
@@ -27,15 +30,28 @@ vi.mock("@mypet/core/catalog", () => ({
   getRelatedProducts: vi.fn(async () => []),
 }));
 
-import { ProductDetail } from "./page";
+import { ProductDetail, Relacionados } from "./page";
+import { getRelatedProducts } from "@mypet/core/catalog";
 import { CartProvider } from "@mypet/core/components/cart-provider";
 import { ClientConfigProvider } from "@mypet/core/theme";
 import { clientConfig } from "@/client.config";
 
-async function renderPagina() {
-  const ui = await ProductDetail({ params: Promise.resolve({ id: "gravata-28-m" }) });
+const comLoja = (ui: React.ReactNode) =>
   render(<ClientConfigProvider config={clientConfig}><CartProvider>{ui}</CartProvider></ClientConfigProvider>);
+
+afterEach(cleanup);
+
+async function renderPagina() {
+  comLoja(await ProductDetail({ params: Promise.resolve({ id: "gravata-28-m" }) }));
 }
+
+const areia = {
+  ...completo, name: "AREIA SANITÁRIA 4KG", channelTitle: null, unidadesPorKit: null, salePrice: 30,
+  category: { id: "c2", name: "Banheiros e areias", slug: "gatos-banheiros-e-areias" }, categoryId: "c2",
+};
+const porKg = /o kg no Pix · pacote de 4 kg/;
+
+const relacionado = (id: string, name: string) => ({ ...completo, id, name, channelSlug: id, hasVariants: false });
 
 describe("página de produto da BuzzPet", () => {
   it("produto completo: título do canal, preço, abas e destaques", async () => {
@@ -56,5 +72,45 @@ describe("página de produto da BuzzPet", () => {
     expect(screen.queryByRole("tab")).toBeNull();
     // Só sobra a lista do breadcrumb.
     expect(screen.getAllByRole("list")).toHaveLength(1);
+  });
+
+  it("areia: mostra o preço do quilo no Pix e o tamanho do pacote", async () => {
+    produto = areia;
+    await renderPagina();
+    // 30 - 5% de Pix = 28,50; dividido por 4 kg = 7,125.
+    const esperado = `${formatBRL(precosVarejo(30, RETAIL, null)!.pix / 4)} o kg no Pix · pacote de 4 kg`;
+    expect(screen.getByText(porKg).textContent?.replace(/\s+/g, " ")).toBe(esperado.replace(/\s+/g, " "));
+  });
+
+  it("categoria por unidade ou areia com variações: sem linha de preço por kg", async () => {
+    produto = completo;
+    await renderPagina();
+    expect(screen.queryByText(porKg)).toBeNull();
+    cleanup();
+    produto = {
+      ...areia,
+      variants: [{ id: "v1", name: "AREIA SANITÁRIA 4KG", sku: "1", barcode: null, img: "m.jpg", axis: [{ eixo: "Peso", valor: "4 kg" }], salePrice: 30, priceLabel: null, stockQty: 2 }],
+    };
+    await renderPagina();
+    expect(screen.queryByText(porKg)).toBeNull();
+  });
+
+  it("relacionados: título e um item por produto", async () => {
+    vi.mocked(getRelatedProducts).mockResolvedValueOnce([relacionado("r1", "Laço A"), relacionado("r2", "Laço B")] as never);
+    comLoja(await Relacionados({ categoryId: "c1", productId: "p1" }));
+    expect(screen.getByRole("heading", { name: "Combina com" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("relacionados com erro: registra no log, a página segue sem a prateleira", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(getRelatedProducts).mockRejectedValueOnce(new Error("fora do ar"));
+    comLoja(await Relacionados({ categoryId: "c1", productId: "p1" }));
+    expect(screen.queryByText("Combina com")).toBeNull();
+    expect(log).toHaveBeenCalledWith("[buzzpet] relacionados falharam:", "fora do ar");
+    produto = completo;
+    await renderPagina();
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+    log.mockRestore();
   });
 });

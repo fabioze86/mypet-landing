@@ -8,6 +8,7 @@ import { ProductTabs } from "@mypet/core/components/pdp/product-tabs";
 import { RelatedShelf } from "@mypet/core/components/pdp/related-shelf";
 import { ReviewsSlot } from "@mypet/core/components/pdp/rating-slots";
 import { pdpSpecs } from "@mypet/core/components/pdp/specs";
+import { precosVarejo } from "@mypet/core/retail-pricing";
 import {
   canonicalUrl,
   metaDescription,
@@ -16,7 +17,7 @@ import {
   jsonLdScript,
   nomeLegivel,
 } from "@mypet/core/seo";
-import { caminho, noDoProduto } from "@/lib/arvore";
+import { caminho, noDoProduto, precoPorUnidade } from "@/lib/arvore";
 import { ehUuid } from "@/lib/produto-url";
 import { RETAIL } from "@/lib/empresa";
 import { clientConfig } from "@/client.config";
@@ -67,7 +68,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   return (
     <div className="min-h-screen bg-creme text-carvao" style={{ "--pdp-font-titulo": "var(--font-titulo)" } as CSSProperties}>
       <Cabecalho />
-      <main className="mx-auto max-w-[1200px] px-4 pb-24 pt-6 md:px-6">
+      <main className="mx-auto max-w-[1200px] px-4 pb-12 pt-6 md:px-6">
         <Suspense fallback={<p className="text-cinza">Carregando produto…</p>}>
           <ProductDetail params={params} />
         </Suspense>
@@ -102,11 +103,6 @@ export async function ProductDetail({ params }: { params: Promise<{ id: string }
     productGroupJsonLd(seoProduct, clientConfig.domain, seoOpts) ??
     productJsonLd(seoProduct, clientConfig.domain, seoOpts);
 
-  const relacionados = await getRelatedProducts(product.categoryId, clientConfig.catalogChannel, product.id).catch((err) => {
-    console.error("[buzzpet] relacionados falharam:", (err as Error).message);
-    return [];
-  });
-
   return (
     <>
       {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />}
@@ -114,6 +110,8 @@ export async function ProductDetail({ params }: { params: Promise<{ id: string }
       <PdpBuyBox
         product={product}
         retail={RETAIL}
+        // Com variações o peso muda por tamanho; a linha só vale para o produto simples.
+        afterPrice={no?.unidade === "kg" && product.variants.length === 0 ? <PrecoPorKg nome={product.name} preco={product.salePrice} /> : null}
         header={
           <div>
             <Breadcrumb items={breadcrumbItems} />
@@ -124,7 +122,29 @@ export async function ProductDetail({ params }: { params: Promise<{ id: string }
 
       <ProductTabs description={description} specs={pdpSpecs(product)} />
       <ReviewsSlot />
-      <RelatedShelf title="Combina com" items={relacionados} getKey={(p) => p.id} renderItem={(p) => <CardProduto produto={p} />} />
+      <Suspense fallback={null}>
+        <Relacionados categoryId={product.categoryId} productId={product.id} />
+      </Suspense>
     </>
   );
+}
+
+/** Areia: o tutor compara o preço do quilo. O tamanho do pacote vem do nome ("4KG"); sem ele, nada aparece. */
+function PrecoPorKg({ nome, preco }: { nome: string; preco: number | null }) {
+  const calc = precoPorUnidade(nome, precosVarejo(preco, RETAIL, null)?.pix ?? null, "kg");
+  if (!calc) return null;
+  return (
+    <p className="m-0 text-[14px] font-semibold">
+      {`${formatBRL(calc.valor)} o kg no Pix · pacote de ${calc.tamanho.toLocaleString("pt-BR")} kg`}
+    </p>
+  );
+}
+
+/** Fora do caminho da caixa de compra: a prateleira chega depois e, se falhar, só não aparece. */
+export async function Relacionados({ categoryId, productId }: { categoryId: Parameters<typeof getRelatedProducts>[0]; productId: string }) {
+  const relacionados = await getRelatedProducts(categoryId, clientConfig.catalogChannel, productId).catch((err) => {
+    console.error("[buzzpet] relacionados falharam:", (err as Error).message);
+    return [];
+  });
+  return <RelatedShelf title="Combina com" items={relacionados} getKey={(p) => p.id} renderItem={(p) => <CardProduto produto={p} />} />;
 }
