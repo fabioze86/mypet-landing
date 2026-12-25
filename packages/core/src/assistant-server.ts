@@ -263,6 +263,7 @@ async function handleAssistantRequest(
         tools,
         stopWhen: stepCountIs(5),
         maxOutputTokens: MAX_REPLY_TOKENS,
+        providerOptions: candidate.providerOptions,
         abortSignal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
       });
       usedProvider = candidate.provider;

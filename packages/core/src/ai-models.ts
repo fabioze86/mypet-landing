@@ -2,9 +2,9 @@ export type AssistantProvider = "google" | "google-vertex" | "openai" | "anthrop
 
 // Modelos que o painel admin pode selecionar manualmente (teto de custo: nada fora desta lista).
 export const SELECTABLE_MODELS: Record<AssistantProvider, string[]> = {
-  openai: ["gpt-4o-mini", "gpt-4o"],
-  google: ["gemini-2.5-flash", "gemini-2.5-pro"],
-  "google-vertex": ["gemini-2.5-flash", "gemini-2.5-pro"],
+  openai: ["gpt-6-luna"],
+  google: ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
+  "google-vertex": ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
   anthropic: ["claude-haiku-4-5", "claude-sonnet-5"],
 };
 

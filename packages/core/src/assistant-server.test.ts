@@ -102,7 +102,7 @@ describe("parseAssistantRequest", () => {
       channel: "mypetbrasil",
       messages: [{ role: "user", content: "oi" }],
       provider: "openai",
-      model: "gpt-4o",
+      model: "gpt-6-luna",
       adminKey: "segredo",
     });
     expect(result).toEqual({
@@ -110,7 +110,7 @@ describe("parseAssistantRequest", () => {
       value: {
         channel: "mypetbrasil",
         messages: [{ role: "user", content: "oi" }],
-        modelOverride: { provider: "openai", model: "gpt-4o" },
+        modelOverride: { provider: "openai", model: "gpt-6-luna" },
         adminKey: "segredo",
       },
     });
@@ -121,7 +121,7 @@ describe("parseAssistantRequest", () => {
       channel: "mypetbrasil",
       messages: [{ role: "user", content: "oi" }],
       provider: "cohere",
-      model: "gpt-4o",
+      model: "gpt-6-luna",
     });
     expect(result).toEqual({ ok: false, message: "Provedor de IA inválido." });
   });
@@ -317,12 +317,12 @@ describe("POST /api/assistant", () => {
         channel: "mypetbrasil",
         messages: [{ role: "user", content: "oi" }],
         provider: "openai",
-        model: "gpt-4o",
+        model: "gpt-6-luna",
         adminKey: "segredo-correto",
       }),
     );
 
-    expect(getAssistantModelChain).toHaveBeenCalledWith({ provider: "openai", model: "gpt-4o" });
+    expect(getAssistantModelChain).toHaveBeenCalledWith({ provider: "openai", model: "gpt-6-luna" });
   });
 
   it("ignora o override quando o adminKey não confere", async () => {
@@ -335,7 +335,7 @@ describe("POST /api/assistant", () => {
         channel: "mypetbrasil",
         messages: [{ role: "user", content: "oi" }],
         provider: "openai",
-        model: "gpt-4o",
+        model: "gpt-6-luna",
         adminKey: "chute-errado",
       }),
     );
@@ -352,7 +352,7 @@ describe("POST /api/assistant", () => {
         channel: "mypetbrasil",
         messages: [{ role: "user", content: "oi" }],
         provider: "openai",
-        model: "gpt-4o",
+        model: "gpt-6-luna",
         adminKey: "qualquer-coisa",
       }),
     );
