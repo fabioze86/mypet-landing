@@ -11,7 +11,11 @@ export function StickyBuyBar({ targetRef, children }: { targetRef: RefObject<HTM
   useEffect(() => {
     const alvo = targetRef.current;
     if (!alvo || typeof IntersectionObserver === "undefined") return;
-    const obs = new IntersectionObserver((entries) => setVisivel(!entries[entries.length - 1].isIntersecting));
+    // Só depois que o alvo passou para CIMA da tela: abaixo da dobra ele também não intersecta.
+    const obs = new IntersectionObserver((entries) => {
+      const e = entries[entries.length - 1];
+      setVisivel(!e.isIntersecting && e.boundingClientRect.top < 0);
+    });
     obs.observe(alvo);
     return () => obs.disconnect();
   }, [targetRef]);

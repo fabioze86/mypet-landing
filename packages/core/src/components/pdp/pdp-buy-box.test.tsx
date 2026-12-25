@@ -108,13 +108,13 @@ describe("PdpBuyBox", () => {
   });
 
   it("barra fixa: Adicionar põe 1 unidade no carrinho", () => {
-    let callback: (entries: { isIntersecting: boolean }[]) => void = () => {};
+    let callback: (entries: { isIntersecting: boolean; boundingClientRect: { top: number } }[]) => void = () => {};
     vi.stubGlobal("IntersectionObserver", vi.fn(function (cb: typeof callback) {
       callback = cb;
       return { observe: vi.fn(), disconnect: vi.fn() };
     }));
     renderizar(produto);
-    act(() => callback([{ isIntersecting: false }]));
+    act(() => callback([{ isIntersecting: false, boundingClientRect: { top: -80 } }]));
     fireEvent.click(screen.getByRole("button", { name: "Adicionar" }));
     expect(carrinho()[0]).toMatchObject({ id: "vp", unitPrice: 19.9, qty: 1 });
   });

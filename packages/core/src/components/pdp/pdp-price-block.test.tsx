@@ -20,7 +20,7 @@ describe("PdpPriceBlock", () => {
 
   it("parcelas quando cabem", () => {
     render(comTema(<PdpPriceBlock precos={{ cheio: 180, pix: 171, descontoPix: 0.05, parcelas: { count: 6, value: 30 }, unidadePix: null }} unidades={null} />));
-    expect(screen.getByText(norm(`ou 6x de ${formatBRL(30)} sem juros no cartão`))).toBeInTheDocument();
+    expect(screen.getByText(norm(`ou ${formatBRL(180)} em até 6x de ${formatBRL(30)} sem juros no cartão`))).toBeInTheDocument();
   });
 
   it("sem preço: sob consulta", () => {

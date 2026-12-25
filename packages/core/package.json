@@ -68,6 +68,7 @@
     "./theme": "./src/theme.tsx",
     "./whatsapp": "./src/whatsapp.ts",
     "./components/pdp/specs": "./src/components/pdp/specs.ts",
+    "./components/pdp/types": "./src/components/pdp/types.ts",
     "./components/*": "./src/components/*.tsx",
     "./test-utils/*": "./src/test-utils/*.ts"
   },

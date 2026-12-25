@@ -30,7 +30,7 @@ vi.mock("@mypet/core/catalog", () => ({
   getRelatedProducts: vi.fn(async () => []),
 }));
 
-import { ProductDetail, Relacionados } from "./page";
+import { ProductDetail, Relacionados } from "./product-detail";
 import { getRelatedProducts } from "@mypet/core/catalog";
 import { CartProvider } from "@mypet/core/components/cart-provider";
 import { ClientConfigProvider } from "@mypet/core/theme";
@@ -64,6 +64,18 @@ describe("página de produto da BuzzPet", () => {
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Descrição", "Especificações"]);
     // Breadcrumb + destaques.
     expect(screen.getAllByRole("list")).toHaveLength(2);
+  });
+
+  it("JSON-LD presente e o preço publicado aparece na página, mesmo com parcelamento", async () => {
+    produto = { ...completo, salePrice: 180 };
+    const { container } = comLoja(await ProductDetail({ params: Promise.resolve({ id: "gravata-28-m" }) }));
+    const script = container.querySelector('script[type="application/ld+json"]');
+    expect(script).not.toBeNull();
+    const preco = Number(JSON.parse(script!.textContent!).offers.price);
+    const visivel = container.cloneNode(true) as HTMLElement;
+    visivel.querySelectorAll("script, style").forEach((n) => n.remove());
+    const norm = (s: string) => s.replace(/\s+/g, " ");
+    expect(norm(visivel.textContent!)).toContain(norm(formatBRL(preco)));
   });
 
   it("produto mínimo: sem destaques e sem abas", async () => {

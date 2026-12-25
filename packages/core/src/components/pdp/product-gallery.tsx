@@ -53,11 +53,12 @@ export function ProductGallery({ images, alt }: { images: string[]; alt: string 
 
       <div
         className="pdp-g-main"
-        onMouseMove={(e) => {
+        onPointerMove={(e) => {
+          if (e.pointerType !== "mouse") return;
           const r = e.currentTarget.getBoundingClientRect();
           setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
         }}
-        onMouseLeave={() => setZoom(null)}
+        onPointerLeave={() => setZoom(null)}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- imagens do Storage do hub, host variável */}
         <img
@@ -67,16 +68,29 @@ export function ProductGallery({ images, alt }: { images: string[]; alt: string 
         />
       </div>
 
-      <div className="pdp-g-track" role="group" aria-label="Fotos do produto">
+      <div
+        className="pdp-g-track"
+        role="group"
+        aria-label="Fotos do produto"
+        tabIndex={0}
+        onScroll={(e) => {
+          const { scrollLeft, clientWidth } = e.currentTarget;
+          if (clientWidth) setAtiva(Math.round(scrollLeft / clientWidth));
+        }}
+      >
         {images.map((src, i) => (
           // eslint-disable-next-line @next/next/no-img-element -- imagens do Storage do hub, host variável
-          <img key={src + i} src={src} alt={i === 0 ? alt : ""} loading={i === 0 ? "eager" : "lazy"} />
+          <img key={src + i} src={src} alt={i === 0 ? alt : `${alt}, foto ${i + 1}`} loading={i === 0 ? "eager" : "lazy"} />
         ))}
       </div>
       {varias && (
         <div className="pdp-g-dots" aria-hidden="true">
           {images.map((src, i) => (
-            <span key={src + i} style={{ width: 6, height: 6, borderRadius: 3, background: palette.gray400 }} />
+            <span
+              key={src + i}
+              data-ativo={i === indice ? "true" : undefined}
+              style={{ width: 6, height: 6, borderRadius: 3, background: i === indice ? palette.navy : palette.gray400 }}
+            />
           ))}
         </div>
       )}
