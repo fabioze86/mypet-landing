@@ -12,10 +12,16 @@ export function CatalogSearchBox({
   initialQuery = "",
   brand,
   debounceMs = 300,
+  appearance = "default",
+  targetPath,
 }: {
   initialQuery?: string;
   brand?: string;
   debounceMs?: number;
+  /** "header": campo embutido num cabeçalho escuro (sem faixa fixa própria). */
+  appearance?: "default" | "header";
+  /** Rota onde a busca acontece; fora dela, digitar navega para lá (ex.: "/" a partir de uma categoria). */
+  targetPath?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -61,9 +67,39 @@ export function CatalogSearchBox({
       if (trimmed === lastPushed.current) return;
       lastPushed.current = trimmed;
       const query = buildCatalogQuery({ q: trimmed || undefined, brand });
+      if (targetPath && targetPath !== pathname) {
+        router.push(`${targetPath}${query}`);
+        return;
+      }
       router.replace(`${pathname}${query}`, { scroll: false });
     }, debounceMs);
   };
+
+  if (appearance === "header") {
+    return (
+      <input
+        type="search"
+        className="catalog-search-input catalog-search-input--header"
+        value={value}
+        onChange={(event) => handleChange(event.target.value)}
+        placeholder="Produto ou SKU…"
+        aria-label="Buscar produtos"
+        enterKeyHint="search"
+        autoComplete="off"
+        style={{
+          width: "100%",
+          minWidth: 0,
+          padding: "9px 12px",
+          borderRadius: 10,
+          border: "1.5px solid rgba(255,255,255,0.2)",
+          background: "rgba(255,255,255,0.12)",
+          fontSize: 16,
+          color: palette.white,
+          outline: "none",
+        }}
+      />
+    );
+  }
 
   return (
     <div className="catalog-search" style={{ position: "sticky", top: "var(--site-nav-height, 64px)", zIndex: 90, background: palette.gray50, padding: "10px 16px" }}>

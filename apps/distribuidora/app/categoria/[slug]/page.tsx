@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import { getChannelCategories } from "@mypet/core/catalog";
 import { CategoryListing } from "@mypet/core/components/category-listing";
-import { SiteNav } from "@mypet/core/components/site-nav";
+import type { CategoryNode } from "@mypet/core/catalog-utils";
 import type { Palette } from "@mypet/core/theme";
 import { clientConfig } from "@/client.config";
 import { canonicalUrl } from "@mypet/core/seo";
+import { StoreHeader, StoreStyles } from "../../components/store-header";
 
 const { palette: PALETTE } = clientConfig;
 
@@ -39,7 +40,8 @@ export default async function CategoriaPage({
   const categories = await getChannelCategories(clientConfig.catalogChannel);
 
   return (
-    <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
+    <div className="dp-store">
+      <StoreStyles />
       <style>{`
         * { box-sizing: border-box; margin: 0; padding: 0; }
         html { scroll-behavior: smooth; }
@@ -160,9 +162,11 @@ export default async function CategoriaPage({
         }
       `}</style>
 
-      <SiteNav categories={categories} />
+      <Suspense fallback={<StoreHeader categories={categories} />}>
+        <CategoryHeader params={params} categories={categories} />
+      </Suspense>
 
-      <main style={{ maxWidth: 1200, margin: "0 auto", padding: "40px 24px 80px" }}>
+      <main style={{ maxWidth: 1200, margin: "0 auto", padding: "20px 14px 90px" }}>
         <Suspense fallback={<p style={{ color: PALETTE.gray600 }}>Carregando categoria…</p>}>
           <CategoryListingResolved
             params={params}
@@ -214,4 +218,15 @@ async function CategoryListingResolved({
       addControl="stepper"
     />
   );
+}
+
+async function CategoryHeader({
+  params,
+  categories,
+}: {
+  params: Promise<{ slug: string }>;
+  categories: CategoryNode[];
+}) {
+  const { slug } = await params;
+  return <StoreHeader categories={categories} activeSlug={slug} />;
 }

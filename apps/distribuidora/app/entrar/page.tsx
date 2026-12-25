@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getChannelCategories } from "@mypet/core/catalog";
-import { SiteNav } from "@mypet/core/components/site-nav";
+import { StoreHeader, StoreStyles } from "../components/store-header";
 import { LoginForm } from "@mypet/core/components/login-form";
 import { clientConfig } from "@/client.config";
 
@@ -65,7 +65,8 @@ export default async function EntrarPage({
         .form-submit:disabled { opacity: 0.6; cursor: default; }
       `}</style>
 
-      <SiteNav categories={categories} />
+      <StoreStyles />
+      <StoreHeader categories={categories} />
       <main style={{ maxWidth: 440, margin: "0 auto", padding: "60px 24px" }}>
         <h1 style={{ fontSize: 24, fontWeight: 900, color: PALETTE.navy, marginBottom: 8, textAlign: "center" }}>
           Entrar

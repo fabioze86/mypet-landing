@@ -62,13 +62,14 @@ export function ProductCard({
             </span>
           )}
         </div>
-        <div style={{ padding: masonry ? "8px 4px 0" : "10px 12px 0" }}>
+        <div className="product-card-body" style={{ padding: masonry ? "8px 4px 0" : "10px 12px 0" }}>
           {product.sku && (
-            <p style={{ fontSize: 9, color: palette.gray400, fontWeight: 700, letterSpacing: "0.08em", marginBottom: 4, textTransform: "uppercase" }}>
+            <p className="product-card-sku" style={{ fontSize: 9, color: palette.gray400, fontWeight: 700, letterSpacing: "0.08em", marginBottom: 4, textTransform: "uppercase" }}>
               SKU: {product.sku}
             </p>
           )}
           <h3
+            className="product-card-name"
             style={{
               fontSize: 13,
               fontWeight: 800,
@@ -85,7 +86,7 @@ export function ProductCard({
           </h3>
         </div>
       </Link>
-      <div style={{ padding: masonry ? "0 4px 4px" : "0 12px 12px" }}>
+      <div className="product-card-actions" style={{ padding: masonry ? "0 4px 4px" : "0 12px 12px" }}>
         {retail && product.hasVariants ? (
           <>
             {product.priceLabel && (

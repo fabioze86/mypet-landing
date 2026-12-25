@@ -3,13 +3,18 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  /* Fonte do sistema (Segoe UI no Windows, San Francisco no iOS, Roboto no
+     Android). Os componentes do core usam --font-nunito*: apontam para ela. */
+  --font-store: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-nunito: var(--font-store);
+  --font-nunito-sans: var(--font-store);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-nunito);
-  --font-mono: var(--font-nunito-sans);
+  --font-sans: var(--font-store);
+  --font-mono: var(--font-store);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,7 +27,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-nunito), sans-serif;
+  font-family: var(--font-store);
 }
 
 html,

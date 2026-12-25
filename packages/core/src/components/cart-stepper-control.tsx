@@ -15,6 +15,7 @@ export function CartStepperControl({ product }: { product: Omit<CartItem, "qty">
     return (
       <button
         type="button"
+        className="cart-stepper-add"
         onClick={() => addItem(product, 1)}
         aria-label={`Adicionar ${product.name}`}
         style={{
@@ -50,6 +51,7 @@ export function CartStepperControl({ product }: { product: Omit<CartItem, "qty">
   return (
     <div
       role="group"
+      className="cart-stepper-group"
       aria-label={`Quantidade de ${product.name} no carrinho`}
       style={{
         display: "flex",

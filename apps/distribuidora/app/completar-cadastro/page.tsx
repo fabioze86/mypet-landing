@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { SiteNav } from "@mypet/core/components/site-nav";
+import { StoreHeader, StoreStyles } from "../components/store-header";
 import { CompleteSignupForm } from "@mypet/core/components/complete-signup-form";
 import { getChannelCategories } from "@mypet/core/catalog";
 import { createServerSupabaseClient } from "@mypet/core/supabase-server";
@@ -74,7 +74,8 @@ export default async function CompletarCadastroPage({
         .form-submit:disabled { opacity: 0.6; cursor: default; }
       `}</style>
 
-      <SiteNav categories={categories} />
+      <StoreStyles />
+      <StoreHeader categories={categories} />
       <main style={{ maxWidth: 440, margin: "0 auto", padding: "60px 24px" }}>
         <h1 style={{ fontSize: 24, fontWeight: 900, color: PALETTE.navy, marginBottom: 8, textAlign: "center" }}>
           Complete seu cadastro

@@ -1,14 +1,10 @@
 import { Suspense } from "react";
 import type { Palette } from "@mypet/core/theme";
 import { CatalogSection } from "@mypet/core/components/catalog-section";
-import { CatalogSearchBox } from "@mypet/core/components/catalog-search-box";
 import { getProductCount, getChannelCategories } from "@mypet/core/catalog";
-import { SiteNav } from "@mypet/core/components/site-nav";
-import { CategoryChips } from "@mypet/core/components/category-chips";
-import { CompactBanner } from "@mypet/core/components/compact-banner";
-import { QuickNavIcons } from "@mypet/core/components/quick-nav-icons";
-import { MiniBannerStrip } from "@mypet/core/components/mini-banner-strip";
+import type { CategoryNode } from "@mypet/core/catalog-utils";
 import { clientConfig } from "@/client.config";
+import { StoreHeader, StoreStyles } from "./components/store-header";
 import { canonicalUrl } from "@mypet/core/seo";
 
 const { palette: PALETTE } = clientConfig;
@@ -59,10 +55,10 @@ async function CatalogContent({
   const totalLabel = `${total.toLocaleString("pt-BR")}+`;
   return (
     <>
-      <p style={{ fontSize: 14, color: PALETTE.gray600, marginBottom: 20 }}>
+      <p className="section-sub">
         Mais de {totalLabel} produtos disponíveis no atacado
       </p>
-      <CatalogSection q={q} brand={brand} page={page} channel={channel} palette={palette} addControl="stepper" liveSearch layout="masonry" />
+      <CatalogSection q={q} brand={brand} page={page} channel={channel} palette={palette} addControl="stepper" liveSearch layout="grid" />
     </>
   );
 }
@@ -78,24 +74,24 @@ async function DynamicCatalog({
 }) {
   const sp = await searchParams;
   return (
-    <section id="catalogo" style={{ maxWidth: 1200, margin: "0 auto", padding: "16px 16px 80px" }}>
-      <div style={{ marginBottom: 28 }}>
-        <h2 style={{ fontSize: 24, fontWeight: 900, color: PALETTE.navy, marginBottom: 4 }}>Catálogo completo</h2>
-      </div>
-      <Suspense fallback={<p style={{ color: PALETTE.gray600 }}>Carregando catálogo…</p>}>
+    <section id="catalogo" className="catalog-wrap">
+      <h2 className="section-h">{sp.q ? "Resultados da busca" : "Catálogo completo"}</h2>
+      <Suspense fallback={<p className="section-sub">Carregando catálogo…</p>}>
         <CatalogContent q={sp.q} brand={sp.brand} page={sp.page} channel={channel} palette={palette} />
       </Suspense>
     </section>
   );
 }
 
-async function SearchSlot({
+async function HeaderSlot({
   searchParams,
+  categories,
 }: {
   searchParams: Promise<{ q?: string; brand?: string }>;
+  categories: CategoryNode[];
 }) {
   const sp = await searchParams;
-  return <CatalogSearchBox initialQuery={sp.q} brand={sp.brand} />;
+  return <StoreHeader categories={categories} initialQuery={sp.q} brand={sp.brand} />;
 }
 
 export async function generateMetadata() {
@@ -111,9 +107,8 @@ export default async function Home({
 }) {
   const categories = await getChannelCategories(clientConfig.catalogChannel);
   return (
-    <div style={{ background: PALETTE.gray50, minHeight: "100vh", color: PALETTE.gray800 }}>
-
-      {/* GOOGLE FONTS */}
+    <div className="dp-store">
+      <StoreStyles />
       <style>{`
         * { box-sizing: border-box; margin: 0; padding: 0; }
         html { scroll-behavior: smooth; }
@@ -301,6 +296,9 @@ export default async function Home({
         }
         .form-submit:hover { background: ${PALETTE.pinkDark}; }
 
+        .catalog-wrap { max-width: 1200px; margin: 0 auto; padding: 16px 14px 90px; }
+        @media (min-width: 900px) { .catalog-wrap { padding: 20px 24px 90px; } }
+
         .footer-row {
           max-width: 1200px;
           margin: 0 auto;
@@ -324,28 +322,16 @@ export default async function Home({
 
       `}</style>
 
-      {/* NAV */}
-      <SiteNav categories={categories} />
-
-      {/* BUSCA — primeiro elemento abaixo da navegação */}
-      <Suspense fallback={<CatalogSearchBox />}>
-        <SearchSlot searchParams={searchParams} />
+      {/* CABEÇALHO: marca, busca, carrinho e categorias */}
+      <Suspense fallback={<StoreHeader categories={categories} />}>
+        <HeaderSlot searchParams={searchParams} categories={categories} />
       </Suspense>
-
-      {/* CATEGORY CHIPS */}
-      <CategoryChips categories={categories} />
-
-      {/* COMPACT BANNER — canal de banner é por site, desacoplado do catálogo (mypetbrasil) */}
-
-      {/* MINI BANNER STRIP */}
 
       {/* CATALOG */}
       <Suspense fallback={
-        <section style={{ maxWidth: 1200, margin: "0 auto", padding: "24px 24px 80px" }}>
-          <div style={{ marginBottom: 28 }}>
-            <h2 style={{ fontSize: 24, fontWeight: 900, color: PALETTE.navy, marginBottom: 4 }}>Catálogo completo</h2>
-          </div>
-          <p style={{ color: PALETTE.gray600 }}>Carregando catálogo…</p>
+        <section className="catalog-wrap">
+          <h2 className="section-h">Catálogo completo</h2>
+          <p className="section-sub">Carregando catálogo…</p>
         </section>
       }>
         <DynamicCatalog searchParams={searchParams} channel={clientConfig.catalogChannel} palette={clientConfig.palette} />

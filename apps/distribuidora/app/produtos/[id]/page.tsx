@@ -3,7 +3,7 @@ import { getProductById, getCategories, getChannelCategories } from "@mypet/core
 import { getCategoryPath } from "@mypet/core/catalog-utils";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SiteNav } from "@mypet/core/components/site-nav";
+import { StoreHeader, StoreStyles } from "../../components/store-header";
 import { ProductVariantPanel } from "@mypet/core/components/product-variant-panel";
 import { productGroupJsonLd, productJsonLd, breadcrumbJsonLd, canonicalUrl, jsonLdScript } from "@mypet/core/seo";
 import { clientConfig } from "@/client.config";
@@ -162,7 +162,8 @@ export default async function ProductPage({
       `}</style>
 
       {/* NAV */}
-      <SiteNav categories={categories} />
+      <StoreStyles />
+      <StoreHeader categories={categories} />
 
       {/* CONTAINER */}
       <main style={{ maxWidth: 1200, margin: "0 auto", padding: "40px 24px 80px" }}>

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@mypet/core/supabase-server";
 import { getOrdersByBuyer } from "@mypet/core/orders-server";
 import { getChannelCategories } from "@mypet/core/catalog";
-import { SiteNav } from "@mypet/core/components/site-nav";
+import { StoreHeader, StoreStyles } from "../components/store-header";
 import { clientConfig } from "@/client.config";
 
 const { palette: PALETTE } = clientConfig;
@@ -74,7 +74,8 @@ export default async function PedidosPage() {
         * { box-sizing: border-box; margin: 0; padding: 0; }
       `}</style>
 
-      <SiteNav categories={categories} />
+      <StoreStyles />
+      <StoreHeader categories={categories} />
       <Suspense fallback={null}>
         <PedidosContent />
       </Suspense>

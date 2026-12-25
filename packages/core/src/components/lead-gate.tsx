@@ -103,12 +103,13 @@ export function PriceLockSlot({
       {category && (
         <Link
           href={`/categoria/${category.slug}`}
+          className="product-card-category"
           style={{ display: "inline-block", fontSize: 10, color: palette.gray400, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", textDecoration: "none", marginBottom: 2 }}
         >
           {category.name}
         </Link>
       )}
-      <div style={{ fontSize: 18, fontWeight: 900, color: palette.pink }}>{priceLabel ?? "Preço sob consulta"}</div>
+      <div className="product-card-price" style={{ fontSize: 18, fontWeight: 900, color: palette.pink }}>{priceLabel ?? "Preço sob consulta"}</div>
     </div>
   );
 }

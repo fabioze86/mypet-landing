@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getChannelCategories } from "@mypet/core/catalog";
-import { SiteNav } from "@mypet/core/components/site-nav";
+import { StoreHeader, StoreStyles } from "../components/store-header";
 import { clientConfig } from "@/client.config";
 import { CotacaoContent } from "./cotacao-content";
 
@@ -88,7 +88,8 @@ export default async function CotacaoPage() {
         .form-submit:disabled { opacity: 0.6; cursor: default; }
       `}</style>
 
-      <SiteNav categories={categories} />
+      <StoreStyles />
+      <StoreHeader categories={categories} />
 
       <main style={{ maxWidth: 720, margin: "0 auto", padding: "40px 24px 80px" }}>
         <Link href="/" className="back-link">
