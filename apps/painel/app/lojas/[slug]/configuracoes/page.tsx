@@ -1,0 +1,108 @@
+import { notFound } from "next/navigation";
+import { dominiosDaLoja } from "@mypet/plataforma/lojas";
+import { listarMembros } from "@mypet/plataforma/membros";
+import { pode } from "@mypet/plataforma/permissoes";
+import { exigirAcesso } from "@/lib/sessao";
+import { AreaMantida, CampoMantido } from "../../../_componentes/campo-mantido";
+import { FormAcao } from "../../../_componentes/form-acao";
+import { convidar, mudarPapel, mudarSituacaoDaLoja, mudarUsuario, novaSenha, remover, renomear, salvarDominios } from "./actions";
+
+const SECAO = "mb-6 rounded-xl border border-slate-200 bg-white p-4 sm:p-6";
+
+export default async function Configuracoes({ params }: PageProps<"/lojas/[slug]/configuracoes">) {
+  const { slug } = await params;
+  const acesso = await exigirAcesso(slug);
+  if (!pode(acesso.papel, "loja.renomear")) notFound();
+  const [membros, dominios] = await Promise.all([listarMembros(acesso), dominiosDaLoja(acesso.loja.id)]);
+  const geral = pode(acesso.papel, "usuario.desativar");
+  const suspensa = acesso.loja.situacao === "suspensa";
+
+  return (
+    <>
+      <h1 className="mb-6 text-2xl font-bold">Configurações</h1>
+
+      <section className={SECAO}>
+        <h2 className="mb-4 font-semibold">Nome da loja</h2>
+        <FormAcao acao={renomear.bind(null, slug)} botao="Salvar nome">
+          <CampoMantido rotulo="Nome" name="nome" defaultValue={acesso.loja.nome} required maxLength={80} />
+        </FormAcao>
+      </section>
+
+      <section className={SECAO}>
+        <h2 className="mb-4 font-semibold">Usuários</h2>
+        <ul className="mb-6 divide-y divide-slate-200">
+          {membros.map((m) => (
+            <li key={m.usuarioId} className="py-4 break-words">
+              <p className="font-medium">{m.nome}</p>
+              <p className="mb-3 text-sm text-slate-500">
+                {m.email} · {m.papel === "dono" ? "Dono" : "Operador"}
+                {m.situacao === "inativo" && " · Desativado"}
+              </p>
+              {/* Um formulário com mensagem ou link ocupa a linha inteira, sem desalinhar os outros botões. */}
+              <div className="flex flex-wrap items-start gap-2 [&>form:has(p)]:w-full">
+                <FormAcao
+                  acao={mudarPapel.bind(null, slug, m.usuarioId, m.papel === "dono" ? "operador" : "dono")}
+                  botao={m.papel === "dono" ? "Tornar operador" : "Tornar dono"}
+                  secundario
+                />
+                <FormAcao acao={remover.bind(null, slug, m.usuarioId)} botao="Remover da loja" secundario confirmar={`Remover ${m.nome} desta loja?`} />
+                {geral && (
+                  <>
+                    <FormAcao acao={novaSenha.bind(null, slug, m.usuarioId)} botao="Gerar link de senha" secundario />
+                    <FormAcao
+                      acao={mudarUsuario.bind(null, slug, m.usuarioId, m.situacao === "ativo" ? "inativo" : "ativo")}
+                      botao={m.situacao === "ativo" ? "Desativar" : "Reativar"}
+                      secundario
+                      confirmar={m.situacao === "ativo" ? `Desativar ${m.nome} em todas as lojas?` : undefined}
+                    />
+                  </>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <h3 className="mb-3 text-sm font-semibold">Convidar</h3>
+        <FormAcao acao={convidar.bind(null, slug)} botao="Criar convite">
+          <CampoMantido rotulo="E-mail" name="email" type="email" required />
+          <label htmlFor="papel" className="mb-1 block text-sm font-medium text-slate-700">
+            Perfil
+          </label>
+          <select id="papel" name="papel" defaultValue="operador" className="mb-4 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base sm:text-sm">
+            <option value="operador">Operador</option>
+            <option value="dono">Dono</option>
+          </select>
+        </FormAcao>
+      </section>
+
+      {pode(acesso.papel, "loja.dominios") && (
+        <section className={SECAO}>
+          <h2 className="mb-4 font-semibold">Domínios</h2>
+          <FormAcao acao={salvarDominios.bind(null, slug)} botao="Salvar domínios">
+            <label htmlFor="dominios" className="mb-1 block text-sm font-medium text-slate-700">
+              Um por linha; o primeiro é o principal
+            </label>
+            <AreaMantida
+              id="dominios"
+              name="dominios"
+              rows={3}
+              defaultValue={dominios.map((d) => d.dominio).join("\n")}
+              className="mb-4 w-full rounded-lg border border-slate-300 px-3 py-2 text-base sm:text-sm"
+            />
+          </FormAcao>
+        </section>
+      )}
+
+      {pode(acesso.papel, "loja.suspender") && (
+        <section className={SECAO}>
+          <h2 className="mb-4 font-semibold">Situação</h2>
+          <FormAcao
+            acao={mudarSituacaoDaLoja.bind(null, slug, suspensa ? "ativa" : "suspensa")}
+            botao={suspensa ? "Reativar loja" : "Suspender loja"}
+            secundario
+            confirmar={suspensa ? undefined : "Suspender? Donos e operadores perdem o acesso ao painel."}
+          />
+        </section>
+      )}
+    </>
+  );
+}

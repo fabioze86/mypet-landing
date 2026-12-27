@@ -7,7 +7,8 @@ export type Resposta = { erro?: string; saindo?: boolean };
 export async function executarEnvio(tarefa: () => Promise<Resposta | void>): Promise<Resposta> {
   try {
     return (await tarefa()) ?? {};
-  } catch {
+  } catch (erro) {
+    console.error("[painel] envio falhou:", (erro as Error).message);
     return { erro: FALHA };
   }
 }

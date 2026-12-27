@@ -3,7 +3,7 @@ import { destinoSeguro } from "./destino";
 
 describe("destinoSeguro", () => {
   it.each(["/lojas/buzzpet", "/convite/abc?x=1"])("aceita %s", (v) => expect(destinoSeguro(v)).toBe(v));
-  it.each([undefined, "", "https://mau.com", "//mau.com", "/\\mau.com", "/\t/mau.com", ["/a"]])("recusa %j", (v) =>
+  it.each([undefined, "", "https://mau.com", "//mau.com", "/\\mau.com", "/\t/mau.com", "//", "///", "//?a", ["/a"]])("recusa %j", (v) =>
     expect(destinoSeguro(v)).toBe("/lojas"),
   );
 });
