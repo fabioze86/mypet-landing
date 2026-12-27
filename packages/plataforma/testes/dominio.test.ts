@@ -6,14 +6,35 @@ import { aceitarConviteComContaNova, aceitarConviteLogado, criarConvite, lerConv
 import { alterarSituacao, criarLoja, definirDominios, dominiosDaLoja, renomearLoja } from "../src/lojas";
 import { alterarPapel, listarMembros, removerMembro } from "../src/membros";
 import { pode, type Acao, type PapelEfetivo } from "../src/permissoes";
-import { definirSituacaoDoUsuario } from "../src/usuarios";
-import { acesso, cenario, entrarNaLoja, novoEmail, SENHA } from "./apoio";
+import { criarAcessoGeral, criarRedefinicaoDeSenha, definirSituacaoDoUsuario, recuperarAcesso } from "../src/usuarios";
+import { acesso, cenario, entrarNaLoja, idDe, novoEmail, SENHA } from "./apoio";
 
 let c: Awaited<ReturnType<typeof cenario>>;
 beforeAll(async () => {
   c = await cenario();
 });
 afterAll(fecharConexoes);
+
+const situacaoDe = (usuarioId: string) =>
+  comAutenticacao(async (db) => {
+    const { rows } = await db.query<{ situacao: string }>('select "situacao" as situacao from autenticacao."user" where "id" = $1', [usuarioId]);
+    return rows[0].situacao;
+  });
+
+const redefinicao = (token: string) =>
+  comAutenticacao(async (db) => {
+    const { rows } = await db.query<{ usuarioId: string; segundos: number }>(
+      `select "value" as "usuarioId", extract(epoch from "expiresAt" - now())::int as segundos
+         from autenticacao."verification" where "identifier" = $1`,
+      [`reset-password:${token}`],
+    );
+    return rows[0];
+  });
+
+function esperarUmaHora(segundos: number) {
+  expect(segundos).toBeGreaterThan(3540);
+  expect(segundos).toBeLessThanOrEqual(3600);
+}
 
 describe("permissões", () => {
   it.each<[Acao, PapelEfetivo[]]>([
@@ -67,6 +88,18 @@ describe("lojas", () => {
     await expect(criarLoja(id, { ...base, slug: "livre", dominio: `${c.slug}.com.br` })).rejects.toThrow("já está em uso");
     await expect(criarLoja(id, { ...base, slug: "Com Espaço", dominio: "livre.com.br" })).rejects.toThrow("letras minúsculas");
     await expect(criarLoja(id, { ...base, slug: "livre", dominio: "https://livre.com.br" })).rejects.toThrow("sem https://");
+  });
+
+  it("o acesso geral suspende e reativa a loja", async () => {
+    const l = await cenario();
+    await alterarSituacao(l.geral, "suspensa");
+    expect((await acesso(l.dono.usuarioId, l.slug)).loja.situacao).toBe("suspensa");
+    await alterarSituacao(l.geral, "ativa");
+    expect((await acesso(l.dono.usuarioId, l.slug)).loja.situacao).toBe("ativa");
+    const { rows } = await comLoja(l.loja.id, (db) =>
+      db.query("select acao from public.auditoria where acao in ('loja.suspensa', 'loja.ativa') order by id"),
+    );
+    expect(rows).toEqual([{ acao: "loja.suspensa" }, { acao: "loja.ativa" }]);
   });
 
   it("troca os domínios e mantém um principal", async () => {
@@ -123,6 +156,44 @@ describe("membros", () => {
     expect((await listarMembros(l.geral)).filter((m) => m.papel === "dono")).toHaveLength(1);
   });
 
+  it("dono inativo não conta como último dono", async () => {
+    const l = await cenario();
+    const segundo = await entrarNaLoja(l.dono, "dono");
+    await definirSituacaoDoUsuario(l.geral, segundo.usuarioId, "inativo");
+    await expect(removerMembro(l.geral, l.dono.usuarioId)).rejects.toThrow("pelo menos um dono");
+    await expect(alterarPapel(l.geral, l.dono.usuarioId, "operador")).rejects.toThrow("pelo menos um dono");
+    await removerMembro(l.geral, segundo.usuarioId);
+    expect((await listarMembros(l.geral)).map((m) => m.usuarioId)).toEqual([l.dono.usuarioId]);
+  });
+
+  it("não mexe em quem só é membro de outra loja", async () => {
+    const outra = await cenario();
+    const alvo = outra.dono.usuarioId;
+    await expect(removerMembro(c.geral, alvo)).rejects.toThrow("não tem acesso a esta loja");
+    await expect(alterarPapel(c.geral, alvo, "operador")).rejects.toThrow("não tem acesso a esta loja");
+    expect((await listarMembros(outra.geral)).map((m) => [m.usuarioId, m.papel])).toEqual([[alvo, "dono"]]);
+    expect((await listarMembros(c.geral)).map((m) => m.usuarioId)).not.toContain(alvo);
+  });
+
+  it("desativar apaga as sessões, e reativar devolve o acesso", async () => {
+    const um = await entrarNaLoja(c.dono, "operador");
+    const sessoes = () =>
+      comAutenticacao(async (db) => (await db.query('select 1 from autenticacao."session" where "userId" = $1', [um.usuarioId])).rowCount);
+    await comAutenticacao((db) =>
+      db.query(
+        `insert into autenticacao."session" ("expiresAt", "token", "updatedAt", "userId")
+         values (now() + interval '1 day', $1, now(), $2), (now() + interval '1 day', $3, now(), $2)`,
+        [randomUUID(), um.usuarioId, randomUUID()],
+      ),
+    );
+    expect(await sessoes()).toBe(2);
+    await definirSituacaoDoUsuario(c.geral, um.usuarioId, "inativo");
+    expect(await sessoes()).toBe(0);
+    await definirSituacaoDoUsuario(c.geral, um.usuarioId, "ativo");
+    expect(await situacaoDe(um.usuarioId)).toBe("ativo");
+    expect(await acessoALoja(um.usuarioId, c.slug)).not.toBeNull();
+  });
+
   it("remover o vínculo e desativar o usuário valem na hora", async () => {
     const um = await entrarNaLoja(c.dono, "operador");
     await removerMembro(c.dono, um.usuarioId);
@@ -134,5 +205,56 @@ describe("membros", () => {
 
   it("ninguém desativa o acesso geral pela loja", async () => {
     await expect(definirSituacaoDoUsuario(c.geral, c.geral.usuarioId, "inativo")).rejects.toThrow("não pode ser alterada");
+  });
+});
+
+describe("senha e acesso", () => {
+  it("o acesso geral cria a redefinição, válida por 1 hora", async () => {
+    const um = await entrarNaLoja(c.dono, "operador");
+    const token = await criarRedefinicaoDeSenha(c.geral, um.usuarioId);
+    const r = await redefinicao(token);
+    expect(r.usuarioId).toBe(um.usuarioId);
+    esperarUmaHora(r.segundos);
+  });
+
+  it("dono e operador não criam redefinição", async () => {
+    const um = await entrarNaLoja(c.dono, "operador");
+    const operador = await acesso(um.usuarioId, c.slug);
+    await expect(criarRedefinicaoDeSenha(c.dono, um.usuarioId)).rejects.toThrow("não tem permissão");
+    await expect(criarRedefinicaoDeSenha(operador, um.usuarioId)).rejects.toThrow("não tem permissão");
+  });
+
+  it("recupera quem foi desativado e depois removido da loja", async () => {
+    const um = await entrarNaLoja(c.dono, "operador");
+    await definirSituacaoDoUsuario(c.geral, um.usuarioId, "inativo");
+    await removerMembro(c.geral, um.usuarioId);
+    const token = await recuperarAcesso(`  ${um.email.toUpperCase()} `);
+    expect(await situacaoDe(um.usuarioId)).toBe("ativo");
+    const r = await redefinicao(token);
+    expect(r.usuarioId).toBe(um.usuarioId);
+    esperarUmaHora(r.segundos);
+    const { rows } = await comAutenticacao((db) =>
+      db.query("select loja_id, alvo from public.auditoria where acao = 'usuario.acesso_recuperado' and usuario_id = $1", [um.usuarioId]),
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].loja_id).toBeNull();
+    // Recupera a conta, não o vínculo.
+    expect(await acessoALoja(um.usuarioId, c.slug)).toBeNull();
+  });
+
+  it("recupera também o acesso geral", async () => {
+    const id = await idDe(c.geralEmail);
+    const token = await recuperarAcesso(c.geralEmail);
+    expect((await redefinicao(token)).usuarioId).toBe(id);
+  });
+
+  it("não recupera e-mail sem conta", async () => {
+    await expect(recuperarAcesso(novoEmail())).rejects.toThrow("Não existe conta");
+  });
+
+  it("a senha do acesso geral vai até 128 caracteres", async () => {
+    const dados = { nome: "Geral", email: novoEmail() };
+    await expect(criarAcessoGeral({ ...dados, senha: "a".repeat(129) })).rejects.toThrow("Senha muito longa.");
+    await expect(criarAcessoGeral({ ...dados, senha: "a".repeat(128) })).resolves.toEqual(expect.any(String));
   });
 });

@@ -4,13 +4,13 @@ import { z } from "zod";
 import type { Acesso } from "./acesso";
 import { registrar } from "./auditoria";
 import { comAutenticacao, type Consulta } from "./conexao";
-import { Email, inserirUsuario, SENHA_MINIMA, validar } from "./convites";
+import { Email, inserirUsuario, Senha, validar } from "./convites";
 import { ErroDeUso, exigir } from "./permissoes";
 
 const Entrada = z.object({
   nome: z.string().trim().min(2, "Informe o nome."),
   email: Email,
-  senha: z.string().min(SENHA_MINIMA, `A senha precisa de pelo menos ${SENHA_MINIMA} caracteres.`),
+  senha: Senha,
 });
 
 /** Usado só pelo comando de linha, na VPS. */
@@ -44,17 +44,42 @@ export async function definirSituacaoDoUsuario(acesso: Acesso, usuarioId: string
   });
 }
 
+/** Grava o token que abre /redefinir-senha?token=, válido por 1 hora. */
+async function gravarRedefinicao(db: Consulta, usuarioId: string): Promise<string> {
+  const token = randomBytes(24).toString("base64url");
+  await db.query(
+    `insert into autenticacao."verification" ("identifier", "value", "expiresAt")
+     values ($1, $2, now() + interval '1 hour')`,
+    [`reset-password:${token}`, usuarioId],
+  );
+  return token;
+}
+
 /** Para quando não há SMTP: devolve o código que abre /redefinir-senha?token=. Vale 1 hora. */
 export async function criarRedefinicaoDeSenha(acesso: Acesso, usuarioId: string): Promise<string> {
   return comAutenticacao(async (db) => {
     await exigirAlvo(db, acesso, usuarioId);
-    const token = randomBytes(24).toString("base64url");
-    await db.query(
-      `insert into autenticacao."verification" ("identifier", "value", "expiresAt")
-       values ($1, $2, now() + interval '1 hour')`,
-      [`reset-password:${token}`, usuarioId],
-    );
+    const token = await gravarRedefinicao(db, usuarioId);
     await registrar(db, { lojaId: acesso.loja.id, usuarioId: acesso.usuarioId, acao: "usuario.redefinicao_criada", alvo: usuarioId });
+    return token;
+  });
+}
+
+/**
+ * Reativa a conta e devolve o código de redefinição, mesmo de quem já não tem vínculo com loja.
+ * Só para o comando de linha, na VPS. Não pode ser exposta no painel: não confere permissão
+ * e alcança qualquer conta, inclusive de acesso geral.
+ */
+export async function recuperarAcesso(email: string): Promise<string> {
+  const normalizado = validar(Email, email);
+  return comAutenticacao(async (db) => {
+    const { rows } = await db.query<{ id: string }>(
+      'update autenticacao."user" set "situacao" = \'ativo\', "updatedAt" = now() where "email" = $1 returning "id"',
+      [normalizado],
+    );
+    if (!rows[0]) throw new ErroDeUso("Não existe conta com esse e-mail.");
+    const token = await gravarRedefinicao(db, rows[0].id);
+    await registrar(db, { lojaId: null, usuarioId: rows[0].id, acao: "usuario.acesso_recuperado", alvo: normalizado });
     return token;
   });
 }

@@ -21,13 +21,16 @@ export async function listarMembros(acesso: Acesso): Promise<Membro[]> {
 /** Trava a loja para que duas remoções ao mesmo tempo não a deixem sem dono. */
 async function papelAtual(db: Consulta, lojaId: string, usuarioId: string): Promise<{ papel: Papel; ultimoDono: boolean }> {
   await db.query("select 1 from public.lojas where id = $1 for update", [lojaId]);
-  const { rows } = await db.query<{ papel: Papel; donos: number }>(
-    `select papel, (select count(*)::int from public.membros where loja_id = $1 and papel = 'dono') as donos
+  // Dono inativo não entra na loja: só conta como "outro dono" quem está ativo.
+  const { rows } = await db.query<{ papel: Papel; outroDono: boolean }>(
+    `select papel,
+            exists (select 1 from public.membros o join autenticacao."user" u on u."id" = o.usuario_id
+                     where o.loja_id = $1 and o.usuario_id <> $2 and o.papel = 'dono' and u."situacao" = 'ativo') as "outroDono"
        from public.membros where loja_id = $1 and usuario_id = $2`,
     [lojaId, usuarioId],
   );
   if (!rows[0]) throw new ErroDeUso("Essa pessoa não tem acesso a esta loja.");
-  return { papel: rows[0].papel, ultimoDono: rows[0].papel === "dono" && rows[0].donos === 1 };
+  return { papel: rows[0].papel, ultimoDono: rows[0].papel === "dono" && !rows[0].outroDono };
 }
 
 const SEM_DONO = "A loja precisa ter pelo menos um dono. Defina outro antes.";
