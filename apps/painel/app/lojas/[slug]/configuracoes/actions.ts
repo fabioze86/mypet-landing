@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { criarConvite } from "@mypet/plataforma/convites";
+import { cancelarConvite, criarConvite } from "@mypet/plataforma/convites";
 import { alterarSituacao, definirDominios, renomearLoja } from "@mypet/plataforma/lojas";
 import { alterarPapel, removerMembro } from "@mypet/plataforma/membros";
 import type { Papel } from "@mypet/plataforma/permissoes";
@@ -32,7 +32,16 @@ export async function convidar(slug: string, _: Resultado, dados: FormData): Pro
     const codigo = await criarConvite(acesso, { email, papel: texto(dados, "papel") });
     const link = `${urlDoPainel()}/convite/${codigo}`;
     const enviado = await enviarConvite(email, acesso.loja.nome, link);
+    atualizar();
     return { ok: enviado ? "Convite enviado." : "Convite criado. Copie o link e mande para a pessoa.", link };
+  });
+}
+
+export async function cancelarConviteDaLoja(slug: string, conviteId: string): Promise<Resultado> {
+  return executar(async () => {
+    await cancelarConvite(await exigirAcesso(slug), conviteId);
+    atualizar();
+    return { ok: "Convite cancelado." };
   });
 }
 

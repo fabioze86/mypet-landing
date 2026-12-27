@@ -1,20 +1,26 @@
 import { notFound } from "next/navigation";
+import { listarConvites } from "@mypet/plataforma/convites";
 import { dominiosDaLoja } from "@mypet/plataforma/lojas";
 import { listarMembros } from "@mypet/plataforma/membros";
 import { pode } from "@mypet/plataforma/permissoes";
 import { exigirAcesso } from "@/lib/sessao";
 import { AreaMantida, CampoMantido, SelecaoMantida } from "../../../_componentes/campo-mantido";
 import { FormAcao } from "../../../_componentes/form-acao";
-import { convidar, mudarPapel, mudarSituacaoDaLoja, mudarUsuario, novaSenha, remover, renomear, salvarDominios } from "./actions";
-import { ComAvisoDeRemocao, RemoverMembro } from "./usuarios";
+import { cancelarConviteDaLoja, convidar, mudarPapel, mudarSituacaoDaLoja, mudarUsuario, novaSenha, remover, renomear, salvarDominios } from "./actions";
+import { ComAvisoDeRemocao, Remover } from "./usuarios";
 
+const VALIDADE = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
 const SECAO = "mb-6 rounded-xl border border-slate-200 bg-white p-4 sm:p-6";
 
 export default async function Configuracoes({ params }: PageProps<"/lojas/[slug]/configuracoes">) {
   const { slug } = await params;
   const acesso = await exigirAcesso(slug);
   if (!pode(acesso.papel, "loja.renomear")) notFound();
-  const [membros, dominios] = await Promise.all([listarMembros(acesso), dominiosDaLoja(acesso.loja.id)]);
+  const [membros, convites, dominios] = await Promise.all([
+    listarMembros(acesso),
+    listarConvites(acesso),
+    dominiosDaLoja(acesso.loja.id),
+  ]);
   const geral = pode(acesso.papel, "usuario.desativar");
   const suspensa = acesso.loja.situacao === "suspensa";
 
@@ -57,8 +63,9 @@ export default async function Configuracoes({ params }: PageProps<"/lojas/[slug]
                           : `Tornar ${m.nome} ${outroPapel} desta loja?`
                       }
                     />
-                    <RemoverMembro
-                      nome={m.nome}
+                    <Remover
+                      botao="Remover da loja"
+                      mensagem={`Acesso de ${m.nome} removido.`}
                       acao={remover.bind(null, slug, m.usuarioId)}
                       confirmar={
                         perdeAcesso ? "Remover o seu próprio acesso? Você vai perder o acesso a esta loja." : `Remover ${m.nome} desta loja?`
@@ -93,6 +100,26 @@ export default async function Configuracoes({ params }: PageProps<"/lojas/[slug]
             <option value="dono">Dono</option>
           </SelecaoMantida>
         </FormAcao>
+        <h3 className="mt-6 mb-3 text-sm font-semibold">Convites pendentes</h3>
+        <ComAvisoDeRemocao>
+          {convites.length === 0 && <p className="text-sm text-slate-500">Nenhum convite pendente.</p>}
+          <ul className="divide-y divide-slate-200">
+            {convites.map((c) => (
+              <li key={c.id} className="py-4 break-words">
+                <p className="font-medium">{c.email}</p>
+                <p className="mb-3 text-sm text-slate-500">
+                  {c.papel === "dono" ? "Dono" : "Operador"} · Vale até {VALIDADE.format(c.expiraEm)}
+                </p>
+                <Remover
+                  botao="Cancelar"
+                  mensagem={`Convite de ${c.email} cancelado.`}
+                  acao={cancelarConviteDaLoja.bind(null, slug, c.id)}
+                  confirmar={`Cancelar o convite de ${c.email}? O link deixa de funcionar.`}
+                />
+              </li>
+            ))}
+          </ul>
+        </ComAvisoDeRemocao>
       </section>
 
       {pode(acesso.papel, "loja.dominios") && (

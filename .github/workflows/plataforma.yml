@@ -7,12 +7,18 @@ on:
       - "packages/plataforma/**"
       - "apps/painel/**"
       - "pnpm-lock.yaml"
+      - "package.json"
+      - "pnpm-workspace.yaml"
+      - "eslint.config.mjs"
       - ".github/workflows/plataforma.yml"
   pull_request:
     paths:
       - "packages/plataforma/**"
       - "apps/painel/**"
       - "pnpm-lock.yaml"
+      - "package.json"
+      - "pnpm-workspace.yaml"
+      - "eslint.config.mjs"
       - ".github/workflows/plataforma.yml"
 
 permissions:

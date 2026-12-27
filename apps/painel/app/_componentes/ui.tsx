@@ -40,7 +40,7 @@ export function Botao({ secundario, className = "", ...props }: { secundario?: b
 
 export function Aviso({ tipo, children }: { tipo: "erro" | "ok"; children: ReactNode }) {
   const cor = tipo === "erro" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-800";
-  const texto = children ? <p className={`mb-4 rounded-lg px-3 py-2 text-sm ${cor}`}>{children}</p> : null;
+  const texto = children ? <p className={`mb-4 rounded-lg px-3 py-2 text-sm break-words ${cor}`}>{children}</p> : null;
   // O contêiner de status fica montado mesmo vazio, para o leitor de tela anunciar o texto quando ele chega.
   if (tipo === "ok") return <div role="status">{texto}</div>;
   return texto && <div role="alert">{texto}</div>;

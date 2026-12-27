@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { base32 } from "@better-auth/utils/base32";
 import { createOTP } from "@better-auth/utils/otp";
+import { criarConvite } from "../../../packages/plataforma/src/convites";
 import { fecharConexoes } from "../../../packages/plataforma/src/conexao";
 import { alterarSituacao, definirDominios, renomearLoja } from "../../../packages/plataforma/src/lojas";
 import { cenario, entrarNaLoja, SENHA } from "../../../packages/plataforma/testes/apoio";
@@ -65,7 +66,10 @@ try {
     await renomearLoja(loja.geral, dados.nome);
     await definirDominios(loja.geral, [dados.dominio]);
   }
-  const deBeta = [beta.nome, beta.dominio, b.donoEmail];
+  const [pendenteAlfa, pendenteBeta] = ["pendente@alfa-fumaca.com.br", "pendente@beta-reservada.com.br"];
+  await criarConvite(a.dono, { email: pendenteAlfa, papel: "operador" });
+  await criarConvite(b.dono, { email: pendenteBeta, papel: "operador" });
+  const deBeta = [beta.nome, beta.dominio, b.donoEmail, pendenteBeta];
   await esperarServidor();
 
   assert.equal(await abrir("/entrar"), "200");
@@ -79,6 +83,7 @@ try {
   assert(inicio.includes(alfa.nome) && inicio.includes(alfa.dominio), "O início não mostrou a própria loja.");
   const configuracoes = await semDadosDe(deBeta, `/lojas/${a.slug}/configuracoes`, dono, "200");
   assert(configuracoes.includes(a.donoEmail), "As configurações não mostraram o próprio dono.");
+  assert(configuracoes.includes(pendenteAlfa), "As configurações não mostraram o convite pendente.");
   await semDadosDe(deBeta, `/lojas/${b.slug}`, dono, "404");
   await semDadosDe(deBeta, `/lojas/${b.slug}/configuracoes`, dono, "404");
   assert.equal(await abrir("/lojas/nova", dono), "404");
