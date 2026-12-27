@@ -1,0 +1,37 @@
+{
+  "name": "@mypet/plataforma",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./acesso": "./src/acesso.ts",
+    "./conexao": "./src/conexao.ts",
+    "./convites": "./src/convites.ts",
+    "./login": "./src/login.ts",
+    "./lojas": "./src/lojas.ts",
+    "./membros": "./src/membros.ts",
+    "./permissoes": "./src/permissoes.ts",
+    "./usuarios": "./src/usuarios.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "preparar": "tsx src/cli/preparar.ts",
+    "migrar": "tsx src/cli/migrar.ts",
+    "criar-acesso-geral": "tsx src/cli/criar-acesso-geral.ts"
+  },
+  "dependencies": {
+    "better-auth": "1.7.32",
+    "pg": "^8.23.1",
+    "tsx": "^4.23.9",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@better-auth/utils": "0.5.3",
+    "@types/node": "^20",
+    "@types/pg": "^8.23.1",
+    "embedded-postgres": "17.12.0-beta.19",
+    "typescript": "^5",
+    "vitest": "^4.1.10"
+  }
+}
