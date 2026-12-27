@@ -53,7 +53,7 @@ Na carga inicial, guias e cases no ar entram como "Publicado". Os que têm `draf
 ### Corpo da página
 
 - Blocos aceitos: parágrafo, títulos 2 e 3, listas (inclusive aninhadas), citação, tabela e divisor.
-- Formatação aceita: negrito, itálico, código e link. Links só com `https://`, `http://`, `mailto:` ou caminho interno começando com `/`.
+- Formatação aceita: negrito, itálico, código e link. Links só com `https://`, `http://`, `mailto:` ou caminho interno começando com `/`. No Notion, link interno aparece com a URL completa do site; a rotina o converte em caminho interno.
 - FAQ: seção final com título 2 "Perguntas frequentes"; cada título 3 é uma pergunta e os parágrafos abaixo são a resposta. Vai para `faq`, não para o corpo.
 - `[PREENCHER...]` e `[CONFERIR...]` no corpo viram `<Pendente>`, em amarelo no site, como hoje. No FAQ e nos campos ficam como texto simples, como hoje.
 - Notas `REVISÃO` viram destaque (callout) no Notion. Página aprovada com destaque ou com a palavra `REVISÃO` dá erro.
