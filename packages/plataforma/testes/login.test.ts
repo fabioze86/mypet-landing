@@ -10,7 +10,7 @@ import { recuperarAcesso } from "../src/recuperacao";
 import { criarAcessoGeral, criarRedefinicaoDeSenha, definirSituacaoDoUsuario } from "../src/usuarios";
 import { cenario, entrarNaLoja, idDe, novoEmail, SENHA } from "./apoio";
 
-const BASE = "http://localhost:4109";
+const BASE = "http://localhost:4110";
 const enviar = vi.fn<(email: string, url: string) => Promise<void>>(async () => {});
 let login: Login;
 let c: Awaited<ReturnType<typeof cenario>>;
@@ -259,6 +259,29 @@ describe("o que o painel não permite", () => {
     const corpo = { name: "Outro", newEmail: novoEmail(), currentPassword: SENHA, newPassword: "outra-senha-comprida", password: SENHA };
     expect((await post(caminho, corpo, { cookie })).status).toBe(404);
     expect((await sessaoDe(cookie))?.user).toMatchObject({ name: "Pessoa", email: um.email });
+  });
+});
+
+describe("links e auditoria da recuperação", () => {
+  const NOVA = "senha-nova-depois-de-voltar";
+
+  it("apaga os links de redefinição anteriores só daquela conta", async () => {
+    const um = await entrarNaLoja(c.dono, "operador");
+    const outro = await entrarNaLoja(c.dono, "operador");
+    const doPainel = await criarRedefinicaoDeSenha(c.geral, um.usuarioId);
+    const daOutraConta = await criarRedefinicaoDeSenha(c.geral, outro.usuarioId);
+    const anterior = await recuperarAcesso(um.email);
+    const atual = await recuperarAcesso(um.email);
+    for (const token of [doPainel, anterior]) expect((await post("/reset-password", { token, newPassword: NOVA })).status).toBe(400);
+    expect((await post("/reset-password", { token: atual, newPassword: NOVA })).status).toBe(200);
+    expect((await post("/reset-password", { token: daOutraConta, newPassword: NOVA })).status).toBe(200);
+  });
+
+  it("com a opção e sem cadastro de duas etapas, não audita a remoção", async () => {
+    const um = await entrarNaLoja(c.dono, "operador");
+    await recuperarAcesso(um.email, { desligarDuasEtapas: true });
+    expect(await auditorias(um.usuarioId, "usuario.duas_etapas_removidas_na_recuperacao")).toEqual([]);
+    expect(await auditorias(um.usuarioId, "usuario.acesso_recuperado")).toHaveLength(1);
   });
 });
 

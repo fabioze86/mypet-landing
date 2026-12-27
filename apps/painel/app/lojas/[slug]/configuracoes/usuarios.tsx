@@ -17,14 +17,16 @@ export function ComAvisoDeRemocao({ children }: { children: ReactNode }) {
   );
 }
 
-export function RemoverMembro({ acao, confirmar }: Pick<ComponentProps<typeof FormAcao>, "acao" | "confirmar">) {
+type Remocao = Pick<ComponentProps<typeof FormAcao>, "acao" | "confirmar"> & { nome: string };
+
+export function RemoverMembro({ nome, acao, confirmar }: Remocao) {
   const avisar = useContext(Avisar);
   return (
     <FormAcao
       acao={async (anterior, dados) => {
         avisar("");
         const resposta = await acao(anterior, dados);
-        if (resposta?.ok) avisar(resposta.ok);
+        if (resposta?.ok) avisar(`Acesso de ${nome} removido.`);
         return resposta;
       }}
       botao="Remover da loja"

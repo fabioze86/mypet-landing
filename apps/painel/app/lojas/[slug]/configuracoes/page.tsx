@@ -58,6 +58,7 @@ export default async function Configuracoes({ params }: PageProps<"/lojas/[slug]
                       }
                     />
                     <RemoverMembro
+                      nome={m.nome}
                       acao={remover.bind(null, slug, m.usuarioId)}
                       confirmar={
                         perdeAcesso ? "Remover o seu próprio acesso? Você vai perder o acesso a esta loja." : `Remover ${m.nome} desta loja?`
