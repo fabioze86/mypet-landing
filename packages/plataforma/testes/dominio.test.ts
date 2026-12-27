@@ -6,7 +6,8 @@ import { aceitarConviteComContaNova, aceitarConviteLogado, criarConvite, lerConv
 import { alterarSituacao, criarLoja, definirDominios, dominiosDaLoja, renomearLoja } from "../src/lojas";
 import { alterarPapel, listarMembros, removerMembro } from "../src/membros";
 import { pode, type Acao, type PapelEfetivo } from "../src/permissoes";
-import { criarAcessoGeral, criarRedefinicaoDeSenha, definirSituacaoDoUsuario, recuperarAcesso } from "../src/usuarios";
+import { recuperarAcesso } from "../src/recuperacao";
+import { criarAcessoGeral, criarRedefinicaoDeSenha, definirSituacaoDoUsuario } from "../src/usuarios";
 import { acesso, cenario, entrarNaLoja, idDe, novoEmail, SENHA } from "./apoio";
 
 let c: Awaited<ReturnType<typeof cenario>>;

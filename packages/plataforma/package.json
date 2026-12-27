@@ -18,7 +18,8 @@
     "typecheck": "tsc --noEmit",
     "preparar": "tsx src/cli/preparar.ts",
     "migrar": "tsx src/cli/migrar.ts",
-    "criar-acesso-geral": "tsx src/cli/criar-acesso-geral.ts"
+    "criar-acesso-geral": "tsx src/cli/criar-acesso-geral.ts",
+    "recuperar-acesso": "tsx src/cli/recuperar-acesso.ts"
   },
   "dependencies": {
     "better-auth": "1.7.32",

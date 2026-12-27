@@ -7,12 +7,13 @@ import { comAutenticacao, type Consulta } from "./conexao";
 import { ErroDeUso, exigir, type Papel } from "./permissoes";
 
 export const SENHA_MINIMA = 12;
+export const SENHA_MAXIMA = 128;
 export const Email = z.string().trim().toLowerCase().pipe(z.email("Informe um e-mail válido."));
 const PapelSchema = z.enum(["dono", "operador"]);
 export const Senha = z
   .string()
   .min(SENHA_MINIMA, `A senha precisa de pelo menos ${SENHA_MINIMA} caracteres.`)
-  .max(128, "Senha muito longa.");
+  .max(SENHA_MAXIMA, "Senha muito longa.");
 const NovoUsuario = z.object({
   nome: z.string().trim().min(2, "Informe seu nome.").max(80, "Nome muito longo."),
   senha: Senha,
