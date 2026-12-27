@@ -128,3 +128,11 @@ export function propsFromFile(kind: Kind, file: RawContent): PageProps {
     version: hashRaw(file.raw),
   };
 }
+
+// Fora do ar por decisão editorial: concorre com /amazon-vendor-central.
+const HELD_BACK = "vendor-ou-seller-na-amazon";
+
+export function importStatus(kind: Kind, data: Record<string, unknown>, slug: string) {
+  if (data.draft !== true && (kind === "guia" || data.authorized === true)) return "Publicado" as const;
+  return slug === HELD_BACK ? ("Rascunho" as const) : ("Em revisão" as const);
+}

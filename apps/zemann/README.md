@@ -13,12 +13,23 @@ Copie `.env.example` para `.env.local`. Sem SMTP, o formulário mostra erro de e
 
 ## Publicar um guia ou case
 
-1. Crie `content/guias/<slug>.mdx` (ou `content/cases/<slug>.mdx`) copiando o frontmatter de um existente.
-2. Escreva com `draft: true` e confira com `ZEMANN_SHOW_DRAFTS=1 pnpm dev:zemann`.
-3. Regras de todo guia: resposta direta no campo `answer` (2–3 frases), tabela ou passo a passo quando couber,
-   pelo menos um dado real da operação, FAQ no frontmatter, `updatedAt` atualizado a cada revisão.
-4. Remova todo comentário `REVISÃO` (o teste falha se um conteúdo publicado contiver essa marca).
-5. Troque para `draft: false` (case: também `authorized: true`, só com autorização por escrito do cliente) e faça o commit.
+Os textos são editados no Notion, na base "Artigos Zemann". **Não edite os `.mdx` à mão:** a rotina acusa
+conflito e para de publicar o artigo até alguém conciliar as versões.
+
+1. Edite a página no Notion. O FAQ fica no fim, na seção "Perguntas frequentes" (título 3 = pergunta).
+2. Mude o status para "Aprovado". Case exige também "Autorizado", só com autorização por escrito do cliente.
+3. O workflow `zemann-notion` valida, faz o commit na main e muda o status para "Publicado". A Vercel leva
+   alguns minutos para atualizar o site.
+4. Se virar "Erro", o motivo está na propriedade "Erro". Corrija e volte para "Aprovado".
+
+Aceita parágrafo, títulos 2 e 3, listas, citação, tabela, divisor, negrito, itálico, código e link.
+Imagem ainda não. Tirar um artigo do ar é manual, no git.
+
+**Conflito:** leve para o Notion o que mudou no `.mdx` e copie para "Versão no git" o hash do arquivo atual:
+`git show HEAD:apps/zemann/content/guias/<slug>.mdx | sha256sum | cut -c1-16`.
+
+Regras de todo guia: resposta direta em 2–3 frases, tabela ou passo a passo quando couber, pelo menos um dado
+real da operação e FAQ. Spec: `docs/superpowers/specs/2026-12-27-zemann-notion-artigos-design.md`.
 
 ## Dados da empresa
 
