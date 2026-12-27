@@ -3,9 +3,10 @@ import { dominiosDaLoja } from "@mypet/plataforma/lojas";
 import { listarMembros } from "@mypet/plataforma/membros";
 import { pode } from "@mypet/plataforma/permissoes";
 import { exigirAcesso } from "@/lib/sessao";
-import { AreaMantida, CampoMantido } from "../../../_componentes/campo-mantido";
+import { AreaMantida, CampoMantido, SelecaoMantida } from "../../../_componentes/campo-mantido";
 import { FormAcao } from "../../../_componentes/form-acao";
 import { convidar, mudarPapel, mudarSituacaoDaLoja, mudarUsuario, novaSenha, remover, renomear, salvarDominios } from "./actions";
+import { ComAvisoDeRemocao, RemoverMembro } from "./usuarios";
 
 const SECAO = "mb-6 rounded-xl border border-slate-200 bg-white p-4 sm:p-6";
 
@@ -30,47 +31,66 @@ export default async function Configuracoes({ params }: PageProps<"/lojas/[slug]
 
       <section className={SECAO}>
         <h2 className="mb-4 font-semibold">Usuários</h2>
-        <ul className="mb-6 divide-y divide-slate-200">
-          {membros.map((m) => (
-            <li key={m.usuarioId} className="py-4 break-words">
-              <p className="font-medium">{m.nome}</p>
-              <p className="mb-3 text-sm text-slate-500">
-                {m.email} · {m.papel === "dono" ? "Dono" : "Operador"}
-                {m.situacao === "inativo" && " · Desativado"}
-              </p>
-              {/* Um formulário com mensagem ou link ocupa a linha inteira, sem desalinhar os outros botões. */}
-              <div className="flex flex-wrap items-start gap-2 [&>form:has(p)]:w-full">
-                <FormAcao
-                  acao={mudarPapel.bind(null, slug, m.usuarioId, m.papel === "dono" ? "operador" : "dono")}
-                  botao={m.papel === "dono" ? "Tornar operador" : "Tornar dono"}
-                  secundario
-                />
-                <FormAcao acao={remover.bind(null, slug, m.usuarioId)} botao="Remover da loja" secundario confirmar={`Remover ${m.nome} desta loja?`} />
-                {geral && (
-                  <>
-                    <FormAcao acao={novaSenha.bind(null, slug, m.usuarioId)} botao="Gerar link de senha" secundario />
+        <ComAvisoDeRemocao>
+          <ul className="mb-6 divide-y divide-slate-200">
+            {membros.map((m) => {
+              const outroPapel = m.papel === "dono" ? "operador" : "dono";
+              // O acesso geral continua entrando mesmo sem o vínculo, então não perde nada.
+              const perdeAcesso = m.usuarioId === acesso.usuarioId && acesso.papel !== "geral";
+              return (
+                <li key={m.usuarioId} className="py-4 break-words">
+                  <p className="font-medium">{m.nome}</p>
+                  <p className="mb-3 text-sm text-slate-500">
+                    {m.email} · {m.papel === "dono" ? "Dono" : "Operador"}
+                    {m.situacao === "inativo" && " · Desativado"}
+                  </p>
+                  {/* Os botões ficam lado a lado; avisos e links de todos vêm depois, em linha inteira. */}
+                  <div className="flex flex-wrap items-start gap-x-2 [&>form]:contents [&>form>*]:order-1 [&>form>*]:w-full [&>form>button]:order-none [&>form>button]:mb-2 [&>form>button]:w-auto [&>form>div:empty]:sr-only">
                     <FormAcao
-                      acao={mudarUsuario.bind(null, slug, m.usuarioId, m.situacao === "ativo" ? "inativo" : "ativo")}
-                      botao={m.situacao === "ativo" ? "Desativar" : "Reativar"}
+                      acao={mudarPapel.bind(null, slug, m.usuarioId, outroPapel)}
+                      botao={m.papel === "dono" ? "Tornar operador" : "Tornar dono"}
                       secundario
-                      confirmar={m.situacao === "ativo" ? `Desativar ${m.nome} em todas as lojas?` : undefined}
+                      avisoAbaixo
+                      confirmar={
+                        perdeAcesso && outroPapel === "operador"
+                          ? "Você vai perder o acesso às configurações desta loja."
+                          : `Tornar ${m.nome} ${outroPapel} desta loja?`
+                      }
                     />
-                  </>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+                    <RemoverMembro
+                      acao={remover.bind(null, slug, m.usuarioId)}
+                      confirmar={
+                        perdeAcesso ? "Remover o seu próprio acesso? Você vai perder o acesso a esta loja." : `Remover ${m.nome} desta loja?`
+                      }
+                    />
+                    {geral && (
+                      <>
+                        <FormAcao acao={novaSenha.bind(null, slug, m.usuarioId)} botao="Gerar link de senha" secundario avisoAbaixo />
+                        <FormAcao
+                          acao={mudarUsuario.bind(null, slug, m.usuarioId, m.situacao === "ativo" ? "inativo" : "ativo")}
+                          botao={m.situacao === "ativo" ? "Desativar" : "Reativar"}
+                          secundario
+                          avisoAbaixo
+                          confirmar={m.situacao === "ativo" ? `Desativar ${m.nome} em todas as lojas?` : undefined}
+                        />
+                      </>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </ComAvisoDeRemocao>
         <h3 className="mb-3 text-sm font-semibold">Convidar</h3>
         <FormAcao acao={convidar.bind(null, slug)} botao="Criar convite">
           <CampoMantido rotulo="E-mail" name="email" type="email" required />
           <label htmlFor="papel" className="mb-1 block text-sm font-medium text-slate-700">
             Perfil
           </label>
-          <select id="papel" name="papel" defaultValue="operador" className="mb-4 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base sm:text-sm">
+          <SelecaoMantida id="papel" name="papel" defaultValue="operador" className="mb-4 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base sm:text-sm">
             <option value="operador">Operador</option>
             <option value="dono">Dono</option>
-          </select>
+          </SelecaoMantida>
         </FormAcao>
       </section>
 

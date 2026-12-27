@@ -9,16 +9,25 @@ import iniciarPostgres from "../../../packages/plataforma/testes/postgres";
 // Painel no computador, com banco temporário e duas lojas de exemplo. Os dados somem ao fechar.
 // Só atende neste computador: a senha de teste é conhecida.
 const pararPostgres = await iniciarPostgres();
-const [a, b] = [await cenario(), await cenario()];
-await renomearLoja(a.geral, "Distribuidora Pet Shop");
-await renomearLoja(b.geral, "Outra loja");
-console.log(`\nSenha de todos: ${SENHA}\nAcesso geral: ${a.geralEmail}\nDono de "Distribuidora Pet Shop": ${a.donoEmail}\nDono de "Outra loja": ${b.donoEmail}\n`);
+async function subirPainel() {
+  const [a, b] = [await cenario(), await cenario()];
+  await renomearLoja(a.geral, "Distribuidora Pet Shop");
+  await renomearLoja(b.geral, "Outra loja");
+  console.log(`\nSenha de todos: ${SENHA}\nAcesso geral: ${a.geralEmail}\nDono de "Distribuidora Pet Shop": ${a.donoEmail}\nDono de "Outra loja": ${b.donoEmail}\n`);
 
-const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
-const servidor = spawn(process.execPath, [next, "dev", "-p", "4109", "-H", "127.0.0.1"], {
-  cwd: fileURLToPath(new URL("..", import.meta.url)),
-  env: { ...process.env, PAINEL_URL: "http://localhost:4109", PAINEL_SEGREDO: randomBytes(32).toString("hex") },
-  stdio: "inherit",
+  const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
+  return spawn(process.execPath, [next, "dev", "-p", "4109", "-H", "127.0.0.1"], {
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
+    env: { ...process.env, PAINEL_URL: "http://localhost:4109", PAINEL_SEGREDO: randomBytes(32).toString("hex") },
+    stdio: "inherit",
+  });
+}
+
+// Se a preparação falhar, o Postgres não pode ficar rodando.
+const servidor = await subirPainel().catch(async (erro) => {
+  console.error(erro);
+  await pararPostgres();
+  process.exit(1);
 });
 process.on("SIGINT", () => servidor.kill());
 servidor.on("exit", async () => {
