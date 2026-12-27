@@ -110,6 +110,7 @@ Cada app roda numa porta fixa:
 | distribuidorapetshop | 4107 |
 | buzzpet | 4108 |
 | zemann | 4109 |
+| painel | 4110 |
 
 Se quiser subir só um app específico, use o comando individual correspondente:
 
@@ -120,7 +121,23 @@ pnpm dev:madpet
 pnpm dev:admin
 pnpm dev:hub
 pnpm dev:zemann
+pnpm dev:painel
 ```
+
+### Painel da plataforma
+
+`pnpm dev:painel` sobe o painel em [http://localhost:4110](http://localhost:4110)
+com um banco temporário e duas lojas de exemplo; a senha e os e-mails de teste
+aparecem no terminal. Os dados somem ao fechar.
+
+No banco de verdade, os comandos são `pnpm --filter @mypet/plataforma <comando>`:
+
+| Comando | Finalidade | Variáveis |
+| --- | --- | --- |
+| `preparar` | Cria os três usuários do banco (ou troca as senhas) | `PLATAFORMA_ADMIN_URL`, `SENHA_MIGRACAO`, `SENHA_APP`, `SENHA_AUTH` |
+| `migrar` | Aplica as migrações pendentes | `PLATAFORMA_MIGRACAO_URL` |
+| `criar-acesso-geral` | Cria a primeira conta de acesso geral | `PLATAFORMA_AUTH_URL`, `SENHA_ACESSO_GERAL`; opcionais `NOME_ACESSO_GERAL` e `EMAIL_ACESSO_GERAL` (sem elas, o comando pergunta) |
+| `recuperar-acesso` | Reativa uma conta e gera o link de nova senha | `PLATAFORMA_AUTH_URL`, `PAINEL_URL`; opcionais `EMAIL_RECUPERAR` e `DESLIGAR_DUAS_ETAPAS=sim` |
 
 ## Scripts
 
@@ -133,6 +150,7 @@ pnpm dev:zemann
 | `pnpm dev:admin` | Inicia só o app admin (porta 4103) |
 | `pnpm dev:hub` | Inicia só o hub (porta 4104) |
 | `pnpm dev:zemann` | Inicia só o site Zemann (porta 4109) |
+| `pnpm dev:painel` | Inicia o painel da plataforma com banco temporário (porta 4110) |
 | `pnpm build` | Gera o build de produção de todos os apps |
 | `pnpm lint` | Executa a análise estática |
 

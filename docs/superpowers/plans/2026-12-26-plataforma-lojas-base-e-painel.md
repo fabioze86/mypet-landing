@@ -1482,7 +1482,7 @@ import { criarLogin, type Login } from "../src/login";
 import { criarRedefinicaoDeSenha, definirSituacaoDoUsuario } from "../src/usuarios";
 import { cenario, entrarNaLoja, novoEmail, SENHA } from "./apoio";
 
-const BASE = "http://localhost:4109";
+const BASE = "http://localhost:4110";
 const enviar = vi.fn<(email: string, url: string) => Promise<void>>(async () => {});
 let login: Login;
 let c: Awaited<ReturnType<typeof cenario>>;
@@ -1866,9 +1866,9 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 4109",
+    "dev": "next dev -p 4110",
     "build": "next build",
-    "start": "next start -p 4109",
+    "start": "next start -p 4110",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "fumaca": "tsx testes/fumaca.mts .next/standalone/apps/painel/server.js",
@@ -1984,7 +1984,7 @@ export default defineConfig({ test: { include: ["lib/**/*.test.ts"] } });
 PLATAFORMA_APP_URL=
 PLATAFORMA_AUTH_URL=
 # Endereço público do painel, sem barra no fim.
-PAINEL_URL=http://localhost:4109
+PAINEL_URL=http://localhost:4110
 # 32 caracteres aleatórios ou mais.
 PAINEL_SEGREDO=
 # Opcional: sem SMTP, os links de convite e de senha são copiados pelo painel.
@@ -3433,9 +3433,9 @@ await renomearLoja(b.geral, "Outra loja");
 console.log(`\nSenha de todos: ${SENHA}\nAcesso geral: ${a.geralEmail}\nDono de "Distribuidora Pet Shop": ${a.donoEmail}\nDono de "Outra loja": ${b.donoEmail}\n`);
 
 const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
-const servidor = spawn(process.execPath, [next, "dev", "-p", "4109"], {
+const servidor = spawn(process.execPath, [next, "dev", "-p", "4110"], {
   cwd: fileURLToPath(new URL("..", import.meta.url)),
-  env: { ...process.env, PAINEL_URL: "http://localhost:4109", PAINEL_SEGREDO: randomBytes(32).toString("hex") },
+  env: { ...process.env, PAINEL_URL: "http://localhost:4110", PAINEL_SEGREDO: randomBytes(32).toString("hex") },
   stdio: "inherit",
 });
 process.on("SIGINT", () => servidor.kill());
@@ -3446,7 +3446,7 @@ servidor.on("exit", async () => {
 ````
 
 Run: `pnpm --filter painel local`
-Expected: mostra a senha e os e-mails de teste e abre em http://localhost:4109. A primeira página demora, porque é compilada na hora.
+Expected: mostra a senha e os e-mails de teste e abre em http://localhost:4110. A primeira página demora, porque é compilada na hora.
 
 - [ ] **Step 6: Conferir no navegador, em 1280 px e 390 px**
 
@@ -3492,7 +3492,7 @@ No fim do comando `test`, acrescente ` && pnpm --filter @mypet/plataforma test &
 Em `README.md`, depois da linha `| buzzpet | 4108 |`:
 
 ```markdown
-| painel | 4109 |
+| painel | 4110 |
 ```
 
 - [ ] **Step 2: Criar a verificação automática**

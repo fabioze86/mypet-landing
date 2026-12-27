@@ -1,0 +1,41 @@
+name: Plataforma
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/plataforma/**"
+      - "apps/painel/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/plataforma.yml"
+  pull_request:
+    paths:
+      - "packages/plataforma/**"
+      - "apps/painel/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/plataforma.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.8.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec eslint packages/plataforma apps/painel
+      - run: pnpm --filter @mypet/plataforma typecheck
+      - run: pnpm --filter @mypet/plataforma test
+      - run: pnpm --filter painel test
+      - run: pnpm --filter painel build
+      - run: pnpm --filter painel typecheck
+      - run: pnpm --filter painel fumaca

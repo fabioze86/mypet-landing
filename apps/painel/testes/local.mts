@@ -16,9 +16,9 @@ async function subirPainel() {
   console.log(`\nSenha de todos: ${SENHA}\nAcesso geral: ${a.geralEmail}\nDono de "Distribuidora Pet Shop": ${a.donoEmail}\nDono de "Outra loja": ${b.donoEmail}\n`);
 
   const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
-  return spawn(process.execPath, [next, "dev", "-p", "4109", "-H", "127.0.0.1"], {
+  return spawn(process.execPath, [next, "dev", "-p", "4110", "-H", "127.0.0.1"], {
     cwd: fileURLToPath(new URL("..", import.meta.url)),
-    env: { ...process.env, PAINEL_URL: "http://localhost:4109", PAINEL_SEGREDO: randomBytes(32).toString("hex") },
+    env: { ...process.env, PAINEL_URL: "http://localhost:4110", PAINEL_SEGREDO: randomBytes(32).toString("hex") },
     stdio: "inherit",
   });
 }

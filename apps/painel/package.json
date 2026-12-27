@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 4109",
+    "dev": "next dev -p 4110",
     "build": "next build",
-    "start": "next start -p 4109",
+    "start": "next start -p 4110",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "fumaca": "tsx testes/fumaca.mts .next/standalone/apps/painel/server.js",
