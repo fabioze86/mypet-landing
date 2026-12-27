@@ -7,3 +7,9 @@ describe("destinoSeguro", () => {
     expect(destinoSeguro(v)).toBe("/lojas"),
   );
 });
+
+describe("destinoSeguro olha o resultado", () => {
+  it.each(["/..//mau.com", "/.//mau.com", "/%2e%2e//mau.com", "/a/..//mau.com/x"])("recusa %s", (v) =>
+    expect(destinoSeguro(v)).toBe("/lojas"),
+  );
+});

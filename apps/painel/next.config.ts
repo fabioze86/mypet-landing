@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@mypet/plataforma"],
   serverExternalPackages: ["pg"],
   poweredByHeader: false,
+  // Os códigos de convite e de senha estão na URL e nos argumentos das ações: fora do log de desenvolvimento.
+  logging: { serverFunctions: false, incomingRequests: { ignore: [/convite|redefinir-senha|reset-password/] } },
   async headers() {
     return [
       {

@@ -27,7 +27,7 @@ export function FormAcao({
     >
       {children}
       {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
-      {estado?.ok && <Aviso tipo="ok">{estado.ok}</Aviso>}
+      <Aviso tipo="ok">{estado?.ok}</Aviso>
       {estado?.link && (
         <input
           readOnly

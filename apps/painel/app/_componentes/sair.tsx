@@ -1,18 +1,29 @@
 "use client";
 
-import { loginCliente } from "@/lib/login-cliente";
+import { destinoSeguro } from "@/lib/destino";
+import { mensagemDeErro, loginCliente } from "@/lib/login-cliente";
+import { Aviso } from "./ui";
+import { useEnvio } from "./use-envio";
 
-export function Sair() {
+/** voltarPara: caminho interno aberto depois de sair. */
+export function Sair({ voltarPara, rotulo = "Sair" }: { voltarPara?: string; rotulo?: string }) {
+  const { erro, enviando, enviar } = useEnvio();
+
+  function sair() {
+    enviar(async () => {
+      const { error } = await loginCliente.signOut();
+      if (error) return { erro: mensagemDeErro(error) };
+      window.location.assign(voltarPara ? destinoSeguro(voltarPara) : "/entrar");
+      return { saindo: true };
+    });
+  }
+
   return (
-    <button
-      type="button"
-      className="min-h-11 text-sm underline"
-      onClick={async () => {
-        await loginCliente.signOut();
-        window.location.assign("/entrar");
-      }}
-    >
-      Sair
-    </button>
+    <>
+      {erro && <Aviso tipo="erro">{erro}</Aviso>}
+      <button type="button" className="min-h-11 text-sm underline disabled:opacity-60" disabled={enviando} onClick={sair}>
+        {rotulo}
+      </button>
+    </>
   );
 }

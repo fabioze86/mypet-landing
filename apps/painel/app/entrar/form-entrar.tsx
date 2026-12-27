@@ -1,30 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import type { FormEvent } from "react";
 import { loginCliente, mensagemDeErro } from "@/lib/login-cliente";
 import { Aviso, Botao, Campo } from "../_componentes/ui";
+import { useEnvio } from "../_componentes/use-envio";
 
 export function FormEntrar({ destino }: { destino: string }) {
-  const [erro, setErro] = useState("");
-  const [enviando, setEnviando] = useState(false);
+  const { erro, enviando, enviar } = useEnvio();
 
-  async function entrar(e: FormEvent<HTMLFormElement>) {
+  function entrar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const dados = new FormData(e.currentTarget);
-    setErro("");
-    setEnviando(true);
-    const { data, error } = await loginCliente.signIn.email({
-      email: String(dados.get("email")),
-      password: String(dados.get("senha")),
+    enviar(async () => {
+      const { data, error } = await loginCliente.signIn.email({
+        email: String(dados.get("email")),
+        password: String(dados.get("senha")),
+      });
+      if (error) return { erro: mensagemDeErro(error, { naEntrada: true }) };
+      const pedeCodigo = "twoFactorRedirect" in data && data.twoFactorRedirect;
+      window.location.assign(pedeCodigo ? `/entrar/codigo?destino=${encodeURIComponent(destino)}` : destino);
+      return { saindo: true };
     });
-    if (error) {
-      setErro(mensagemDeErro(error));
-      setEnviando(false);
-      return;
-    }
-    const pedeCodigo = "twoFactorRedirect" in data && data.twoFactorRedirect;
-    window.location.assign(pedeCodigo ? `/entrar/codigo?destino=${encodeURIComponent(destino)}` : destino);
   }
 
   return (

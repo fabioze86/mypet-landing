@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mensagemDeErro } from "./login-cliente";
+import { mensagemDeErro, precisaEntrarDeNovo } from "./login-cliente";
 
 describe("mensagemDeErro", () => {
   it.each([
@@ -12,4 +12,19 @@ describe("mensagemDeErro", () => {
     [{ status: 401, code: "INVALID_CODE" }, "Código incorreto. Confira e tente de novo."],
     [{ status: 500 }, "Não foi possível concluir. Tente de novo."],
   ])("%j", (erro, esperado) => expect(mensagemDeErro(erro)).toBe(esperado));
+});
+
+describe("401 sem código conhecido", () => {
+  it("na tela de entrada é e-mail ou senha", () => {
+    expect(mensagemDeErro({ status: 401 }, { naEntrada: true })).toBe("E-mail ou senha incorretos.");
+  });
+
+  it.each([{ status: 401 }, { status: 401, code: "UNAUTHORIZED" }])("fora dela é sessão vencida: %j", (erro) => {
+    expect(mensagemDeErro(erro)).toBe("Sua sessão venceu. Entre de novo.");
+    expect(precisaEntrarDeNovo(erro)).toBe(true);
+  });
+
+  it.each([{ status: 401, code: "INVALID_CODE" }, { status: 400, code: "INVALID_PASSWORD" }, null])("não manda entrar de novo: %j", (erro) => {
+    expect(precisaEntrarDeNovo(erro)).toBe(false);
+  });
 });

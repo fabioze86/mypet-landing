@@ -2,6 +2,7 @@
 
 import { createAuthClient } from "better-auth/react";
 import { twoFactorClient } from "better-auth/client/plugins";
+import { FALHA } from "./envio";
 
 export const loginCliente = createAuthClient({ plugins: [twoFactorClient()] });
 
@@ -18,10 +19,19 @@ const MENSAGENS: Record<string, string> = {
   INVALID_TWO_FACTOR_COOKIE: "Esta entrada expirou. Volte e entre de novo com sua senha.",
 };
 
-export function mensagemDeErro(erro: { status?: number; code?: string } | null | undefined): string {
+type Erro = { status?: number; code?: string } | null | undefined;
+
+// Respostas 401 que falam do que foi digitado, não da sessão.
+const DIGITADO = ["INVALID_CODE", "INVALID_BACKUP_CODE", "INVALID_EMAIL_OR_PASSWORD"];
+
+export function precisaEntrarDeNovo(erro: Erro): boolean {
+  return erro?.status === 401 && !DIGITADO.includes(erro.code ?? "");
+}
+
+export function mensagemDeErro(erro: Erro, { naEntrada = false } = {}): string {
   // O código vem antes do status: o bloqueio da conta também responde 429.
   if (erro?.code && MENSAGENS[erro.code]) return MENSAGENS[erro.code];
   if (erro?.status === 429) return "Muitas tentativas. Aguarde alguns minutos.";
-  if (erro?.status === 401) return "E-mail ou senha incorretos.";
-  return "Não foi possível concluir. Tente de novo.";
+  if (erro?.status === 401) return naEntrada ? "E-mail ou senha incorretos." : "Sua sessão venceu. Entre de novo.";
+  return FALHA;
 }

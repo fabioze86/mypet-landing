@@ -2,5 +2,7 @@
 export function destinoSeguro(valor: string | string[] | undefined): string {
   if (typeof valor !== "string" || !valor.startsWith("/") || /[\\\s]/.test(valor)) return "/lojas";
   const url = new URL(valor, "http://painel.invalid");
-  return url.origin === "http://painel.invalid" ? url.pathname + url.search : "/lojas";
+  // Confere o resultado: "/..//mau.com" vira "//mau.com", que o navegador lê como outro site.
+  if (url.origin !== "http://painel.invalid" || url.pathname.startsWith("//")) return "/lojas";
+  return url.pathname + url.search;
 }

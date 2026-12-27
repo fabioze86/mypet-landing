@@ -17,10 +17,12 @@ export const usuarioAtual = cache(async (): Promise<Usuario | null> => {
 });
 
 /** Exige login. Acesso geral sem verificação em duas etapas só consegue abrir /seguranca. */
-export async function exigirUsuario(opcoes: { semDuasEtapas?: boolean } = {}): Promise<Usuario> {
+export async function exigirUsuario(opcoes: { semDuasEtapas?: boolean; voltarPara?: string } = {}): Promise<Usuario> {
   const usuario = await usuarioAtual();
   if (!usuario) redirect("/entrar");
-  if (usuario.acessoGeral && !usuario.duasEtapas && !opcoes.semDuasEtapas) redirect("/seguranca");
+  if (usuario.acessoGeral && !usuario.duasEtapas && !opcoes.semDuasEtapas) {
+    redirect(opcoes.voltarPara ? `/seguranca?destino=${encodeURIComponent(opcoes.voltarPara)}` : "/seguranca");
+  }
   return usuario;
 }
 
