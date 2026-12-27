@@ -4,6 +4,7 @@ import { twoFactor } from "better-auth/plugins";
 import { registrar } from "./auditoria";
 import { comAutenticacao, poolAuth } from "./conexao";
 import { SENHA_MAXIMA, SENHA_MINIMA } from "./convites";
+import { regrasDeEntrada } from "./regras-de-entrada";
 
 const LIMITE_POR_EMAIL = 10;
 const JANELA = "15 minutes";
@@ -46,6 +47,8 @@ export function criarLogin(cfg: ConfigLogin) {
       // A VPS só recebe visitas pelo túnel da Cloudflare, que define este cabeçalho.
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
     },
+    // O painel não usa. Vale para o handler HTTP, não para chamadas por login.api.
+    disabledPaths: ["/update-user", "/change-email", "/change-password", "/delete-user", "/delete-user/callback"],
     rateLimit: {
       enabled: true,
       storage: "database",
@@ -66,6 +69,9 @@ export function criarLogin(cfg: ConfigLogin) {
       minPasswordLength: SENHA_MINIMA,
       maxPasswordLength: SENHA_MAXIMA,
       revokeSessionsOnPasswordReset: true,
+      onPasswordReset: async ({ user }) => {
+        await comAutenticacao((db) => registrar(db, { lojaId: null, usuarioId: user.id, acao: "usuario.senha_redefinida" }));
+      },
       sendResetPassword: async ({ user, url }) => {
         if (!cfg.enviarRedefinicao) return;
         // Sem await: o tempo de resposta não pode revelar se o e-mail existe.
@@ -92,21 +98,15 @@ export function criarLogin(cfg: ConfigLogin) {
               return r.rowCount === 1;
             });
             // Mesma resposta de senha errada, para não revelar que a conta existe.
-            if (!ativo) throw new APIError("UNAUTHORIZED", { message: "Invalid email or password" });
-          },
-          after: async (sessao) => {
-            await comAutenticacao(async (db) => {
-              await db.query(
-                `delete from autenticacao.tentativas_login where email = (select "email" from autenticacao."user" where "id" = $1)`,
-                [sessao.userId],
-              );
-              await registrar(db, { lojaId: null, usuarioId: sessao.userId, acao: "login.sessao_criada" });
-            });
+            if (!ativo) {
+              throw new APIError("UNAUTHORIZED", { message: "Invalid email or password", code: "INVALID_EMAIL_OR_PASSWORD" });
+            }
           },
         },
       },
     },
-    plugins: [twoFactor({ issuer: "Painel da loja" })],
+    // trustDeviceMaxAge 0: nenhum aparelho fica dispensado do segundo fator. A ordem dos plugins importa.
+    plugins: [twoFactor({ issuer: "Painel da loja", trustDeviceMaxAge: 0 }), regrasDeEntrada()],
   });
 }
 
