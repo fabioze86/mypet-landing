@@ -6,7 +6,9 @@
     "dev": "next dev -p 4109",
     "build": "next build",
     "start": "next start -p 4109",
-    "test": "vitest run"
+    "test": "vitest run",
+    "notion:publicar": "tsx scripts/notion/publish-cli.ts",
+    "notion:importar": "tsx --env-file=.env.local scripts/notion/import-cli.ts"
   },
   "dependencies": {
     "@mdx-js/loader": "^3.1.1",
