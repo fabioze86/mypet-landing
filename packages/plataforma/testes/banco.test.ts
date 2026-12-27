@@ -63,6 +63,27 @@ describe("conexão", () => {
     expect(rows).toEqual([{ loja: LOJA, usuario: "plataforma_app" }]);
   });
 
+  it("não responde num banco sem as migrations", async () => {
+    const urls = [process.env.PLATAFORMA_APP_URL!, process.env.PLATAFORMA_AUTH_URL!];
+    const admin = new URL(process.env.PLATAFORMA_MIGRACAO_URL!);
+    admin.username = admin.password = "postgres";
+    const cliente = new Client({ connectionString: admin.href });
+    await cliente.connect();
+    await cliente.query("create database vazio");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await fecharConexoes();
+      [process.env.PLATAFORMA_APP_URL, process.env.PLATAFORMA_AUTH_URL] = urls.map((u) => u.replace(/\/plataforma$/, "/vazio"));
+      expect(await bancoResponde()).toBe(false);
+    } finally {
+      [process.env.PLATAFORMA_APP_URL, process.env.PLATAFORMA_AUTH_URL] = urls;
+      await fecharConexoes();
+      await cliente.query("drop database vazio");
+      await cliente.end();
+      log.mockRestore();
+    }
+  });
+
   it("recusa loja inválida antes de abrir a transação", async () => {
     await expect(comLoja("' or true --", async () => 1)).rejects.toThrow("Loja inválida.");
   });

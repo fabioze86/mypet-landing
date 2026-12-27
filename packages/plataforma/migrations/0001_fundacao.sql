@@ -109,6 +109,8 @@ create table public.convites (
   email text not null check (email = lower(email)),
   papel text not null check (papel in ('dono', 'operador')),
   codigo_hash text not null unique,
+  -- O convite só vale enquanto quem o criou puder convidar para a loja.
+  criado_por uuid not null references autenticacao."user" ("id") on delete cascade,
   expira_em timestamptz not null,
   usado_em timestamptz,
   criado_em timestamptz not null default now()
@@ -131,6 +133,9 @@ language sql stable
 as $$ select nullif(current_setting('app.loja_id', true), '')::uuid $$;
 
 -- Usada em toda tabela de loja, inclusive nas próximas etapas.
+-- Migration que altera dados afeta 0 linhas por causa da RLS forçada: na mesma transação, use
+-- "alter table ... no force row level security", altere e volte com "force". Não crie regra
+-- permissiva para plataforma_migracao.
 create function public.proteger_tabela_de_loja(tabela regclass) returns void
 language plpgsql
 as $$

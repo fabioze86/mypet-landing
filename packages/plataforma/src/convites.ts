@@ -20,11 +20,22 @@ const NovoUsuario = z.object({
 });
 const INVALIDO = "Convite inválido ou vencido. Peça um novo.";
 
+/**
+ * O convite (alias c) só vale se quem o criou continua ativo e é acesso geral ou dono da loja:
+ * senão, um dono removido voltaria por um convite que deixou pronto.
+ */
+const CRIADOR_VALE = `exists (select 1 from autenticacao."user" cr
+  where cr."id" = c.criado_por and cr."situacao" = 'ativo'
+    and (cr."acessoGeral" or exists (select 1 from public.membros d
+          where d.loja_id = c.loja_id and d.usuario_id = cr."id" and d.papel = 'dono')))`;
+
 export function validar<T>(schema: z.ZodType<T>, valor: unknown): T {
   const r = schema.safeParse(valor);
   if (!r.success) throw new ErroDeUso(r.error.issues[0]?.message ?? "Dados inválidos.");
   return r.data;
 }
+
+const alvoDoConvite = (email: string, papel: Papel) => `${email} (${papel})`;
 
 function hashDoCodigo(codigo: string): string {
   return createHash("sha256").update(codigo).digest("hex");
@@ -41,11 +52,12 @@ export async function inserirConvite(
     dados.email,
   ]);
   await db.query(
-    `insert into public.convites (loja_id, email, papel, codigo_hash, expira_em)
-     values ($1, $2, $3, $4, now() + interval '7 days')`,
-    [dados.lojaId, dados.email, dados.papel, hashDoCodigo(codigo)],
+    `insert into public.convites (loja_id, email, papel, codigo_hash, criado_por, expira_em)
+     values ($1, $2, $3, $4, $5, now() + interval '7 days')`,
+    [dados.lojaId, dados.email, dados.papel, hashDoCodigo(codigo), dados.usuarioId],
   );
-  await registrar(db, { lojaId: dados.lojaId, usuarioId: dados.usuarioId, acao: "convite.criado", alvo: dados.email });
+  const alvo = alvoDoConvite(dados.email, dados.papel);
+  await registrar(db, { lojaId: dados.lojaId, usuarioId: dados.usuarioId, acao: "convite.criado", alvo });
   return codigo;
 }
 
@@ -64,6 +76,37 @@ export async function criarConvite(acesso: Acesso, entrada: { email: string; pap
   });
 }
 
+export type ConvitePendente = { id: string; email: string; papel: Papel; expiraEm: Date };
+
+/** Os que ainda podem ser aceitos. */
+export async function listarConvites(acesso: Acesso): Promise<ConvitePendente[]> {
+  exigir(acesso.papel, "loja.usuarios");
+  return comAutenticacao(async (db) => {
+    const { rows } = await db.query<ConvitePendente>(
+      `select c.id, c.email, c.papel, c.expira_em as "expiraEm" from public.convites c
+        where c.loja_id = $1 and c.usado_em is null and c.expira_em > now() and ${CRIADOR_VALE}
+        order by c.criado_em`,
+      [acesso.loja.id],
+    );
+    return rows;
+  });
+}
+
+export async function cancelarConvite(acesso: Acesso, conviteId: string): Promise<void> {
+  exigir(acesso.papel, "loja.usuarios");
+  const NAO_ENCONTRADO = "Convite não encontrado. Ele pode já ter sido aceito ou cancelado.";
+  const id = validar(z.uuid(NAO_ENCONTRADO), conviteId);
+  await comAutenticacao(async (db) => {
+    const { rows } = await db.query<{ email: string; papel: Papel }>(
+      "delete from public.convites where id = $1 and loja_id = $2 and usado_em is null returning email, papel",
+      [id, acesso.loja.id],
+    );
+    if (!rows[0]) throw new ErroDeUso(NAO_ENCONTRADO);
+    const alvo = alvoDoConvite(rows[0].email, rows[0].papel);
+    await registrar(db, { lojaId: acesso.loja.id, usuarioId: acesso.usuarioId, acao: "convite.cancelado", alvo });
+  });
+}
+
 export type ConviteAberto = { loja: string; slug: string; email: string; papel: Papel; jaTemConta: boolean };
 
 export async function lerConvite(codigo: string): Promise<ConviteAberto | null> {
@@ -72,7 +115,7 @@ export async function lerConvite(codigo: string): Promise<ConviteAberto | null> 
       `select l.nome as loja, l.slug, c.email, c.papel,
               exists (select 1 from autenticacao."user" u where u."email" = c.email) as "jaTemConta"
          from public.convites c join public.lojas l on l.id = c.loja_id
-        where c.codigo_hash = $1 and c.usado_em is null and c.expira_em > now()`,
+        where c.codigo_hash = $1 and c.usado_em is null and c.expira_em > now() and ${CRIADOR_VALE}`,
       [hashDoCodigo(codigo)],
     );
     return rows[0] ?? null;
@@ -80,11 +123,21 @@ export async function lerConvite(codigo: string): Promise<ConviteAberto | null> 
 }
 
 async function consumir(db: Consulta, codigo: string) {
+  // Trava a loja (como as mudanças de vínculo) e o criador (como a desativação). Uma perda de acesso em
+  // andamento termina antes, e o update abaixo, por ser outro comando, já a enxerga.
+  await db.query(
+    `select 1 from public.convites c
+       join public.lojas l on l.id = c.loja_id
+       join autenticacao."user" cr on cr."id" = c.criado_por
+      where c.codigo_hash = $1
+        for share of l, cr`,
+    [hashDoCodigo(codigo)],
+  );
   // O update trava a linha: dois cliques no mesmo link não passam os dois.
   const { rows } = await db.query<{ loja_id: string; email: string; papel: Papel; slug: string }>(
     `update public.convites c set usado_em = now()
        from public.lojas l
-      where l.id = c.loja_id and c.codigo_hash = $1 and c.usado_em is null and c.expira_em > now()
+      where l.id = c.loja_id and c.codigo_hash = $1 and c.usado_em is null and c.expira_em > now() and ${CRIADOR_VALE}
       returning c.loja_id, c.email, c.papel, l.slug`,
     [hashDoCodigo(codigo)],
   );
@@ -98,7 +151,7 @@ async function vincular(db: Consulta, c: { loja_id: string; email: string; papel
      on conflict (loja_id, usuario_id) do nothing`,
     [c.loja_id, usuarioId, c.papel],
   );
-  await registrar(db, { lojaId: c.loja_id, usuarioId, acao: "convite.aceito", alvo: c.email });
+  await registrar(db, { lojaId: c.loja_id, usuarioId, acao: "convite.aceito", alvo: alvoDoConvite(c.email, c.papel) });
 }
 
 export async function inserirUsuario(

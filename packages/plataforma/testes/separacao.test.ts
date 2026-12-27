@@ -1,6 +1,58 @@
+import type { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { comAutenticacao, comLoja, fecharConexoes } from "../src/conexao";
 import { cenario, comoMigracao } from "./apoio";
+
+/** Fora da exigência de loja_id obrigatório: a própria loja, e a auditoria, que guarda também ações sem loja. */
+const SEM_LOJA_OBRIGATORIA = ["public.lojas", "public.auditoria"];
+
+/** Parte de tudo a que o app tem acesso, e não só do que já se declara de loja. */
+async function problemasDeSeparacao(db: Client): Promise<string[]> {
+  const relacoes = await db.query<{ nome: string; tipo: string; rls: boolean; invocador: boolean; lojaObrigatoria: boolean }>(
+    `select n.nspname || '.' || c.relname as nome, c.relkind as tipo,
+            c.relrowsecurity and c.relforcerowsecurity as rls,
+            coalesce(c.reloptions && array['security_invoker=true', 'security_invoker=on', 'security_invoker=1'], false) as invocador,
+            exists (select 1 from pg_attribute a
+                     where a.attrelid = c.oid and a.attname = 'loja_id' and a.attnotnull and not a.attisdropped) as "lojaObrigatoria"
+       from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname <> 'information_schema' and n.nspname !~ '^pg_' and c.relkind in ('r', 'p', 'v', 'm', 'f')
+        and (has_table_privilege('plataforma_app', c.oid, 'select, insert, update, delete, truncate, references, trigger')
+          or has_any_column_privilege('plataforma_app', c.oid, 'select, insert, update, references'))
+      order by 1`,
+  );
+  const { rows: regras } = await db.query<{ nome: string; regra: string }>(
+    `select schemaname || '.' || tablename as nome,
+            concat_ws(' | ', policyname, permissive, cmd, roles::text, qual, with_check) as regra
+       from pg_policies where roles && array['plataforma_app', 'public']::name[]`,
+  );
+  const problemas: string[] = [];
+  for (const r of relacoes.rows) {
+    const problema = (texto: string) => problemas.push(`${r.nome}: ${texto}`);
+    if (r.tipo === "v") {
+      if (!r.invocador) problema("visão sem security_invoker");
+      continue;
+    }
+    if (!r.lojaObrigatoria && !SEM_LOJA_OBRIGATORIA.includes(r.nome)) problema("sem loja_id obrigatório");
+    if (!r.rls) problema("sem RLS ligada e forçada");
+    const condicao = `(${r.nome === "public.lojas" ? "id" : "loja_id"} = loja_atual())`;
+    const esperada = `por_loja | PERMISSIVE | ALL | {plataforma_app} | ${condicao} | ${condicao}`;
+    const doApp = regras.filter((x) => x.nome === r.nome).map((x) => x.regra);
+    if (doApp.length !== 1 || doApp[0] !== esperada) problema("regra diferente da esperada");
+  }
+  // Sem loja_id na chave, uma linha de uma loja poderia apontar para a de outra: a chave ignora a RLS.
+  const { rows: chaves } = await db.query<{ problema: string }>(
+    `select n.nspname || '.' || c.relname || ': chave estrangeira ' || k.conname || ' sem loja_id' as problema
+       from pg_constraint k
+       join pg_class c on c.oid = k.conrelid
+       join pg_namespace n on n.oid = c.relnamespace
+       join pg_attribute origem on origem.attrelid = k.conrelid and origem.attname = 'loja_id'
+       join pg_attribute destino on destino.attrelid = k.confrelid and destino.attname = 'loja_id'
+      where k.contype = 'f' and not exists (
+        select 1 from generate_subscripts(k.conkey, 1) i where k.conkey[i] = origem.attnum and k.confkey[i] = destino.attnum)`,
+  );
+  problemas.push(...chaves.map((k) => k.problema));
+  return problemas.sort((x, y) => x.split(":")[0].localeCompare(y.split(":")[0]));
+}
 
 let a: Awaited<ReturnType<typeof cenario>>;
 let b: Awaited<ReturnType<typeof cenario>>;
@@ -85,15 +137,67 @@ describe("separação entre lojas", () => {
     expect(rows).toEqual([]);
   });
 
-  it("toda tabela com loja_id tem RLS forçada e a regra por_loja", async () => {
-    const { rows } = await comoMigracao((db) =>
-      db.query(`select c.relname from pg_class c
-          join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
-          join pg_attribute a on a.attrelid = c.oid and a.attname = 'loja_id' and not a.attisdropped
-         where c.relkind in ('r', 'p')
-           and not (c.relrowsecurity and c.relforcerowsecurity
-             and exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polname = 'por_loja'))`),
-    );
-    expect(rows).toEqual([]);
+  it("tudo a que o app tem acesso é separado por loja", async () => {
+    expect(await comoMigracao(problemasDeSeparacao)).toEqual([]);
+  });
+
+  it("a conferência pega o que escaparia da separação", async () => {
+    const achados = await comoMigracao(async (db) => {
+      // Tudo dentro de uma transação desfeita: o catálogo enxerga, o banco não fica com nada.
+      await db.query("begin");
+      await db.query(`
+        create table public.ruim_filha (id int, item_id int references public.teste_itens (id));
+        grant select on public.ruim_filha to plataforma_app;
+
+        create table public.ruim_nulo (loja_id uuid);
+        select public.proteger_tabela_de_loja('public.ruim_nulo');
+        grant insert on public.ruim_nulo to plataforma_app;
+
+        create table public.ruim_sem_forcar (loja_id uuid not null);
+        select public.proteger_tabela_de_loja('public.ruim_sem_forcar');
+        alter table public.ruim_sem_forcar no force row level security;
+        grant select on public.ruim_sem_forcar to plataforma_app;
+
+        create table public.ruim_regra_a_mais (loja_id uuid not null);
+        select public.proteger_tabela_de_loja('public.ruim_regra_a_mais');
+        create policy tudo on public.ruim_regra_a_mais for select using (true);
+        grant select on public.ruim_regra_a_mais to plataforma_app;
+
+        create table public.ruim_expressao (loja_id uuid not null);
+        alter table public.ruim_expressao enable row level security;
+        alter table public.ruim_expressao force row level security;
+        create policy por_loja on public.ruim_expressao for all to plataforma_app using (true) with check (true);
+        grant update (loja_id) on public.ruim_expressao to plataforma_app;
+
+        create view public.ruim_visao as select * from public.teste_itens;
+        grant select on public.ruim_visao to plataforma_app;
+        create view public.boa_visao with (security_invoker = true) as select * from public.teste_itens;
+        grant select on public.boa_visao to plataforma_app;
+
+        create table public.ruim_chave (loja_id uuid not null, item_id int references public.teste_itens (id));
+        select public.proteger_tabela_de_loja('public.ruim_chave');
+        grant select on public.ruim_chave to plataforma_app;
+
+        create unique index on public.teste_itens (loja_id, id);
+        create table public.boa_chave (loja_id uuid not null, item_id int,
+          foreign key (loja_id, item_id) references public.teste_itens (loja_id, id));
+        select public.proteger_tabela_de_loja('public.boa_chave');
+        grant select on public.boa_chave to plataforma_app;
+      `);
+      const problemas = await problemasDeSeparacao(db);
+      await db.query("rollback");
+      return problemas;
+    });
+    expect(achados).toEqual([
+      "public.ruim_chave: chave estrangeira ruim_chave_item_id_fkey sem loja_id",
+      "public.ruim_expressao: regra diferente da esperada",
+      "public.ruim_filha: sem loja_id obrigatório",
+      "public.ruim_filha: sem RLS ligada e forçada",
+      "public.ruim_filha: regra diferente da esperada",
+      "public.ruim_nulo: sem loja_id obrigatório",
+      "public.ruim_regra_a_mais: regra diferente da esperada",
+      "public.ruim_sem_forcar: sem RLS ligada e forçada",
+      "public.ruim_visao: visão sem security_invoker",
+    ]);
   });
 });

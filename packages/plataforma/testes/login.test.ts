@@ -164,7 +164,7 @@ describe("recuperação de acesso", () => {
     await removerMembro(c.geral, usuarioId);
     expect((await entrar(email)).status).toBe(401);
 
-    const token = await recuperarAcesso(email);
+    const { token } = await recuperarAcesso(email);
     expect((await post("/reset-password", { token, newPassword: "senha-nova-depois-de-voltar" })).status).toBe(200);
     const r = await entrar(email, "senha-nova-depois-de-voltar");
     expect(r.status).toBe(200);
@@ -270,16 +270,33 @@ describe("links e auditoria da recuperação", () => {
     const outro = await entrarNaLoja(c.dono, "operador");
     const doPainel = await criarRedefinicaoDeSenha(c.geral, um.usuarioId);
     const daOutraConta = await criarRedefinicaoDeSenha(c.geral, outro.usuarioId);
-    const anterior = await recuperarAcesso(um.email);
-    const atual = await recuperarAcesso(um.email);
+    const { token: anterior } = await recuperarAcesso(um.email);
+    const { token: atual } = await recuperarAcesso(um.email);
     for (const token of [doPainel, anterior]) expect((await post("/reset-password", { token, newPassword: NOVA })).status).toBe(400);
     expect((await post("/reset-password", { token: atual, newPassword: NOVA })).status).toBe(200);
     expect((await post("/reset-password", { token: daOutraConta, newPassword: NOVA })).status).toBe(200);
   });
 
+  it("a senha antiga para de valer antes mesmo de o link ser usado", async () => {
+    const um = await entrarNaLoja(c.dono, "operador");
+    expect((await entrar(um.email)).status).toBe(200);
+    await recuperarAcesso(um.email);
+    expect((await entrar(um.email)).status).toBe(401);
+  });
+
+  it("conta bloqueada por tentativas consegue entrar depois de redefinir", async () => {
+    const um = await entrarNaLoja(c.dono, "operador");
+    for (let i = 0; i < 10; i++) await entrar(um.email, "senha-errada-mesmo");
+    expect((await entrar(um.email)).status).toBe(429);
+    const { token } = await recuperarAcesso(um.email);
+    expect(await tentativas(um.email)).toBeNull();
+    expect((await post("/reset-password", { token, newPassword: NOVA })).status).toBe(200);
+    expect((await entrar(um.email, NOVA)).status).toBe(200);
+  });
+
   it("com a opção e sem cadastro de duas etapas, não audita a remoção", async () => {
     const um = await entrarNaLoja(c.dono, "operador");
-    await recuperarAcesso(um.email, { desligarDuasEtapas: true });
+    expect((await recuperarAcesso(um.email, { desligarDuasEtapas: true })).desligouDuasEtapas).toBe(false);
     expect(await auditorias(um.usuarioId, "usuario.duas_etapas_removidas_na_recuperacao")).toEqual([]);
     expect(await auditorias(um.usuarioId, "usuario.acesso_recuperado")).toHaveLength(1);
   });
@@ -293,7 +310,7 @@ describe("recuperação de quem usa duas etapas", () => {
   it("sem a opção, encerra as sessões e mantém as duas etapas", async () => {
     const um = await entrarNaLoja(c.dono, "operador");
     const { cookie } = await ligarDuasEtapas(um.email);
-    const token = await recuperarAcesso(um.email);
+    const { token } = await recuperarAcesso(um.email);
     expect(await sessaoDe(cookie)).toBeNull();
     expect(await cadastro(um.usuarioId)).toBe(1);
     expect((await post("/reset-password", { token, newPassword: NOVA })).status).toBe(200);
@@ -307,7 +324,8 @@ describe("recuperação de quem usa duas etapas", () => {
     await comAutenticacao((db) =>
       db.query(`update autenticacao."twoFactor" set "lockedUntil" = now() + interval '1 hour' where "userId" = $1`, [um.usuarioId]),
     );
-    const token = await recuperarAcesso(um.email, { desligarDuasEtapas: true });
+    const { token, desligouDuasEtapas } = await recuperarAcesso(um.email, { desligarDuasEtapas: true });
+    expect(desligouDuasEtapas).toBe(true);
     expect(await sessaoDe(cookie)).toBeNull();
     expect(await cadastro(um.usuarioId)).toBe(0);
     expect(await auditorias(um.usuarioId, "usuario.duas_etapas_removidas_na_recuperacao")).toEqual([{ loja_id: null, alvo: um.email }]);

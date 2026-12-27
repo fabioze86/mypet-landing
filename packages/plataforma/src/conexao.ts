@@ -89,11 +89,11 @@ export async function comAutenticacao<T>(fn: (db: Consulta) => Promise<T>): Prom
   return emTransacao(poolAuth(), null, fn);
 }
 
-/** Usada pela verificação de saúde. */
+/** Usada pela verificação de saúde. Consulta tabelas reais: um banco sem as migrations não passa. */
 export async function bancoResponde(): Promise<boolean> {
   try {
-    await poolApp().query("select 1");
-    await poolAuth().query("select 1");
+    await poolApp().query("select 1 from public.lojas limit 1");
+    await poolAuth().query('select 1 from autenticacao."user" limit 1');
     return true;
   } catch (erro) {
     console.error("[plataforma] banco não responde:", (erro as Error).message);

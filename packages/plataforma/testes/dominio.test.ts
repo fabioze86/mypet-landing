@@ -218,6 +218,14 @@ describe("senha e acesso", () => {
     esperarUmaHora(r.segundos);
   });
 
+  it("um link novo apaga os anteriores da conta", async () => {
+    const um = await entrarNaLoja(c.dono, "operador");
+    const primeiro = await criarRedefinicaoDeSenha(c.geral, um.usuarioId);
+    const segundo = await criarRedefinicaoDeSenha(c.geral, um.usuarioId);
+    expect(await redefinicao(primeiro)).toBeUndefined();
+    expect((await redefinicao(segundo)).usuarioId).toBe(um.usuarioId);
+  });
+
   it("dono e operador não criam redefinição", async () => {
     const um = await entrarNaLoja(c.dono, "operador");
     const operador = await acesso(um.usuarioId, c.slug);
@@ -229,7 +237,7 @@ describe("senha e acesso", () => {
     const um = await entrarNaLoja(c.dono, "operador");
     await definirSituacaoDoUsuario(c.geral, um.usuarioId, "inativo");
     await removerMembro(c.geral, um.usuarioId);
-    const token = await recuperarAcesso(`  ${um.email.toUpperCase()} `);
+    const { token } = await recuperarAcesso(`  ${um.email.toUpperCase()} `);
     expect(await situacaoDe(um.usuarioId)).toBe("ativo");
     const r = await redefinicao(token);
     expect(r.usuarioId).toBe(um.usuarioId);
@@ -245,7 +253,7 @@ describe("senha e acesso", () => {
 
   it("recupera também o acesso geral", async () => {
     const id = await idDe(c.geralEmail);
-    const token = await recuperarAcesso(c.geralEmail);
+    const { token } = await recuperarAcesso(c.geralEmail);
     expect((await redefinicao(token)).usuarioId).toBe(id);
   });
 
