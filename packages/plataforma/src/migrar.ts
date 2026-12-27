@@ -5,6 +5,7 @@ import type { Client } from "pg";
 
 const PASTA = fileURLToPath(new URL("../migrations", import.meta.url));
 const TRAVA = 727_201;
+const avisar = (passo: string) => (erro: Error) => console.error(`[plataforma] ${passo} falhou:`, erro.message);
 
 /** Aplica, em ordem, as migrations que faltam. Devolve os nomes aplicados. */
 export async function migrar(cliente: Client, pasta: string = PASTA): Promise<string[]> {
@@ -24,12 +25,14 @@ export async function migrar(cliente: Client, pasta: string = PASTA): Promise<st
         await cliente.query("insert into public.migracoes (nome) values ($1)", [nome]);
         await cliente.query("commit");
       } catch (erro) {
-        await cliente.query("rollback");
+        // Se a conexão caiu, o rollback também falha: o erro que importa é o da migration.
+        await cliente.query("rollback").catch(avisar("rollback"));
         throw new Error(`Migration ${nome} falhou: ${(erro as Error).message}`, { cause: erro });
       }
     }
     return pendentes;
   } finally {
-    await cliente.query("select pg_advisory_unlock($1)", [TRAVA]);
+    // A trava é da sessão: se não der para soltar aqui, ela sai quando a conexão fechar.
+    await cliente.query("select pg_advisory_unlock($1)", [TRAVA]).catch(avisar("pg_advisory_unlock"));
   }
 }

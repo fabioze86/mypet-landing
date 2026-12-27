@@ -25,14 +25,47 @@ export function poolAuth(): Pool {
   return (auth ??= criarPool("PLATAFORMA_AUTH_URL", "-c search_path=autenticacao,public"));
 }
 
+/** Só o query do cliente, desligado ao fim da transação: a conexão volta ao pool e passa a outra loja. */
+function consultaDaTransacao(cliente: PoolClient) {
+  let ativa = true;
+  const query = (...args: unknown[]) => {
+    if (ativa) return (cliente.query as (...a: unknown[]) => unknown).apply(cliente, args);
+    const erro = new Error("Consulta usada fora da transação.");
+    const retorno = args.at(-1);
+    // Quem passou callback não recebe promessa: o erro vai por ele.
+    if (typeof retorno === "function") return void process.nextTick(retorno as (e: Error) => void, erro);
+    return Promise.reject(erro);
+  };
+  return {
+    db: { query: query as Consulta["query"] },
+    desativar: () => {
+      ativa = false;
+    },
+  };
+}
+
 async function emTransacao<T>(pool: Pool, preparar: string | null, fn: (db: Consulta) => Promise<T>): Promise<T> {
   const cliente = await pool.connect();
   let quebrada: Error | undefined;
+  // Fora do pool o cliente fica sem ouvinte, e a queda da conexão derrubaria o processo.
+  const aoCair = (erro: Error) => {
+    quebrada = erro;
+    console.error("[plataforma] conexão em uso caiu:", erro.message);
+  };
+  cliente.on("error", aoCair);
+  const { db, desativar } = consultaDaTransacao(cliente);
   try {
     await cliente.query("begin");
     if (preparar) await cliente.query("select set_config('app.loja_id', $1, true)", [preparar]);
-    const resultado = await fn(cliente);
-    await cliente.query("commit");
+    let resultado: T;
+    try {
+      resultado = await fn(db);
+    } finally {
+      desativar();
+    }
+    // Com uma consulta falha, o Postgres responde ROLLBACK ao commit sem dar erro.
+    const { command } = await cliente.query("commit");
+    if (command === "ROLLBACK") throw new Error("Transação desfeita: uma consulta falhou dentro dela.");
     return resultado;
   } catch (erro) {
     await cliente.query("rollback").catch((e: Error) => {
@@ -40,6 +73,7 @@ async function emTransacao<T>(pool: Pool, preparar: string | null, fn: (db: Cons
     });
     throw erro;
   } finally {
+    cliente.removeListener("error", aoCair);
     cliente.release(quebrada);
   }
 }
