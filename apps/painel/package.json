@@ -1,0 +1,37 @@
+{
+  "name": "painel",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 4109",
+    "build": "next build",
+    "start": "next start -p 4109",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "fumaca": "tsx testes/fumaca.mts .next/standalone/apps/painel/server.js",
+    "local": "tsx testes/local.mts"
+  },
+  "dependencies": {
+    "@mypet/plataforma": "workspace:*",
+    "better-auth": "1.7.32",
+    "next": "16.3.8",
+    "nodemailer": "^10.1.2",
+    "qrcode": "^1.5.4",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@better-auth/utils": "0.5.3",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.9",
+    "typescript": "^5",
+    "vitest": "^4.1.10"
+  }
+}
