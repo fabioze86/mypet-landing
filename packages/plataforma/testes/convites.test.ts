@@ -65,13 +65,23 @@ describe("convite de quem perdeu o acesso", () => {
   });
 });
 
+/** Espera o banco mostrar alguém parado nas travas desta transação. Tempo fixo não serve: o hash da senha pode demorar mais. */
+async function esperarBloqueio(db: Consulta) {
+  for (let i = 0; i < 200; i++) {
+    const { rowCount } = await db.query("select 1 from pg_locks where not granted and pg_backend_pid() = any(pg_blocking_pids(pid))");
+    if (rowCount) return;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  throw new Error("O aceite não esperou pela mudança.");
+}
+
 /** Deixa a mudança aberta, começa o aceite e só então confirma: o aceite tem de enxergar a mudança. */
 async function aceitarDurante(codigo: string, mudanca: (db: Consulta) => Promise<unknown>) {
   let aceite!: Promise<PromiseSettledResult<string>[]>;
   await comAutenticacao(async (db) => {
     await mudanca(db);
     aceite = Promise.allSettled([aceitarConviteComContaNova(codigo, { nome: "Volta", senha: SENHA })]);
-    await new Promise((r) => setTimeout(r, 1000));
+    await esperarBloqueio(db);
   });
   return (await aceite)[0];
 }

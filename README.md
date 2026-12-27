@@ -137,7 +137,7 @@ No banco de verdade, os comandos são `pnpm --filter @mypet/plataforma <comando>
 | `preparar` | Cria os três usuários do banco (ou troca as senhas) | `PLATAFORMA_ADMIN_URL`, `SENHA_MIGRACAO`, `SENHA_APP`, `SENHA_AUTH` |
 | `migrar` | Aplica as migrações pendentes | `PLATAFORMA_MIGRACAO_URL` |
 | `criar-acesso-geral` | Cria a primeira conta de acesso geral | `PLATAFORMA_AUTH_URL`, `SENHA_ACESSO_GERAL`; opcionais `NOME_ACESSO_GERAL` e `EMAIL_ACESSO_GERAL` (sem elas, o comando pergunta) |
-| `recuperar-acesso` | Reativa uma conta e gera o link de nova senha | `PLATAFORMA_AUTH_URL`, `PAINEL_URL`; opcionais `EMAIL_RECUPERAR` e `DESLIGAR_DUAS_ETAPAS=sim` |
+| `recuperar-acesso` | Reativa uma conta, anula a senha atual e gera o link de nova senha | `PLATAFORMA_AUTH_URL`, `PAINEL_URL`; opcionais `EMAIL_RECUPERAR` e `DESLIGAR_DUAS_ETAPAS=sim` |
 
 ## Scripts
 
