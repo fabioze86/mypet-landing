@@ -31,6 +31,8 @@ const BLOG_FILE_PATHS = [
 ];
 
 const nextConfig: NextConfig = {
+  // Na VPS o site roda como servidor Node próprio (deploy/vps); na Vercel nada muda.
+  output: process.env.VERCEL ? undefined : "standalone",
   cacheComponents: true,
   // Com cacheComponents o Next manda title/description/canonical no fim do <body>
   // (streaming metadata). Googlebot executa JS e recupera; robôs de IA não, e liam a

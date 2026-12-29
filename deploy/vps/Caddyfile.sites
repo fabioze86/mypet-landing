@@ -1,0 +1,9 @@
+pedido.mypetbrasil.com {
+	reverse_proxy site-pedido:3000
+}
+www.azpetshop.com.br {
+	reverse_proxy site-azpetshop:3000
+}
+azpetshop.com.br {
+	redir https://www.azpetshop.com.br{uri} 308
+}
