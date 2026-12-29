@@ -1,0 +1,19 @@
+# Copiado para /opt/stack/compose.sites.yml na VPS.
+services:
+  site-pedido:
+    image: ghcr.io/fabioze86/site-pedido-mypet:latest
+    restart: unless-stopped
+    env_file: site-pedido.env
+    mem_limit: 512m
+    healthcheck: &saude
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then(r => process.exit(r.status < 500 ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 8s
+      retries: 6
+      start_period: 10s
+  site-azpetshop:
+    image: ghcr.io/fabioze86/site-azpetshop:latest
+    restart: unless-stopped
+    env_file: site-azpetshop.env
+    mem_limit: 512m
+    healthcheck: *saude

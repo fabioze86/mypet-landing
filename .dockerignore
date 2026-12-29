@@ -1,0 +1,14 @@
+.git
+.github
+.claude
+.superpowers
+.worktrees
+**/node_modules
+**/.next
+**/.vercel
+**/.env*
+docs
+supabase
+tmp
+**/*.test.ts
+**/*.test.tsx

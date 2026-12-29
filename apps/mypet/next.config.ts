@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Na VPS o site roda como servidor Node próprio (deploy/vps); na Vercel nada muda.
+  output: process.env.VERCEL ? undefined : "standalone",
   cacheComponents: true,
   transpilePackages: ["@mypet/core"],
   // Catálogo digital: HTML estático gerado em public/catalogo/index.html
