@@ -218,6 +218,31 @@ describe("preço inicial de produto-pai", () => {
       hasVariants: true,
     });
   });
+
+  it("divide os ids em blocos para a URL não estourar", async () => {
+    rangeRows = Array.from({ length: 250 }, (_, i) => ({
+      id: `p${i}`,
+      name: `Produto ${i}`,
+      reference: String(i),
+      brand: null,
+      category_id: null,
+      categories: null,
+      product_assets: null,
+      product_badges: null,
+    }));
+    variantRows = [
+      { parent_product_id: "p249", reference: "249A", product_channel_prices: [{ sale_price: "12.50" }] },
+    ];
+
+    const r = await queryCatalog({ page: 1, pageSize: 1000, channel: "azpetshop" });
+
+    const blocos = (calls["in"] as unknown[][])
+      .filter((args) => args[0] === "parent_product_id")
+      .map((args) => args[1] as string[]);
+    expect(blocos.map((ids) => ids.length)).toEqual([100, 100, 50]);
+    expect(blocos.flat()).toEqual(r.items.map((item) => item.id));
+    expect(r.items.find((item) => item.id === "p249")?.hasVariants).toBe(true);
+  });
 });
 
 describe("queryCatalog com filtro de categoria", () => {

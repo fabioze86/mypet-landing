@@ -11,7 +11,7 @@ O GitHub Actions (`.github/workflows/imagens-vps.yml`) monta as imagens a cada p
 
 ## Antes da primeira montagem (Settings > Secrets and variables > Actions)
 
-- **Variables:** `SITES_SUPABASE_URL`, `SITES_SUPABASE_ANON_KEY` (públicos) e, se usado, `SITES_WHATSAPP_NUMBER`.
+- **Variables:** `SITES_SUPABASE_URL`, `SITES_SUPABASE_ANON_KEY` (públicos) e, para trocar o número que recebe os pedidos (padrão: 5511940091284), `SITES_WHATSAPP_NUMBER`.
 - **Secret:** `SITES_SUPABASE_SERVICE_ROLE_KEY`. Sem ela, as páginas sairiam sem preços.
 
 ## Variáveis em execução (na VPS, fora do Git)

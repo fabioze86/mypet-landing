@@ -57,7 +57,7 @@ jobs:
           secrets: |
             "site_env=NEXT_PUBLIC_SUPABASE_URL='${{ vars.SITES_SUPABASE_URL }}'
             NEXT_PUBLIC_SUPABASE_ANON_KEY='${{ vars.SITES_SUPABASE_ANON_KEY }}'
-            NEXT_PUBLIC_WHATSAPP_NUMBER='${{ vars.SITES_WHATSAPP_NUMBER }}'
+            NEXT_PUBLIC_WHATSAPP_NUMBER='${{ vars.SITES_WHATSAPP_NUMBER || '5511940091284' }}'
             SUPABASE_URL='${{ vars.SITES_SUPABASE_URL }}'
             SUPABASE_ANON_KEY='${{ vars.SITES_SUPABASE_ANON_KEY }}'
             SUPABASE_SERVICE_ROLE_KEY='${{ secrets.SITES_SUPABASE_SERVICE_ROLE_KEY }}'
