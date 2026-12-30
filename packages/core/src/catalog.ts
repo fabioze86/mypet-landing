@@ -50,6 +50,8 @@ type RawCatalogVariantPriceRow = {
   product_channel_prices: { sale_price: number | string | null }[] | null;
 };
 
+const VARIANT_PRICE_ID_CHUNK = 100;
+
 /**
  * Produtos-pai não têm necessariamente preço próprio. Para a listagem, eles
  * representam as variações pelo menor preço disponível ("A partir de").
@@ -58,21 +60,26 @@ async function applyStartingVariantPrices(items: CatalogResult["items"], channel
   if (items.length === 0) return items;
 
   const supabase = getCatalogClient();
-  const { data, error } = await supabase
-    .from("products")
-    .select("parent_product_id, reference, product_channel_prices(sale_price), product_channel_links!inner(channel)")
-    .eq("status", "active")
-    .eq("product_role", "variant")
-    .in("parent_product_id", items.map((item) => item.id))
-    .eq("product_channel_links.channel", channel)
-    .eq("product_channel_prices.channel", channel);
+  const variants: RawCatalogVariantPriceRow[] = [];
+  // Em blocos: os ids vão na URL, e com centenas deles a requisição é recusada
+  // ("fetch failed") e a listagem inteira fica sem o preço das variações.
+  for (let i = 0; i < items.length; i += VARIANT_PRICE_ID_CHUNK) {
+    const { data, error } = await supabase
+      .from("products")
+      .select("parent_product_id, reference, product_channel_prices(sale_price), product_channel_links!inner(channel)")
+      .eq("status", "active")
+      .eq("product_role", "variant")
+      .in("parent_product_id", items.slice(i, i + VARIANT_PRICE_ID_CHUNK).map((item) => item.id))
+      .eq("product_channel_links.channel", channel)
+      .eq("product_channel_prices.channel", channel);
 
-  if (error || !data) {
-    if (error) console.error("[catalog] erro ao buscar preços das variações:", error.message);
-    return items;
+    if (error || !data) {
+      if (error) console.error("[catalog] erro ao buscar preços das variações:", error.message);
+      continue;
+    }
+    variants.push(...(data as unknown as RawCatalogVariantPriceRow[]));
   }
 
-  const variants = data as unknown as RawCatalogVariantPriceRow[];
   const lowestPriceByParent = new Map<string, number>();
   const parentsWithVariants = new Set<string>();
 

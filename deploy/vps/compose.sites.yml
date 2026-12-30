@@ -4,6 +4,7 @@ services:
     image: ghcr.io/fabioze86/site-pedido-mypet:latest
     restart: unless-stopped
     env_file: site-pedido.env
+    ports: ["127.0.0.1:4101:3000"] # so de dentro da VPS (ensaio por tunel)
     mem_limit: 512m
     healthcheck: &saude
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then(r => process.exit(r.status < 500 ? 0 : 1)).catch(() => process.exit(1))"]
@@ -15,5 +16,6 @@ services:
     image: ghcr.io/fabioze86/site-azpetshop:latest
     restart: unless-stopped
     env_file: site-azpetshop.env
+    ports: ["127.0.0.1:4102:3000"]
     mem_limit: 512m
     healthcheck: *saude
